@@ -1,0 +1,614 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState, useEffect } from 'react';
+import { Navbar } from './components/Navbar';
+import { LandingView } from './components/LandingView';
+import { OutlierRadarView } from './components/OutlierRadarView';
+import { AnalysisWorkspace } from './components/AnalysisWorkspace';
+import { ChannelsView } from './components/ChannelsView';
+import { HistoryView } from './components/HistoryView';
+import { McpApiView } from './components/McpApiView';
+import { SearchModal } from './components/SearchModal';
+import { SettingsModal } from './components/SettingsModal';
+import { PricingModal } from './components/PricingModal';
+import { BillingModal } from './components/BillingModal';
+import { LegalModal, LegalTab } from './components/LegalModal';
+import { SubscriptionProvider, useSubscription } from './context/SubscriptionContext';
+import { CloudSyncProvider, useCloudSync } from './context/CloudSyncContext';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { AuthGateView, PendingAnalysisRequest } from './components/AuthGateView';
+import { auth } from './firebase';
+import { authFetch } from './utils/authFetch';
+import {
+  NavView,
+  AnalysisSettings,
+  ChannelAnalysisResult,
+  AnalysisProgressStep,
+} from './types';
+
+const DEFAULT_STEPS: AnalysisProgressStep[] = [
+  { id: '1', label: 'Validating & Normalizing Channel URL', status: 'pending' },
+  { id: '2', label: 'Discovering Public YouTube Metadata & Feed', status: 'pending' },
+  { id: '3', label: 'Collecting Representative Video Sample', status: 'pending' },
+  { id: '4', label: 'Classifying Niche, Content Pillars & Formats', status: 'pending' },
+  { id: '5', label: 'Deconstructing Title Formulas & Thumbnail Systems', status: 'pending' },
+  { id: '6', label: 'Synthesizing Channel DNA & Strategy Playbook', status: 'pending' },
+];
+
+function AppContent() {
+  const [currentView, setCurrentView] = useState<NavView>('landing');
+  const [channelUrl, setChannelUrl] = useState('https://youtube.com/@veritasium');
+  const [channelHandle, setChannelHandle] = useState('@veritasium');
+  const [channelName, setChannelName] = useState('Veritasium');
+  const [settings, setSettings] = useState<AnalysisSettings>({
+    videoCount: 25,
+    depth: 'Standard',
+  });
+
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState('');
+  const [progressSteps, setProgressSteps] = useState<AnalysisProgressStep[]>(DEFAULT_STEPS);
+  const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const [analysisResult, setAnalysisResult] = useState<ChannelAnalysisResult | null>(null);
+  const [savedAnalyses, setSavedAnalyses] = useState<ChannelAnalysisResult[]>([]);
+  const [pendingAnalysis, setPendingAnalysis] = useState<PendingAnalysisRequest | null>(null);
+
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState<LegalTab | null>(null);
+  const [checkoutBanner, setCheckoutBanner] = useState<{
+    type: 'success' | 'info';
+    text: string;
+  } | null>(null);
+
+  const {
+    isPricingModalOpen,
+    closePricingModal,
+    isBillingModalOpen,
+    closeBillingModal,
+    openPricingModal,
+    selectedPlanForCheckout,
+    subscription,
+    refreshSubscription,
+    verifyWhopCheckout,
+    canAnalyze,
+    recordFreshAnalysisUsage,
+  } = useSubscription();
+
+  const {
+    user,
+    authReady,
+    cloudAnalyses,
+    syncAnalysisToCloud,
+    getSharedChannelCache,
+    saveSharedChannelCache,
+    syncError,
+    clearSyncError,
+  } = useCloudSync();
+
+  const mergedAnalyses = React.useMemo(() => {
+    const map = new Map<string, ChannelAnalysisResult>();
+    for (const item of cloudAnalyses) {
+      if (item?.channel) {
+        const key = (item.channel.id || item.channel.handle).toLowerCase();
+        map.set(key, item);
+      }
+    }
+    for (const item of savedAnalyses) {
+      if (item?.channel) {
+        const key = (item.channel.id || item.channel.handle).toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, item);
+        }
+      }
+    }
+    return Array.from(map.values()).slice(0, 30);
+  }, [cloudAnalyses, savedAnalyses]);
+
+  // Load stored analyses from localStorage on mount
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('channel_dna_history');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setSavedAnalyses(parsed);
+        }
+      }
+    } catch (e) {
+      console.warn("Could not load history from localStorage:", e);
+    }
+  }, []);
+
+  // Verify Whop return query params once auth is ready
+  useEffect(() => {
+    if (!authReady) return;
+    const params = new URLSearchParams(window.location.search);
+    const checkoutState = params.get('whop_checkout');
+    const membershipId = params.get('membership_id') || undefined;
+    const paymentId = params.get('payment_id') || undefined;
+    const receiptId = params.get('receipt_id') || undefined;
+    const kind = params.get('kind') || undefined;
+    const packType = params.get('pack') || undefined;
+
+    if (!checkoutState && !membershipId && !paymentId && !receiptId) return;
+
+    if (checkoutState === 'cancelled') {
+      setCheckoutBanner({
+        type: 'info',
+        text: 'Checkout cancelled. No charges were made.',
+      });
+      window.history.replaceState({}, document.title, window.location.pathname);
+      return;
+    }
+
+    if (user && user.emailVerified) {
+      void (async () => {
+        const res = await verifyWhopCheckout({
+          membershipId,
+          paymentId,
+          receiptId,
+          kind,
+          packType,
+        });
+        setCheckoutBanner({
+          type: res.verified ? 'success' : 'info',
+          text: res.message,
+        });
+        window.history.replaceState({}, document.title, window.location.pathname);
+      })();
+    }
+  }, [authReady, user, verifyWhopCheckout]);
+
+  const saveAnalysisToHistory = (result: ChannelAnalysisResult) => {
+    setSavedAnalyses((prev) => {
+      const filtered = prev.filter((item) => item.channel.id !== result.channel.id && item.channel.handle !== result.channel.handle);
+      const updated = [result, ...filtered].slice(0, 20);
+      try {
+        localStorage.setItem('channel_dna_history', JSON.stringify(updated));
+      } catch (e) {
+        console.warn("Could not persist history:", e);
+      }
+      return updated;
+    });
+  };
+
+  // Helper to extract handle or name from URL
+  const parseChannelInfo = (url: string) => {
+    let clean = url.trim();
+    let handle = '@channel';
+    let name = 'Channel Name';
+
+    if (clean.includes('/@')) {
+      const parts = clean.split('/@');
+      handle = '@' + parts[1].split('/')[0].split('?')[0];
+      name = handle.replace('@', '').replace(/[-_]/g, ' ');
+      name = name.charAt(0).toUpperCase() + name.slice(1);
+    } else if (clean.startsWith('@')) {
+      handle = clean;
+      name = clean.replace('@', '');
+      name = name.charAt(0).toUpperCase() + name.slice(1);
+    } else if (clean.includes('youtube.com/c/')) {
+      const parts = clean.split('/c/');
+      const raw = parts[1].split('/')[0].split('?')[0];
+      handle = '@' + raw;
+      name = raw;
+    } else if (clean.includes('youtube.com/channel/')) {
+      const parts = clean.split('/channel/');
+      const raw = parts[1].split('/')[0].split('?')[0];
+      handle = '@' + raw.substring(0, 10);
+      name = 'Channel ' + raw.substring(0, 6);
+    } else if (clean.length > 0) {
+      handle = clean.startsWith('@') ? clean : '@' + clean.replace(/\s+/g, '');
+      name = clean.replace('@', '');
+    }
+
+    return { handle, name };
+  };
+
+  const executeAnalysis = async (url: string, newSettings: AnalysisSettings) => {
+    setIsLoading(true);
+    setErrorMessage(null);
+    setLoadingMessage('Initializing analysis pipeline...');
+    setSettings(newSettings);
+    setChannelUrl(url);
+
+    const { handle, name } = parseChannelInfo(url);
+    setChannelHandle(handle);
+    setChannelName(name);
+
+    // Switch to workspace immediately to display progress bar
+    setCurrentView('analysis');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Reset steps
+    const steps = DEFAULT_STEPS.map((s) => ({ ...s, status: 'pending' as const }));
+    setProgressSteps(steps);
+    setCurrentStepIndex(0);
+
+    // Step progression timer
+    const stepInterval = setInterval(() => {
+      setCurrentStepIndex((prev) => {
+        if (prev < steps.length - 1) return prev + 1;
+        return prev;
+      });
+    }, 1200);
+
+    try {
+      // 1. Check 24h shared Firestore channel cache first (skip for explicit Deep mode)
+      if (newSettings.depth !== 'Deep') {
+        const cacheHit = await getSharedChannelCache(url, newSettings.videoCount);
+        if (cacheHit?.analysis) {
+          clearInterval(stepInterval);
+          setCurrentStepIndex(DEFAULT_STEPS.length - 1);
+          setAnalysisResult(cacheHit.analysis);
+          saveAnalysisToHistory(cacheHit.analysis);
+          void syncAnalysisToCloud(cacheHit.analysis);
+          setTimeout(() => {
+            setIsLoading(false);
+            setLoadingMessage('');
+          }, 350);
+          return;
+        }
+      }
+
+      // 2. Enforce monthly analysis allowance before hitting live backend
+      if (!canAnalyze) {
+        clearInterval(stepInterval);
+        setIsLoading(false);
+        setLoadingMessage('');
+        setErrorMessage('Monthly channel analysis limit reached.');
+        openPricingModal('creator');
+        return;
+      }
+
+      const response = await authFetch('/api/channel/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url,
+          videoCount: newSettings.videoCount,
+          depth: newSettings.depth,
+          persistedRemaining: subscription?.credits?.analysesRemaining,
+        }),
+      });
+
+      clearInterval(stepInterval);
+
+      if (response.status === 401) {
+        setIsLoading(false);
+        setLoadingMessage('');
+        setCurrentView('auth');
+        return;
+      }
+
+      if (response.status === 402) {
+        const errData = await response.json().catch(() => ({}));
+        setIsLoading(false);
+        setLoadingMessage('');
+        setErrorMessage(errData.error || 'Monthly analysis credit limit reached.');
+        openPricingModal(errData.requiredTier || 'creator');
+        return;
+      }
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Server responded with ${response.status}`);
+      }
+
+      const data: ChannelAnalysisResult = await response.json();
+      setCurrentStepIndex(DEFAULT_STEPS.length - 1);
+      setAnalysisResult(data);
+      saveAnalysisToHistory(data);
+      void syncAnalysisToCloud(data);
+      void saveSharedChannelCache(data);
+      await recordFreshAnalysisUsage();
+      void refreshSubscription();
+
+      setTimeout(() => {
+        setIsLoading(false);
+        setLoadingMessage('');
+      }, 500);
+    } catch (err: any) {
+      clearInterval(stepInterval);
+      console.error("Analysis execution error:", err);
+      setErrorMessage(err.message || 'Failed to complete channel reverse-engineering.');
+      setIsLoading(false);
+    }
+  };
+
+  const [pendingNavView, setPendingNavView] = useState<NavView | null>(null);
+
+  const handleStartAnalysis = (url: string, newSettings: AnalysisSettings) => {
+    const { handle, name } = parseChannelInfo(url);
+    if (!user && !auth.currentUser) {
+      setPendingAnalysis({
+        url,
+        handle,
+        name,
+        settings: newSettings,
+      });
+      setCurrentView('auth');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    void executeAnalysis(url, newSettings);
+  };
+
+  const handleAuthGateCompleted = () => {
+    if (pendingAnalysis) {
+      const target = pendingAnalysis;
+      setPendingAnalysis(null);
+      void executeAnalysis(target.url, target.settings);
+    } else if (pendingNavView && pendingNavView !== 'auth') {
+      const dest = pendingNavView;
+      setPendingNavView(null);
+      setCurrentView(dest);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      setCurrentView('landing');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleLoadSavedAnalysis = (saved: ChannelAnalysisResult) => {
+    setAnalysisResult(saved);
+    setChannelUrl(saved.channel.url);
+    setChannelHandle(saved.channel.handle);
+    setChannelName(saved.channel.name);
+    setCurrentView('analysis');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectFromSearch = (handle: string) => {
+    const fullUrl = `https://youtube.com/${handle}`;
+    handleStartAnalysis(fullUrl, settings);
+  };
+
+  const handleFocusInput = () => {
+    setCurrentView('landing');
+    setTimeout(() => {
+      const input = document.getElementById('channel-url-input');
+      input?.focus();
+      input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 100);
+  };
+
+  return (
+    <div id="channeldna-app" className="min-h-screen overflow-x-clip bg-[#080B12] text-[#F8FAFC] flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
+      {/* Top Navigation */}
+      <Navbar
+        currentView={currentView}
+        onNavigate={(view) => {
+          if (!user && !auth.currentUser && view !== 'landing' && view !== 'auth' && view !== 'pricing') {
+            setPendingNavView(view);
+            setCurrentView('auth');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          setCurrentView(view);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenSearch={() => {
+          if (!user && !auth.currentUser) {
+            setCurrentView('auth');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          setIsSearchOpen(true);
+        }}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+      />
+
+      {/* Main View Switcher */}
+      <div className="flex-1 flex flex-col">
+        {currentView === 'landing' && (
+          <LandingView
+            onStartAnalysis={handleStartAnalysis}
+            isLoading={isLoading}
+            loadingMessage={loadingMessage}
+            onFocusInput={handleFocusInput}
+            onOpenAuthPage={() => {
+              setCurrentView('auth');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
+
+        {currentView === 'auth' && (
+          <AuthGateView
+            pendingAnalysis={pendingAnalysis}
+            onAuthenticated={handleAuthGateCompleted}
+            onBack={() => {
+              setCurrentView('landing');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
+
+        {currentView === 'outliers' && (
+          <OutlierRadarView
+            onReverseEngineerChannel={(url) => handleStartAnalysis(url, settings)}
+          />
+        )}
+
+        {currentView === 'analysis' && (
+          <AnalysisWorkspace
+            channelUrl={channelUrl}
+            channelHandle={channelHandle}
+            channelName={channelName}
+            settings={settings}
+            analysis={analysisResult}
+            isAnalyzing={isLoading}
+            progressSteps={progressSteps}
+            currentStepIndex={currentStepIndex}
+            errorMessage={errorMessage}
+            onBackToDashboard={() => setCurrentView('landing')}
+            onReanalyze={() => handleStartAnalysis(channelUrl, settings)}
+          />
+        )}
+
+        {syncError && (
+          <div className="max-w-7xl mx-auto w-full px-4 pt-3">
+            <div className="bg-amber-950/60 border border-amber-500/30 text-amber-200 text-xs rounded-xl px-4 py-2.5 flex items-center justify-between gap-3">
+              <span className="break-words">{syncError}</span>
+              <button
+                type="button"
+                onClick={clearSyncError}
+                className="text-amber-300 hover:text-white font-semibold shrink-0 cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
+        {currentView === 'channels' && (
+          <ChannelsView
+            onAnalyzeNew={handleFocusInput}
+            savedAnalyses={mergedAnalyses}
+            onSelectChannel={handleLoadSavedAnalysis}
+          />
+        )}
+
+        {currentView === 'history' && (
+          <HistoryView
+            onAnalyzeNew={handleFocusInput}
+            savedAnalyses={mergedAnalyses}
+            onSelectAnalysis={handleLoadSavedAnalysis}
+          />
+        )}
+
+        {currentView === 'mcp' && (
+          <McpApiView />
+        )}
+      </div>
+
+      {/* Whop Checkout Return Banner */}
+      {checkoutBanner && (
+        <div className="max-w-7xl mx-auto w-full px-4 pt-3">
+          <div
+            className={`text-xs rounded-xl px-4 py-2.5 flex items-center justify-between gap-3 border ${
+              checkoutBanner.type === 'success'
+                ? 'bg-emerald-950/60 border-emerald-500/30 text-emerald-200'
+                : 'bg-slate-900 border-white/10 text-slate-200'
+            }`}
+          >
+            <span>{checkoutBanner.text}</span>
+            <button
+              type="button"
+              onClick={() => setCheckoutBanner(null)}
+              className="font-semibold hover:text-white shrink-0 cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Footer (for non-workspace views) */}
+      {currentView !== 'analysis' && (
+        <footer className="border-t border-white/[0.08] bg-[#080B12] py-8 text-center text-xs text-[#64748B]">
+          <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-[#F8FAFC]">
+                Channel<span className="text-[#6366F1]">DNA</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>YouTube Channel Reverse Engineering Studio</span>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-medium text-[#94A3B8]">
+              <button
+                type="button"
+                onClick={() => openPricingModal()}
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                Pricing
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={() => setLegalModalTab('terms')}
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                Terms of Service
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={() => setLegalModalTab('privacy')}
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                Privacy Policy
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={() => setLegalModalTab('refund')}
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                Refund Policy
+              </button>
+            </div>
+          </div>
+        </footer>
+      )}
+
+      {/* Search Modal */}
+      <SearchModal
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        onSelectChannel={handleSelectFromSearch}
+      />
+
+      {/* Settings Modal */}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+      />
+
+      {/* Pricing & Upgrade Modal */}
+      <PricingModal
+        isOpen={isPricingModalOpen}
+        onClose={closePricingModal}
+        initialTier={selectedPlanForCheckout}
+        onOpenLegal={(tab) => setLegalModalTab(tab)}
+        onRequireAuth={() => {
+          setCurrentView('auth');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+
+      {/* Billing & Invoices Modal */}
+      <BillingModal
+        isOpen={isBillingModalOpen}
+        onClose={closeBillingModal}
+      />
+
+      {/* Legal & Refund Policy Modal */}
+      <LegalModal
+        isOpen={legalModalTab !== null}
+        initialTab={legalModalTab || 'terms'}
+        onClose={() => setLegalModalTab(null)}
+      />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <CloudSyncProvider>
+        <SubscriptionProvider>
+          <AppContent />
+        </SubscriptionProvider>
+      </CloudSyncProvider>
+    </ErrorBoundary>
+  );
+}
+

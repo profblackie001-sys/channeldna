@@ -1,0 +1,497 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================
+    // GLOBAL SAFETY NET (Default Deny Catch-All)
+    // =========================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================
+    // HARDENED GLOBAL PRIMITIVES
+    // =========================================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVipUser() {
+      return isVerifiedUser()
+        && ('email' in request.auth.token)
+        && request.auth.token.email in ['profblackie001@gmail.com', 'boyhome126@gmail.com'];
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function hasParentWorkspace(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // =========================================================
+    // ENTITY VALIDATION BLUEPRINTS
+    // =========================================================
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserBillingProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'tier', 'analysesRemaining', 'analysesTotal',
+          'chatTurnsToday', 'chatTurnsLimit', 'chatResetDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'tier', 'analysesRemaining', 'analysesTotal',
+          'chatTurnsToday', 'chatTurnsLimit', 'chatResetDate',
+          'whopMembershipId', 'whopStatus', 'paymentProvider',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.tier is string
+        && data.tier.size() >= 3
+        && data.tier.size() <= 16
+        && data.analysesRemaining is int
+        && data.analysesTotal is int
+        && data.chatTurnsToday is int
+        && data.chatTurnsLimit is int
+        && data.chatResetDate is string
+        && data.chatResetDate.size() == 10
+        && data.chatResetDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (!('whopMembershipId' in data) || isValidId(data.whopMembershipId))
+        && (!('whopStatus' in data) || (data.whopStatus is string && data.whopStatus.size() >= 3 && data.whopStatus.size() <= 32 && data.whopStatus in ['active', 'trialing', 'completed', 'free', 'vip']))
+        && (!('paymentProvider' in data) || (data.paymentProvider is string && data.paymentProvider.size() >= 3 && data.paymentProvider.size() <= 16 && data.paymentProvider in ['whop', 'vip', 'free']))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (
+          isVipUser()
+            ? (
+              data.tier in ['free', 'creator', 'pro']
+              && data.analysesTotal >= 3 && data.analysesTotal <= 500
+              && data.analysesRemaining >= 0 && data.analysesRemaining <= data.analysesTotal
+              && data.chatTurnsLimit >= 25 && data.chatTurnsLimit <= 1000
+              && data.chatTurnsToday >= 0 && data.chatTurnsToday <= data.chatTurnsLimit
+            )
+            : (
+              (
+                data.tier == 'free'
+                && data.analysesTotal == 3
+                && data.analysesRemaining >= 0 && data.analysesRemaining <= 3
+                && data.chatTurnsLimit == 25
+                && data.chatTurnsToday >= 0 && data.chatTurnsToday <= 25
+              )
+              || (
+                data.tier == 'creator'
+                && data.analysesTotal == 30
+                && data.analysesRemaining >= 0 && data.analysesRemaining <= 30
+                && data.chatTurnsLimit == 50
+                && data.chatTurnsToday >= 0 && data.chatTurnsToday <= 50
+                && ('whopStatus' in data)
+                && data.whopStatus in ['active', 'trialing', 'completed']
+              )
+              || (
+                data.tier == 'pro'
+                && data.analysesTotal == 100
+                && data.analysesRemaining >= 0 && data.analysesRemaining <= 100
+                && data.chatTurnsLimit == 200
+                && data.chatTurnsToday >= 0 && data.chatTurnsToday <= 200
+                && ('whopStatus' in data)
+                && data.whopStatus in ['active', 'trialing', 'completed']
+              )
+            )
+        );
+    }
+
+    function isValidSavedAnalysis(data, userId, analysisId) {
+      return data.keys().hasAll([
+          'ownerUid', 'channelId', 'channelHandle', 'channelName', 'analysisData', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'channelId', 'channelHandle', 'channelName',
+          'primaryNiche', 'primaryVisualMedium', 'isCodeDriven', 'videoCount',
+          'analysisData', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == userId
+        && data.ownerUid == request.auth.uid
+        && isValidId(data.channelId)
+        && data.channelId == analysisId
+        && data.channelHandle is string
+        && data.channelHandle.size() >= 1
+        && data.channelHandle.size() <= 120
+        && data.channelName is string
+        && data.channelName.size() >= 1
+        && data.channelName.size() <= 160
+        && (!('primaryNiche' in data) || (data.primaryNiche is string && data.primaryNiche.size() <= 160))
+        && (!('primaryVisualMedium' in data) || (data.primaryVisualMedium is string && data.primaryVisualMedium.size() <= 160))
+        && (!('isCodeDriven' in data) || data.isCodeDriven is bool)
+        && (!('videoCount' in data) || (data.videoCount is int && data.videoCount >= 0 && data.videoCount <= 500))
+        && data.analysisData is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedBlueprint(data, userId, blueprintId) {
+      return data.keys().hasAll([
+          'ownerUid', 'channelId', 'channelHandle', 'channelName', 'blueprintData', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'channelId', 'channelHandle', 'channelName', 'blueprintData', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == userId
+        && data.ownerUid == request.auth.uid
+        && isValidId(data.channelId)
+        && data.channelId == blueprintId
+        && data.channelHandle is string
+        && data.channelHandle.size() >= 1
+        && data.channelHandle.size() <= 120
+        && data.channelName is string
+        && data.channelName.size() >= 1
+        && data.channelName.size() <= 160
+        && data.blueprintData is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedSkill(data, userId, skillId) {
+      return data.keys().hasAll([
+          'ownerUid', 'channelId', 'channelHandle', 'channelName',
+          'isCodeDriven', 'detectedStack', 'creationMethodSummary', 'skillPrompt', 'tutorialsCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'channelId', 'channelHandle', 'channelName',
+          'isCodeDriven', 'detectedStack', 'creationMethodSummary', 'skillPrompt', 'tutorialsCount',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == userId
+        && data.ownerUid == request.auth.uid
+        && isValidId(data.channelId)
+        && data.channelId == skillId
+        && data.channelHandle is string
+        && data.channelHandle.size() >= 1
+        && data.channelHandle.size() <= 120
+        && data.channelName is string
+        && data.channelName.size() >= 1
+        && data.channelName.size() <= 160
+        && data.isCodeDriven is bool
+        && data.detectedStack is list
+        && data.detectedStack.size() <= 15
+        && (data.detectedStack.size() == 0 || (data.detectedStack[0] is string && data.detectedStack[0].size() <= 80))
+        && data.creationMethodSummary is string
+        && data.creationMethodSummary.size() >= 1
+        && data.creationMethodSummary.size() <= 800
+        && data.skillPrompt is string
+        && data.skillPrompt.size() >= 1
+        && data.skillPrompt.size() <= 25000
+        && data.tutorialsCount is int
+        && data.tutorialsCount >= 0
+        && data.tutorialsCount <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSharedChannelCache(data, channelKey) {
+      return data.keys().hasAll([
+          'cacheKey', 'channelId', 'channelHandle', 'channelName',
+          'videoCount', 'analysisData', 'updatedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'cacheKey', 'channelId', 'channelHandle', 'channelName',
+          'videoCount', 'analysisData', 'updatedByUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.cacheKey)
+        && data.cacheKey == channelKey
+        && isValidId(data.channelId)
+        && data.channelHandle is string
+        && data.channelHandle.size() >= 1
+        && data.channelHandle.size() <= 120
+        && data.channelName is string
+        && data.channelName.size() >= 1
+        && data.channelName.size() <= 160
+        && data.videoCount is int
+        && data.videoCount >= 1
+        && data.videoCount <= 500
+        && data.analysisData is map
+        && isValidId(data.updatedByUid)
+        && data.updatedByUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================
+    // COLLECTION RULES
+    // =========================================================
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+
+      allow delete: if false;
+
+      // Split Collection PII Isolation (Email stored strictly here)
+      match /private/{docId} {
+        allow get: if isOwner(userId) && docId == 'info' && hasParentWorkspace(userId);
+        allow list: if false;
+
+        allow create: if isOwner(userId)
+          && docId == 'info'
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId);
+
+        allow update: if isOwner(userId)
+          && docId == 'info'
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])
+          && hasParentWorkspace(userId);
+
+        allow delete: if false;
+      }
+
+      // Persistent User Billing & Whop Plan Sync State
+      match /billing/{docId} {
+        allow get: if isOwner(userId) && docId == 'state' && hasParentWorkspace(userId);
+        allow list: if false;
+
+        allow create: if isOwner(userId)
+          && docId == 'state'
+          && isValidUserBillingProfile(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId);
+
+        allow update: if isOwner(userId)
+          && docId == 'state'
+          && isValidUserBillingProfile(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (
+              isVipUser()
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'tier', 'analysesRemaining', 'analysesTotal',
+                'chatTurnsToday', 'chatTurnsLimit', 'chatResetDate',
+                'whopMembershipId', 'whopStatus', 'paymentProvider', 'updatedAt'
+              ])
+            )
+            || (
+              // Action: Same-tier monotonic quota usage & daily chat reset
+              incoming().tier == existing().tier
+              && incoming().analysesTotal == existing().analysesTotal
+              && incoming().chatTurnsLimit == existing().chatTurnsLimit
+              && incoming().analysesRemaining <= existing().analysesRemaining
+              && (
+                incoming().chatResetDate != existing().chatResetDate
+                  ? incoming().chatTurnsToday == 0
+                  : incoming().chatTurnsToday >= existing().chatTurnsToday
+              )
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'analysesRemaining', 'chatTurnsToday', 'chatResetDate', 'updatedAt'
+              ])
+            )
+            || (
+              // Action: Sync verified Whop tier ('creator' / 'pro') or downgrade to 'free'
+              (
+                incoming().tier == 'free'
+                || (
+                  incoming().tier in ['creator', 'pro']
+                  && ('whopStatus' in incoming())
+                  && incoming().whopStatus in ['active', 'trialing', 'completed']
+                )
+              )
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'tier', 'analysesRemaining', 'analysesTotal',
+                'chatTurnsToday', 'chatTurnsLimit', 'chatResetDate',
+                'whopMembershipId', 'whopStatus', 'paymentProvider', 'updatedAt'
+              ])
+            )
+          )
+          && hasParentWorkspace(userId);
+
+        allow delete: if false;
+      }
+
+      // Synced ChannelDNA Analyses
+      match /analyses/{analysisId} {
+        allow get: if isOwner(userId) && isValidId(analysisId) && hasParentWorkspace(userId);
+        allow list: if isVerifiedUser()
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(analysisId)
+          && isValidSavedAnalysis(incoming(), userId, analysisId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(analysisId)
+          && isValidSavedAnalysis(incoming(), userId, analysisId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().channelId == existing().channelId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'channelHandle', 'channelName', 'primaryNiche', 'primaryVisualMedium',
+            'isCodeDriven', 'videoCount', 'analysisData', 'updatedAt'
+          ])
+          && hasParentWorkspace(userId);
+
+        allow delete: if isOwner(userId) && isValidId(analysisId) && hasParentWorkspace(userId);
+      }
+
+      // Synced Editable Channel Blueprints
+      match /blueprints/{blueprintId} {
+        allow get: if isOwner(userId) && isValidId(blueprintId) && hasParentWorkspace(userId);
+        allow list: if isVerifiedUser()
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(blueprintId)
+          && isValidSavedBlueprint(incoming(), userId, blueprintId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(blueprintId)
+          && isValidSavedBlueprint(incoming(), userId, blueprintId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().channelId == existing().channelId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'channelHandle', 'channelName', 'blueprintData', 'updatedAt'
+          ])
+          && hasParentWorkspace(userId);
+
+        allow delete: if isOwner(userId) && isValidId(blueprintId) && hasParentWorkspace(userId);
+      }
+
+      // Synced Production Build Skills & Research Prompts
+      match /skills/{skillId} {
+        allow get: if isOwner(userId) && isValidId(skillId) && hasParentWorkspace(userId);
+        allow list: if isVerifiedUser()
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(skillId)
+          && isValidSavedSkill(incoming(), userId, skillId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(skillId)
+          && isValidSavedSkill(incoming(), userId, skillId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().channelId == existing().channelId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'channelHandle', 'channelName', 'isCodeDriven', 'detectedStack',
+            'creationMethodSummary', 'skillPrompt', 'tutorialsCount', 'updatedAt'
+          ])
+          && hasParentWorkspace(userId);
+
+        allow delete: if isOwner(userId) && isValidId(skillId) && hasParentWorkspace(userId);
+      }
+    }
+
+    // =========================================================
+    // 24-HOUR SHARED CHANNEL INTELLIGENCE CACHE (ZERO PII)
+    // =========================================================
+    match /sharedChannels/{channelKey} {
+      allow get: if isVerifiedUser() && isValidId(channelKey);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(channelKey)
+        && isValidSharedChannelCache(incoming(), channelKey)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(channelKey)
+        && isValidSharedChannelCache(incoming(), channelKey)
+        && incoming().cacheKey == existing().cacheKey
+        && incoming().channelId == existing().channelId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          existing().updatedByUid == request.auth.uid
+          || request.time > existing().updatedAt + duration.value(1, 'h')
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'channelHandle', 'channelName', 'videoCount', 'analysisData', 'updatedByUid', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}

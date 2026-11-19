@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #080B12;
+  --bg-secondary: #0D111A;
+  --card: #111827;
+  --card-elevated: #151C2A;
+  --primary: #6366F1;
+  --yt-red: #FF0000;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #F43F5E;
+  --text-p: #F8FAFC;
+  --text-s: #94A3B8;
+  --text-m: #64748B;
+  --border: rgba(255, 255, 255, 0.08);
+}
+
+@layer base {
+  * {
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text-p);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  /* Custom subtle scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #080B12;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1E293B;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #334155;
+  }
+}
+
+/* Immersive UI ambient radial glow */
+.glow-bg {
+  position: absolute;
+  top: 35%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 700px;
+  height: 450px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.09) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.glow-bg-red {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 600px;
+  height: 350px;
+  background: radial-gradient(circle, rgba(255, 0, 0, 0.05) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Analyze button glow on hover */
+.analyze-btn-glow {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.analyze-btn-glow:hover:not(:disabled) {
+  box-shadow: 0 0 20px rgba(244, 63, 94, 0.45);
+  transform: translateY(-1px);
+}
+.analyze-btn-glow:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Feature card immersive hover */
+.feature-card-immersive {
+  transition: all 0.25s ease;
+}
+.feature-card-immersive:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-2px);
+}
