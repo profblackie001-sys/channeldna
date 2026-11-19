@@ -320,23 +320,6 @@
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
           "description": "UTC YYYY-MM-DD date string tracking daily chat counter resets."
         },
-        "whopMembershipId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Optional verified Whop membership ID."
-        },
-        "whopStatus": {
-          "type": "string",
-          "enum": ["active", "trialing", "completed", "free", "vip"],
-          "description": "Optional verified Whop membership status."
-        },
-        "paymentProvider": {
-          "type": "string",
-          "enum": ["whop", "vip", "free"],
-          "description": "Optional active billing provider."
-        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

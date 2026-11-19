@@ -76,6 +76,9 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // Zero-Trust Billing Profile:
+    // Paid tiers ('creator' / 'pro') are verified exclusively server-side against Whop API v1.
+    // Non-VIP clients may NEVER self-assign 'creator' or 'pro' in Firestore.
     function isValidUserBillingProfile(data, userId) {
       return data.keys().hasAll([
           'uid', 'tier', 'analysesRemaining', 'analysesTotal',
@@ -84,7 +87,6 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'tier', 'analysesRemaining', 'analysesTotal',
           'chatTurnsToday', 'chatTurnsLimit', 'chatResetDate',
-          'whopMembershipId', 'whopStatus', 'paymentProvider',
           'createdAt', 'updatedAt'
         ])
         && isValidId(data.uid)
@@ -100,9 +102,6 @@ service cloud.firestore {
         && data.chatResetDate is string
         && data.chatResetDate.size() == 10
         && data.chatResetDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && (!('whopMembershipId' in data) || isValidId(data.whopMembershipId))
-        && (!('whopStatus' in data) || (data.whopStatus is string && data.whopStatus.size() >= 3 && data.whopStatus.size() <= 32 && data.whopStatus in ['active', 'trialing', 'completed', 'free', 'vip']))
-        && (!('paymentProvider' in data) || (data.paymentProvider is string && data.paymentProvider.size() >= 3 && data.paymentProvider.size() <= 16 && data.paymentProvider in ['whop', 'vip', 'free']))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && (
@@ -115,31 +114,11 @@ service cloud.firestore {
               && data.chatTurnsToday >= 0 && data.chatTurnsToday <= data.chatTurnsLimit
             )
             : (
-              (
-                data.tier == 'free'
-                && data.analysesTotal == 3
-                && data.analysesRemaining >= 0 && data.analysesRemaining <= 3
-                && data.chatTurnsLimit == 25
-                && data.chatTurnsToday >= 0 && data.chatTurnsToday <= 25
-              )
-              || (
-                data.tier == 'creator'
-                && data.analysesTotal == 30
-                && data.analysesRemaining >= 0 && data.analysesRemaining <= 30
-                && data.chatTurnsLimit == 50
-                && data.chatTurnsToday >= 0 && data.chatTurnsToday <= 50
-                && ('whopStatus' in data)
-                && data.whopStatus in ['active', 'trialing', 'completed']
-              )
-              || (
-                data.tier == 'pro'
-                && data.analysesTotal == 100
-                && data.analysesRemaining >= 0 && data.analysesRemaining <= 100
-                && data.chatTurnsLimit == 200
-                && data.chatTurnsToday >= 0 && data.chatTurnsToday <= 200
-                && ('whopStatus' in data)
-                && data.whopStatus in ['active', 'trialing', 'completed']
-              )
+              data.tier == 'free'
+              && data.analysesTotal == 3
+              && data.analysesRemaining >= 0 && data.analysesRemaining <= 3
+              && data.chatTurnsLimit == 25
+              && data.chatTurnsToday >= 0 && data.chatTurnsToday <= 25
             )
         );
     }
@@ -306,7 +285,7 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // Persistent User Billing & Whop Plan Sync State
+      // Persistent Free-Tier Quota State (Non-VIP clients can NEVER self-promote tier)
       match /billing/{docId} {
         allow get: if isOwner(userId) && docId == 'state' && hasParentWorkspace(userId);
         allow list: if false;
@@ -329,13 +308,13 @@ service cloud.firestore {
               isVipUser()
               && incoming().diff(existing()).affectedKeys().hasOnly([
                 'tier', 'analysesRemaining', 'analysesTotal',
-                'chatTurnsToday', 'chatTurnsLimit', 'chatResetDate',
-                'whopMembershipId', 'whopStatus', 'paymentProvider', 'updatedAt'
+                'chatTurnsToday', 'chatTurnsLimit', 'chatResetDate', 'updatedAt'
               ])
             )
             || (
-              // Action: Same-tier monotonic quota usage & daily chat reset
-              incoming().tier == existing().tier
+              // Action: Strict monotonic free-tier quota decrement & daily chat reset
+              incoming().tier == 'free'
+              && existing().tier == 'free'
               && incoming().analysesTotal == existing().analysesTotal
               && incoming().chatTurnsLimit == existing().chatTurnsLimit
               && incoming().analysesRemaining <= existing().analysesRemaining
@@ -346,22 +325,6 @@ service cloud.firestore {
               )
               && incoming().diff(existing()).affectedKeys().hasOnly([
                 'analysesRemaining', 'chatTurnsToday', 'chatResetDate', 'updatedAt'
-              ])
-            )
-            || (
-              // Action: Sync verified Whop tier ('creator' / 'pro') or downgrade to 'free'
-              (
-                incoming().tier == 'free'
-                || (
-                  incoming().tier in ['creator', 'pro']
-                  && ('whopStatus' in incoming())
-                  && incoming().whopStatus in ['active', 'trialing', 'completed']
-                )
-              )
-              && incoming().diff(existing()).affectedKeys().hasOnly([
-                'tier', 'analysesRemaining', 'analysesTotal',
-                'chatTurnsToday', 'chatTurnsLimit', 'chatResetDate',
-                'whopMembershipId', 'whopStatus', 'paymentProvider', 'updatedAt'
               ])
             )
           )

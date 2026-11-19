@@ -7,7 +7,7 @@ import {
   safeParseAndRepairJSON,
 } from './AIProvider';
 
-const GEMINI_FALLBACK_MODELS = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'] as const;
+const GEMINI_FALLBACK_MODELS = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite', 'gemini-2.5-flash'] as const;
 const modelCooldownUntil = new Map<string, number>();
 
 function isGeminiRecoverableError(err: any): boolean {

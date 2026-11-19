@@ -9,6 +9,13 @@ import { generateMasterBlueprint } from './blueprintEngine';
 import { handleChatTurn } from './chatEngine';
 import { XKiroProvider } from './ai/xkiroProvider';
 import { requireFirebaseAuth, verifyBearerIdToken } from './authMiddleware';
+import {
+  getUserSubscription,
+  checkAndConsumeCredit,
+  refundCredit,
+  acquireAnalysisLock,
+  releaseAnalysisLock,
+} from './billingEngine';
 
 /**
  * Creates the Phase 5 REST API & Model Context Protocol (MCP) Router
@@ -152,18 +159,34 @@ export function createPhase5ApiRouter(
   });
 
   // ==========================================
-  // 2. API KEY MANAGEMENT ENDPOINTS (UI & Admin - Firebase Protected)
+  // 2. API KEY MANAGEMENT ENDPOINTS (Creator / Pro Only, Owner-Scoped)
   // ==========================================
-  router.get('/keys', requireFirebaseAuth, (req, res) => {
+  const requirePaidApiTier = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const email = req.firebaseUser!.email;
+    const sub = getUserSubscription(email);
+    if (sub.tier === 'free') {
+      return res.status(402).json({
+        error: 'Model Context Protocol (MCP) & REST API keys require a Creator ($7.99/mo) or Pro ($14.99/mo) plan.',
+        requiresUpgrade: true,
+        requiredTier: 'creator',
+        currentTier: sub.tier,
+      });
+    }
+    return next();
+  };
+
+  router.get('/keys', requireFirebaseAuth, requirePaidApiTier, (req, res) => {
+    const email = req.firebaseUser!.email;
     res.json({
-      keys: apiKeyManager.listKeys(),
-      usageLogs: apiKeyManager.getUsageLogs().slice(0, 30),
+      keys: apiKeyManager.listKeys(email),
+      usageLogs: apiKeyManager.getUsageLogs(email).slice(0, 30),
     });
   });
 
-  router.post('/keys', requireFirebaseAuth, (req, res) => {
+  router.post('/keys', requireFirebaseAuth, requirePaidApiTier, (req, res) => {
+    const email = req.firebaseUser!.email;
     const { name = 'External AI Agent Key', scope = 'full_access', rateLimitPerMinute = 60 } = req.body;
-    const { apiKey, record } = apiKeyManager.generateNewKey(name, scope, rateLimitPerMinute);
+    const { apiKey, record } = apiKeyManager.generateNewKey(name, scope, rateLimitPerMinute, email);
     res.status(201).json({
       success: true,
       apiKey, // Shown ONCE on creation
@@ -172,13 +195,13 @@ export function createPhase5ApiRouter(
     });
   });
 
-  router.delete('/keys/:keyId', requireFirebaseAuth, (req, res) => {
-    const deleted = apiKeyManager.deleteKey(req.params.keyId);
+  router.delete('/keys/:keyId', requireFirebaseAuth, requirePaidApiTier, (req, res) => {
+    const deleted = apiKeyManager.deleteKey(req.params.keyId, req.firebaseUser!.email);
     res.json({ success: deleted });
   });
 
-  router.patch('/keys/:keyId/revoke', requireFirebaseAuth, (req, res) => {
-    const revoked = apiKeyManager.revokeKey(req.params.keyId);
+  router.patch('/keys/:keyId/revoke', requireFirebaseAuth, requirePaidApiTier, (req, res) => {
+    const revoked = apiKeyManager.revokeKey(req.params.keyId, req.firebaseUser!.email);
     res.json({ success: revoked });
   });
 
@@ -190,14 +213,68 @@ export function createPhase5ApiRouter(
    * POST /api/v1/channels/analyze
    */
   router.post('/channels/analyze', requireApiKey(), async (req, res) => {
+    const ownerEmail: string = (req as any).apiKeyOwnerEmail;
+    let creditReserved = false;
+    let lockAcquired = false;
+
     try {
       const { url, videoCount = 25, depth = 'Standard' } = req.body;
       if (!url || typeof url !== 'string') {
         return res.status(400).json({ error: 'A valid YouTube channel URL or handle is required.' });
       }
 
-      const { channel, videos } = await discoverChannelData(url, Number(videoCount) || 25);
+      const sub = getUserSubscription(ownerEmail);
+      const requestedVideos = Number(videoCount) || 25;
+
+      if (requestedVideos > 100 && sub.tier !== 'pro') {
+        return res.status(402).json({
+          error: '200-video sampling requires the Pro plan ($14.99/mo).',
+          requiresUpgrade: true,
+          requiredTier: 'pro',
+          currentTier: sub.tier,
+        });
+      }
+
+      if (requestedVideos > 25 && sub.tier === 'free') {
+        return res.status(402).json({
+          error: '100-video sampling requires the Creator ($7.99/mo) or Pro ($14.99/mo) plan.',
+          requiresUpgrade: true,
+          requiredTier: 'creator',
+          currentTier: sub.tier,
+        });
+      }
+
+      if (depth === 'Deep' && sub.tier === 'free') {
+        return res.status(402).json({
+          error: 'Deep AI reasoning requires the Creator ($7.99/mo) or Pro ($14.99/mo) plan.',
+          requiresUpgrade: true,
+          requiredTier: 'creator',
+          currentTier: sub.tier,
+        });
+      }
+
+      if (!acquireAnalysisLock(ownerEmail)) {
+        return res.status(429).json({
+          error: 'An analysis is already in progress for this account. Please wait for it to finish.',
+        });
+      }
+      lockAcquired = true;
+
+      const creditCheck = checkAndConsumeCredit('analysis', ownerEmail, 1);
+      if (!creditCheck.allowed) {
+        return res.status(402).json({
+          error: creditCheck.reason || 'Monthly channel analysis limit reached.',
+          requiresUpgrade: true,
+          remaining: 0,
+          currentTier: creditCheck.tier,
+        });
+      }
+      creditReserved = true;
+
+      const { channel, videos } = await discoverChannelData(url, requestedVideos);
       if (!videos || videos.length === 0) {
+        refundCredit('analysis', ownerEmail, 1);
+        creditReserved = false;
         return res.status(404).json({ error: 'No public videos could be collected for this channel.' });
       }
 
@@ -210,10 +287,17 @@ export function createPhase5ApiRouter(
         data: analysisResult,
       });
     } catch (err: any) {
+      if (creditReserved) {
+        refundCredit('analysis', ownerEmail, 1);
+      }
       return res.status(500).json({
         error: 'Failed to analyze channel',
         details: err?.message || String(err),
       });
+    } finally {
+      if (lockAcquired) {
+        releaseAnalysisLock(ownerEmail);
+      }
     }
   });
 

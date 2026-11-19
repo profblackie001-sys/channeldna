@@ -220,12 +220,172 @@ const userSubscriptions = new Map<string, UserSubscriptionState>();
 const lastWhopSyncAt = new Map<string, number>();
 const processedWebhookIds = new Set<string>();
 const creditedPaymentIds = new Set<string>();
+const claimedMembershipOwners = new Map<string, string>();
+const activeAnalysisLocks = new Set<string>();
+const ipFreeAnalysesDaily = new Map<string, { date: string; count: number }>();
+const featureDailyUsage = new Map<string, { date: string; count: number }>();
 
 const DEFAULT_USER_EMAIL = 'profblackie001@gmail.com';
 export const OWNER_VIP_EMAILS = new Set(['profblackie001@gmail.com', 'boyhome126@gmail.com']);
 
+const MAX_FREE_ANALYSES_PER_IP_PER_DAY = 6;
+
+const FEATURE_DAILY_LIMITS: Record<
+  'outliers' | 'visual_evidence' | 'production_research' | 'regenerate_vector' | 'blueprint',
+  Record<SubscriptionTier, number>
+> = {
+  outliers: { free: 5, creator: 40, pro: 150 },
+  visual_evidence: { free: 3, creator: 30, pro: 100 },
+  production_research: { free: 3, creator: 30, pro: 100 },
+  regenerate_vector: { free: 3, creator: 30, pro: 100 },
+  blueprint: { free: 3, creator: 30, pro: 100 },
+};
+
+function getUtcDateKey(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * Canonicalizes email addresses for quota tracking so Gmail "+alias" and dot tricks
+ * (e.g. "user.name+1@gmail.com") map to the same quota bucket ("username@gmail.com").
+ */
+export function canonicalizeEmailForQuota(email: string): string {
+  const normalized = (email || DEFAULT_USER_EMAIL).toLowerCase().trim();
+  const atIndex = normalized.indexOf('@');
+  if (atIndex === -1) return normalized;
+  let local = normalized.slice(0, atIndex);
+  let domain = normalized.slice(atIndex + 1);
+  if (domain === 'googlemail.com') {
+    domain = 'gmail.com';
+  }
+  const plusIndex = local.indexOf('+');
+  if (plusIndex !== -1) {
+    local = local.slice(0, plusIndex);
+  }
+  if (domain === 'gmail.com') {
+    local = local.replace(/\./g, '');
+  }
+  return `${local}@${domain}`;
+}
+
 export function isVipEmail(email: string): boolean {
-  return OWNER_VIP_EMAILS.has(email.toLowerCase().trim());
+  const normalized = email.toLowerCase().trim();
+  const canonical = canonicalizeEmailForQuota(normalized);
+  return OWNER_VIP_EMAILS.has(normalized) || OWNER_VIP_EMAILS.has(canonical);
+}
+
+export function acquireAnalysisLock(email: string): boolean {
+  const key = canonicalizeEmailForQuota(email);
+  if (activeAnalysisLocks.has(key)) return false;
+  activeAnalysisLocks.add(key);
+  return true;
+}
+
+export function releaseAnalysisLock(email: string): void {
+  activeAnalysisLocks.delete(canonicalizeEmailForQuota(email));
+}
+
+export function checkAndConsumeIpFreeAnalysisLimit(
+  ip: string | undefined,
+  email: string
+): { allowed: boolean; reason?: string } {
+  const sub = getUserSubscription(email);
+  if (sub.tier !== 'free' || isVipEmail(email)) {
+    return { allowed: true };
+  }
+  const cleanIp = (ip || '').split(',')[0].trim();
+  if (!cleanIp) return { allowed: true };
+
+  const today = getUtcDateKey();
+  const entry = ipFreeAnalysesDaily.get(cleanIp);
+  if (!entry || entry.date !== today) {
+    ipFreeAnalysesDaily.set(cleanIp, { date: today, count: 1 });
+    return { allowed: true };
+  }
+  if (entry.count >= MAX_FREE_ANALYSES_PER_IP_PER_DAY) {
+    return {
+      allowed: false,
+      reason:
+        'Daily free analysis limit reached for this network. Upgrade to Creator ($7.99/mo) or Pro ($14.99/mo) to continue immediately.',
+    };
+  }
+  entry.count += 1;
+  ipFreeAnalysesDaily.set(cleanIp, entry);
+  return { allowed: true };
+}
+
+export function refundIpFreeAnalysisLimit(ip: string | undefined, email: string): void {
+  const sub = getUserSubscription(email);
+  if (sub.tier !== 'free' || isVipEmail(email)) return;
+  const cleanIp = (ip || '').split(',')[0].trim();
+  if (!cleanIp) return;
+  const entry = ipFreeAnalysesDaily.get(cleanIp);
+  if (entry && entry.date === getUtcDateKey() && entry.count > 0) {
+    entry.count -= 1;
+    ipFreeAnalysesDaily.set(cleanIp, entry);
+  }
+}
+
+export function checkAndConsumeFeatureQuota(
+  feature: 'outliers' | 'visual_evidence' | 'production_research' | 'regenerate_vector' | 'blueprint',
+  email: string
+): { allowed: boolean; reason?: string; remaining: number; tier: SubscriptionTier } {
+  const sub = getUserSubscription(email);
+  if (isVipEmail(email)) {
+    return { allowed: true, remaining: 500, tier: sub.tier };
+  }
+
+  const limit = FEATURE_DAILY_LIMITS[feature][sub.tier] ?? FEATURE_DAILY_LIMITS[feature].free;
+  const today = getUtcDateKey();
+  const bucketKey = `${canonicalizeEmailForQuota(email)}:${feature}`;
+  const entry = featureDailyUsage.get(bucketKey);
+
+  if (!entry || entry.date !== today) {
+    featureDailyUsage.set(bucketKey, { date: today, count: 1 });
+    return { allowed: true, remaining: Math.max(0, limit - 1), tier: sub.tier };
+  }
+
+  if (entry.count >= limit) {
+    const labelMap: Record<typeof feature, string> = {
+      outliers: 'Outlier Radar scans',
+      visual_evidence: 'Visual Evidence screenshot analyses',
+      production_research: 'Production workflow researches',
+      regenerate_vector: 'AI vector regenerations',
+      blueprint: 'Blueprint generations',
+    };
+    return {
+      allowed: false,
+      reason: `Daily limit of ${limit} ${labelMap[feature]} reached on your ${sub.tier.toUpperCase()} plan. Upgrade to Creator ($7.99/mo) or Pro ($14.99/mo) for higher limits.`,
+      remaining: 0,
+      tier: sub.tier,
+    };
+  }
+
+  entry.count += 1;
+  featureDailyUsage.set(bucketKey, entry);
+  return { allowed: true, remaining: Math.max(0, limit - entry.count), tier: sub.tier };
+}
+
+export function refundCredit(
+  operation: 'analysis' | 'chat',
+  email: string = DEFAULT_USER_EMAIL,
+  count: number = 1
+): void {
+  const sub = getUserSubscription(email);
+  if (operation === 'analysis') {
+    const refunded = Math.min(sub.credits.analysesTotal, sub.credits.analysesRemaining + count);
+    updateUserSubscription(email, {
+      credits: { ...sub.credits, analysesRemaining: refunded },
+    });
+  } else if (operation === 'chat') {
+    updateUserSubscription(email, {
+      credits: {
+        ...sub.credits,
+        chatTurnsToday: Math.max(0, sub.credits.chatTurnsToday - count),
+        chatTurnsThisMonth: Math.max(0, (sub.credits.chatTurnsThisMonth || 0) - count),
+      },
+    });
+  }
 }
 
 function buildCreditsForTier(tier: SubscriptionTier): UserCredits {
@@ -308,14 +468,15 @@ function createDefaultState(email: string = DEFAULT_USER_EMAIL): UserSubscriptio
   };
 }
 
-userSubscriptions.set('boyhome126@gmail.com', createDefaultState('boyhome126@gmail.com'));
+userSubscriptions.set(canonicalizeEmailForQuota('boyhome126@gmail.com'), createDefaultState('boyhome126@gmail.com'));
 
 export function getUserSubscription(email: string = DEFAULT_USER_EMAIL): UserSubscriptionState {
   const normalized = (email || DEFAULT_USER_EMAIL).toLowerCase().trim();
-  if (!userSubscriptions.has(normalized)) {
-    userSubscriptions.set(normalized, createDefaultState(normalized));
+  const key = canonicalizeEmailForQuota(normalized);
+  if (!userSubscriptions.has(key)) {
+    userSubscriptions.set(key, createDefaultState(normalized));
   }
-  return userSubscriptions.get(normalized)!;
+  return userSubscriptions.get(key)!;
 }
 
 export function updateUserSubscription(
@@ -323,6 +484,7 @@ export function updateUserSubscription(
   updates: Partial<UserSubscriptionState>
 ): UserSubscriptionState {
   const normalized = (email || DEFAULT_USER_EMAIL).toLowerCase().trim();
+  const key = canonicalizeEmailForQuota(normalized);
   const current = getUserSubscription(normalized);
   const updated: UserSubscriptionState = {
     ...current,
@@ -333,7 +495,7 @@ export function updateUserSubscription(
       ...(updates.credits || {}),
     },
   };
-  userSubscriptions.set(normalized, updated);
+  userSubscriptions.set(key, updated);
   return updated;
 }
 
@@ -929,8 +1091,48 @@ export async function verifyWhopLicense(params: {
         };
       }
 
-      const memberEmail = extractMembershipEmail(membership);
+      let memberEmail = extractMembershipEmail(membership);
+
+      // If Whop omitted inline email on the membership object, look up the member record
+      if (!memberEmail && membership.member_id) {
+        const memRes = await whopApiRequest(`/members/${encodeURIComponent(membership.member_id)}`);
+        if (memRes.ok) {
+          const fetchedEmail =
+            (typeof memRes.data?.email === 'string' && memRes.data.email) ||
+            (typeof memRes.data?.user?.email === 'string' && memRes.data.user.email) ||
+            '';
+          if (fetchedEmail.includes('@')) {
+            memberEmail = fetchedEmail.toLowerCase().trim();
+          }
+        }
+      }
+
+      // Enforce ownership: prevent one paying user from sharing a membership ID across accounts
+      if (normalizedEmail && memberEmail) {
+        if (canonicalizeEmailForQuota(memberEmail) !== canonicalizeEmailForQuota(normalizedEmail)) {
+          return {
+            valid: false,
+            error:
+              'This Whop membership belongs to a different email address. Sign in with the email used at Whop checkout.',
+          };
+        }
+      }
+
       const targetEmail = normalizedEmail || memberEmail || '';
+      const resolvedMembershipId = membership.id || cleanLicenseKey;
+      const canonicalTarget = targetEmail ? canonicalizeEmailForQuota(targetEmail) : '';
+
+      if (resolvedMembershipId && canonicalTarget) {
+        const existingOwner = claimedMembershipOwners.get(resolvedMembershipId);
+        if (existingOwner && existingOwner !== canonicalTarget) {
+          return {
+            valid: false,
+            error: 'This Whop membership is already linked to another ChannelDNA account.',
+          };
+        }
+        claimedMembershipOwners.set(resolvedMembershipId, canonicalTarget);
+      }
+
       const periodEnd = extractMembershipPeriodEnd(membership);
       const manageUrl = membership.manage_url || 'https://whop.com/hub';
 
@@ -942,7 +1144,7 @@ export async function verifyWhopLicense(params: {
           interval: 'month',
           status: status === 'trialing' ? 'trialing' : 'active',
           customerId: membership.member_id || membership.member?.id || membership.user?.id,
-          subscriptionId: membership.id || cleanLicenseKey,
+          subscriptionId: resolvedMembershipId,
           manageUrl,
           currentPeriodEnd: periodEnd,
           paymentProvider: 'whop',
@@ -958,7 +1160,7 @@ export async function verifyWhopLicense(params: {
         valid: true,
         plan: tier,
         status,
-        membershipId: membership.id || cleanLicenseKey,
+        membershipId: resolvedMembershipId,
         currentPeriodEnd: periodEnd,
         manageUrl,
         subscription: syncedSub,

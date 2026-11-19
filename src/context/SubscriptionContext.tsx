@@ -235,14 +235,6 @@ function buildSubscriptionStateForTier(
   };
 }
 
-function normalizeWhopStatus(status?: string): 'active' | 'trialing' | 'completed' {
-  const lower = (status || '').toLowerCase().trim();
-  if (lower === 'trialing' || lower === 'completed' || lower === 'active') {
-    return lower;
-  }
-  return 'active';
-}
-
 export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, authReady, workspaceReadyUid } = useCloudSync();
 
@@ -261,90 +253,11 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const subRef = useRef(subscription);
   subRef.current = subscription;
 
-  const persistVerifiedPlanToFirestore = useCallback(
-    async (
-      currentUid: string,
-      userEmail: string,
-      plan: 'creator' | 'pro',
-      status: string = 'active',
-      membershipId?: string
-    ): Promise<{ analysesRemaining: number; chatTurnsToday: number } | null> => {
-      const billingRef = doc(db, 'users', currentUid, 'billing', 'state');
-      const todayDate = getTodayUtcDateString();
-      const vip = isVipAccount(userEmail);
-      const quotas = getTierQuotas(plan, vip);
-      const validWhopStatus = normalizeWhopStatus(status);
-      const safeMembershipId =
-        membershipId && membershipId.trim().length > 0
-          ? toValidDocId(membershipId.trim(), 'mem')
-          : undefined;
-
-      try {
-        const snap = await getDoc(billingRef);
-        if (!snap.exists()) {
-          const payload: Record<string, unknown> = {
-            uid: currentUid,
-            tier: plan,
-            analysesRemaining: quotas.analysesTotal,
-            analysesTotal: quotas.analysesTotal,
-            chatTurnsToday: 0,
-            chatTurnsLimit: quotas.chatTurnsLimit,
-            chatResetDate: todayDate,
-            whopStatus: validWhopStatus,
-            paymentProvider: vip ? 'vip' : 'whop',
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          };
-          if (safeMembershipId) {
-            payload.whopMembershipId = safeMembershipId;
-          }
-          await setDoc(billingRef, payload);
-          return { analysesRemaining: quotas.analysesTotal, chatTurnsToday: 0 };
-        }
-
-        const stored = snap.data();
-        const sameTier = stored?.tier === plan;
-        const storedResetDate =
-          typeof stored?.chatResetDate === 'string' ? stored.chatResetDate : todayDate;
-        const nextChatToday =
-          storedResetDate !== todayDate
-            ? 0
-            : Math.min(
-                quotas.chatTurnsLimit,
-                Math.max(0, Math.round(Number(stored?.chatTurnsToday ?? 0)))
-              );
-        const nextAnalysesRemaining = sameTier
-          ? Math.min(
-              quotas.analysesTotal,
-              Math.max(0, Math.round(Number(stored?.analysesRemaining ?? quotas.analysesTotal)))
-            )
-          : quotas.analysesTotal;
-
-        const updatePayload: Record<string, unknown> = {
-          tier: plan,
-          analysesRemaining: nextAnalysesRemaining,
-          analysesTotal: quotas.analysesTotal,
-          chatTurnsToday: nextChatToday,
-          chatTurnsLimit: quotas.chatTurnsLimit,
-          chatResetDate: todayDate,
-          whopStatus: validWhopStatus,
-          paymentProvider: vip ? 'vip' : 'whop',
-          updatedAt: serverTimestamp(),
-        };
-        if (safeMembershipId) {
-          updatePayload.whopMembershipId = safeMembershipId;
-        }
-
-        await updateDoc(billingRef, updatePayload);
-        return { analysesRemaining: nextAnalysesRemaining, chatTurnsToday: nextChatToday };
-      } catch (err) {
-        console.warn('[Billing Sync] Could not save verified Whop plan to Firestore:', err);
-        return null;
-      }
-    },
-    []
-  );
-
+  /**
+   * Zero-Trust Firestore Quota Sync:
+   * - Paid tiers ('creator' | 'pro') are strictly server-verified via Whop API v1 (never trusted from client-writable Firestore docs).
+   * - Firestore /users/{uid}/billing/state strictly enforces monotonic free-tier quota tracking for non-VIP accounts.
+   */
   const syncBillingDocFromFirestore = useCallback(
     async (
       currentUid: string,
@@ -352,17 +265,19 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
       serverSub: UserSubscriptionState | null
     ): Promise<UserSubscriptionState | null> => {
       const vip = isVipAccount(userEmail);
+
+      // Server-verified Whop paid tiers are authoritative; never downgrade or overwrite with client Firestore docs
+      if (!vip && serverSub && (serverSub.tier === 'creator' || serverSub.tier === 'pro')) {
+        return serverSub;
+      }
+
       const billingRef = doc(db, 'users', currentUid, 'billing', 'state');
       const todayDate = getTodayUtcDateString();
 
       try {
         const snap = await getDoc(billingRef);
         if (!snap.exists()) {
-          const initTier: SubscriptionTier = vip
-            ? 'pro'
-            : serverSub?.tier === 'pro' || serverSub?.tier === 'creator'
-            ? serverSub.tier
-            : 'free';
+          const initTier: SubscriptionTier = vip ? 'pro' : 'free';
           const quotas = getTierQuotas(initTier, vip);
           const initAnalysesRemaining = Math.min(
             quotas.analysesTotal,
@@ -373,7 +288,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
             Math.max(0, Math.round(serverSub?.credits?.chatTurnsToday ?? 0))
           );
 
-          const payload: Record<string, unknown> = {
+          await setDoc(billingRef, {
             uid: currentUid,
             tier: initTier,
             analysesRemaining: initAnalysesRemaining,
@@ -381,37 +296,18 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
             chatTurnsToday: initChatUsed,
             chatTurnsLimit: quotas.chatTurnsLimit,
             chatResetDate: todayDate,
-            paymentProvider: vip ? 'vip' : initTier === 'free' ? 'free' : 'whop',
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
-          };
-          if (initTier !== 'free' && !vip) {
-            payload.whopStatus = 'active';
-          }
-
-          await setDoc(billingRef, payload);
+          });
 
           return buildSubscriptionStateForTier(serverSub, userEmail, initTier, {
             analysesRemaining: initAnalysesRemaining,
             chatTurnsToday: initChatUsed,
-            paymentProvider: vip ? 'vip' : initTier === 'free' ? 'free' : 'whop',
+            paymentProvider: vip ? 'vip' : 'free',
           });
         }
 
         const stored = snap.data();
-        const storedTier: SubscriptionTier =
-          stored?.tier === 'pro' || stored?.tier === 'creator' || stored?.tier === 'free'
-            ? stored.tier
-            : 'free';
-        const effectiveTier: SubscriptionTier = vip
-          ? storedTier === 'free'
-            ? 'pro'
-            : storedTier
-          : serverSub && (serverSub.tier === 'pro' || serverSub.tier === 'creator')
-          ? serverSub.tier
-          : storedTier;
-
-        const quotas = getTierQuotas(effectiveTier, vip);
         const storedResetDate =
           typeof stored?.chatResetDate === 'string' ? stored.chatResetDate : todayDate;
         const needsDailyChatReset = storedResetDate !== todayDate;
@@ -424,13 +320,19 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
           });
         }
 
-        const effectiveAnalysesRemaining = Math.min(
-          quotas.analysesTotal,
-          Math.max(
-            0,
-            Math.round(Number(stored?.analysesRemaining ?? serverSub?.credits?.analysesRemaining ?? quotas.analysesTotal))
-          )
-        );
+        // For non-VIP free accounts, always take the minimum remaining analyses between server & Firestore
+        const effectiveTier: SubscriptionTier = vip ? (stored?.tier || serverSub?.tier || 'pro') : 'free';
+        const quotas = getTierQuotas(effectiveTier, vip);
+
+        const effectiveAnalysesRemaining = vip
+          ? Math.min(
+              quotas.analysesTotal,
+              Math.max(0, Math.round(Number(stored?.analysesRemaining ?? serverSub?.credits?.analysesRemaining ?? 500)))
+            )
+          : Math.min(
+              serverSub?.credits?.analysesRemaining ?? 3,
+              Math.max(0, Math.min(3, Math.round(Number(stored?.analysesRemaining ?? 3))))
+            );
 
         const effectiveChatToday = needsDailyChatReset
           ? 0
@@ -443,17 +345,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
             );
 
         return buildSubscriptionStateForTier(serverSub, userEmail, effectiveTier, {
-          status: typeof stored?.whopStatus === 'string' ? stored.whopStatus : serverSub?.status,
-          membershipId:
-            typeof stored?.whopMembershipId === 'string'
-              ? stored.whopMembershipId
-              : serverSub?.subscriptionId,
-          paymentProvider:
-            vip
-              ? 'vip'
-              : effectiveTier === 'free'
-              ? 'free'
-              : 'whop',
+          paymentProvider: vip ? 'vip' : 'free',
           analysesRemaining: effectiveAnalysesRemaining,
           chatTurnsToday: effectiveChatToday,
         });
@@ -483,22 +375,20 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const verifyLicense = useCallback(
     async (licenseKey?: string): Promise<VerifyLicenseActionResult> => {
       const cleanKey = licenseKey?.trim() || '';
-      const email = user?.email?.trim() || '';
 
-      if (!cleanKey && !email) {
+      if (!user || !user.emailVerified || !user.email) {
         return {
           valid: false,
-          message: 'Sign in with Google or enter a Whop license key to verify your subscription.',
+          message: 'Sign in with a verified Google account to verify your Whop subscription.',
         };
       }
 
       setIsVerifyingLicense(true);
       try {
-        const res = await fetch('/api/verify-license', {
+        const res = await authFetch('/api/verify-license', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            ...(email ? { email } : {}),
             ...(cleanKey ? { licenseKey: cleanKey } : {}),
           }),
         });
@@ -508,34 +398,17 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
         if (res.ok && data.valid && (data.plan === 'pro' || data.plan === 'creator')) {
           const verifiedPlan: 'creator' | 'pro' = data.plan;
           const verifiedStatus: string = data.status || 'active';
-          const membershipId: string | undefined = data.membershipId;
-
-          let savedBalances: { analysesRemaining: number; chatTurnsToday: number } | null = null;
-          if (user && user.emailVerified && user.email) {
-            const uid = toValidDocId(user.uid, 'usr');
-            if (workspaceReadyUid === uid) {
-              savedBalances = await persistVerifiedPlanToFirestore(
-                uid,
-                user.email,
-                verifiedPlan,
-                verifiedStatus,
-                membershipId
-              );
-            }
-          }
 
           const nextState = buildSubscriptionStateForTier(
             data.subscription || subRef.current,
-            email || subRef.current.email || '',
+            user.email,
             verifiedPlan,
             {
               status: verifiedStatus,
-              membershipId,
+              membershipId: data.membershipId,
               currentPeriodEnd: data.currentPeriodEnd,
               manageUrl: data.manageUrl,
               paymentProvider: 'whop',
-              analysesRemaining: savedBalances?.analysesRemaining,
-              chatTurnsToday: savedBalances?.chatTurnsToday,
             }
           );
 
@@ -564,7 +437,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
         };
       }
     },
-    [user, workspaceReadyUid, persistVerifiedPlanToFirestore]
+    [user]
   );
 
   const fetchStatus = useCallback(async () => {
@@ -578,7 +451,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
     const userEmail = user.email || '';
 
     try {
-      // 1. Automatically call POST /api/verify-license with { email: user.email } on Google sign-in
+      // 1. Automatically verify Whop membership via authenticated POST /api/verify-license on Google sign-in
       let verifiedFromWhop: {
         plan: 'creator' | 'pro';
         status: string;
@@ -590,10 +463,10 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
       if (userEmail && !isVipAccount(userEmail)) {
         try {
-          const verifyRes = await fetch('/api/verify-license', {
+          const verifyRes = await authFetch('/api/verify-license', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: userEmail }),
+            body: JSON.stringify({}),
           });
           if (verifyRes.ok) {
             const verifyData = await verifyRes.json().catch(() => null);
@@ -613,7 +486,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
         }
       }
 
-      // 2. Fetch server billing status
+      // 2. Fetch authoritative server billing status
       const res = await authFetch('/api/billing/status');
       let serverSub: UserSubscriptionState | null = verifiedFromWhop?.subscription || null;
       if (res.ok) {
@@ -632,18 +505,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
         }
       }
 
-      // 3. Save verified Whop plan to Firestore immediately if active
       if (verifiedFromWhop) {
-        let savedBalances: { analysesRemaining: number; chatTurnsToday: number } | null = null;
-        if (workspaceReadyUid === uid && userEmail) {
-          savedBalances = await persistVerifiedPlanToFirestore(
-            uid,
-            userEmail,
-            verifiedFromWhop.plan,
-            verifiedFromWhop.status,
-            verifiedFromWhop.membershipId
-          );
-        }
         setSubscription(
           buildSubscriptionStateForTier(serverSub, userEmail, verifiedFromWhop.plan, {
             status: verifiedFromWhop.status,
@@ -651,14 +513,11 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
             currentPeriodEnd: verifiedFromWhop.currentPeriodEnd,
             manageUrl: verifiedFromWhop.manageUrl,
             paymentProvider: 'whop',
-            analysesRemaining: savedBalances?.analysesRemaining,
-            chatTurnsToday: savedBalances?.chatTurnsToday,
           })
         );
         return;
       }
 
-      // 4. Otherwise reconcile Firestore billing document (honoring saved paid tier or free limits)
       if (workspaceReadyUid === uid && userEmail) {
         const reconciled = await syncBillingDocFromFirestore(uid, userEmail, serverSub);
         if (reconciled) {
@@ -673,7 +532,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
     } catch (e) {
       console.warn('Failed to fetch billing status from server:', e);
     }
-  }, [authReady, user, workspaceReadyUid, persistVerifiedPlanToFirestore, syncBillingDocFromFirestore]);
+  }, [authReady, user, workspaceReadyUid, syncBillingDocFromFirestore]);
 
   useEffect(() => {
     void fetchStatus();
@@ -692,6 +551,8 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }));
 
     if (!user || !user.emailVerified) return;
+    // Non-VIP paid quotas are managed server-side; Firestore strictly tracks monotonic free/VIP usage
+    if (!isVipAccount(user.email) && current.tier !== 'free') return;
 
     const uid = toValidDocId(user.uid, 'usr');
     if (workspaceReadyUid !== uid) return;
@@ -727,6 +588,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }));
 
     if (!user || !user.emailVerified) return;
+    if (!isVipAccount(user.email) && current.tier !== 'free') return;
 
     const uid = toValidDocId(user.uid, 'usr');
     if (workspaceReadyUid !== uid) return;

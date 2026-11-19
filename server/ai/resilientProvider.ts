@@ -122,6 +122,7 @@ export class ResilientAIProvider implements AIProvider {
 
   private getProviderChain(): AIProvider[] {
     const chain: AIProvider[] = [];
+    const hasGemini = Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 0);
     const hasOpenRouter = Boolean(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.trim().length > 0);
     const hasXKiro = Boolean(
       (process.env.XKIRO_API_KEY && process.env.XKIRO_API_KEY.trim().length > 0) ||
@@ -129,26 +130,33 @@ export class ResilientAIProvider implements AIProvider {
     );
 
     if (this.forcedProviderName === 'xkiro') {
-      chain.push(new XKiroProvider());
-      chain.push(new GeminiProvider());
+      if (hasXKiro) chain.push(new XKiroProvider());
+      if (hasGemini) chain.push(new GeminiProvider());
       if (hasOpenRouter) chain.push(new OpenRouterProvider());
     } else if (this.forcedProviderName === 'openrouter') {
       if (hasOpenRouter) chain.push(new OpenRouterProvider());
       if (hasXKiro) chain.push(new XKiroProvider());
-      chain.push(new GeminiProvider());
+      if (hasGemini) chain.push(new GeminiProvider());
     } else if (this.forcedProviderName === 'gemini') {
-      chain.push(new GeminiProvider());
+      if (hasGemini) chain.push(new GeminiProvider());
       if (hasXKiro) chain.push(new XKiroProvider());
       if (hasOpenRouter) chain.push(new OpenRouterProvider());
     } else {
-      // Fastest verified chain: xKiro free-tier (Mistral Large 2512 <1s) -> Gemini -> OpenRouter
+      // Fastest verified chain: xKiro -> Gemini -> OpenRouter (skipping unset keys)
       if (hasXKiro) {
         chain.push(new XKiroProvider());
       }
-      chain.push(new GeminiProvider());
+      if (hasGemini) {
+        chain.push(new GeminiProvider());
+      }
       if (hasOpenRouter) {
         chain.push(new OpenRouterProvider());
       }
+    }
+
+    // Fallback safety if none configured so error surfaces cleanly
+    if (chain.length === 0) {
+      chain.push(new GeminiProvider());
     }
 
     const now = Date.now();

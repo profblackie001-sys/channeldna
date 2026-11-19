@@ -54,6 +54,12 @@ import {
   resumeWhopUserSubscription,
   addCreditPack,
   checkAndConsumeCredit,
+  refundCredit,
+  acquireAnalysisLock,
+  releaseAnalysisLock,
+  checkAndConsumeIpFreeAnalysisLimit,
+  refundIpFreeAnalysisLimit,
+  checkAndConsumeFeatureQuota,
   createWhopCheckoutSession,
   getWhopCreatorPlanId,
   getWhopProPlanId,
@@ -178,12 +184,13 @@ async function startServer() {
     });
   });
 
-  // POST /api/verify-license - Verify an active Whop membership by email or license key
-  app.post("/api/verify-license", async (req, res) => {
+  // POST /api/verify-license - Authenticated verification bound strictly to req.firebaseUser.email
+  app.post("/api/verify-license", requireFirebaseAuth, async (req, res) => {
     try {
-      const { email, licenseKey } = req.body || {};
+      const verifiedEmail = req.firebaseUser!.email;
+      const { licenseKey } = req.body || {};
       const result = await verifyWhopLicense({
-        email: typeof email === "string" ? email : undefined,
+        email: verifiedEmail,
         licenseKey: typeof licenseKey === "string" ? licenseKey : undefined,
       });
 
@@ -382,6 +389,14 @@ async function startServer() {
 
   app.post("/api/outliers/scan", requireFirebaseAuth, async (req, res) => {
     try {
+      const quota = checkAndConsumeFeatureQuota("outliers", req.firebaseUser!.email);
+      if (!quota.allowed) {
+        return res.status(402).json({
+          error: quota.reason,
+          requiresUpgrade: true,
+          currentTier: quota.tier,
+        });
+      }
       const result = await scanYouTubeOutliers(req.body || {});
       res.json(result);
     } catch (err: any) {
@@ -398,8 +413,16 @@ async function startServer() {
    * Body: { url: string, videoCount?: number, depth?: string }
    */
   app.post("/api/channel/analyze", requireFirebaseAuth, async (req, res) => {
+    const email = req.firebaseUser!.email;
+    const clientIp =
+      (typeof req.headers["x-forwarded-for"] === "string"
+        ? req.headers["x-forwarded-for"].split(",")[0].trim()
+        : undefined) || req.ip;
+    let lockAcquired = false;
+    let creditReserved = false;
+    let ipReserved = false;
+
     try {
-      const email = req.firebaseUser!.email;
       const { url, videoCount = 25, depth = "Standard" } = req.body;
       if (!url || typeof url !== "string" || url.trim().length === 0) {
         return res.status(400).json({ error: "A valid YouTube channel URL or handle is required." });
@@ -437,19 +460,53 @@ async function startServer() {
         });
       }
 
+      // Prevent concurrent request race conditions (max 1 active analysis per account)
+      if (!acquireAnalysisLock(email)) {
+        return res.status(429).json({
+          error: "An analysis is already running for your account. Please wait for it to finish.",
+        });
+      }
+      lockAcquired = true;
+
+      // Never allow client-supplied persistedRemaining to increase credits, only restrict if depleted
       const persistedRemaining =
         typeof req.body?.persistedRemaining === "number" ? req.body.persistedRemaining : undefined;
-      if (
-        sub.credits.analysesRemaining <= 0 ||
-        (persistedRemaining !== undefined && persistedRemaining <= 0 && !isVipEmail(email))
-      ) {
+      if (persistedRemaining !== undefined && persistedRemaining <= 0 && sub.tier === "free" && !isVipEmail(email)) {
         return res.status(402).json({
-          error: "Monthly channel analysis limit reached.",
+          error: "Monthly free channel analysis limit reached.",
           requiresUpgrade: true,
           remaining: 0,
           currentTier: sub.tier,
         });
       }
+
+      // Network-level daily limit for Free tier to deter multi-account cycling
+      const ipCheck = checkAndConsumeIpFreeAnalysisLimit(clientIp, email);
+      if (!ipCheck.allowed) {
+        return res.status(402).json({
+          error: ipCheck.reason,
+          requiresUpgrade: true,
+          remaining: 0,
+          currentTier: sub.tier,
+        });
+      }
+      ipReserved = true;
+
+      // Atomically reserve 1 analysis credit BEFORE running expensive YouTube + AI calls
+      const creditCheck = checkAndConsumeCredit("analysis", email, 1);
+      if (!creditCheck.allowed) {
+        if (ipReserved) {
+          refundIpFreeAnalysisLimit(clientIp, email);
+          ipReserved = false;
+        }
+        return res.status(402).json({
+          error: creditCheck.reason || "Monthly channel analysis limit reached.",
+          requiresUpgrade: true,
+          remaining: 0,
+          currentTier: creditCheck.tier,
+        });
+      }
+      creditReserved = true;
 
       console.log(`[ChannelDNA] Initiating real YouTube Data API v3 analysis for ${email}: ${url} (sample: ${videoCount}, depth: ${depth})`);
 
@@ -457,14 +514,17 @@ async function startServer() {
       const { channel, videos } = await discoverChannelData(url, requestedVideos);
 
       if (!videos || videos.length === 0) {
+        refundCredit("analysis", email, 1);
+        creditReserved = false;
+        if (ipReserved) {
+          refundIpFreeAnalysisLimit(clientIp, email);
+          ipReserved = false;
+        }
         return res.status(404).json({ error: "No public videos could be collected for this channel." });
       }
 
       // 2. Run multi-vector reverse engineering (Deep depth explicitly opts into native video watch when permitted)
       const analysisResult = await runChannelReverseEngineering(channel, videos, { depth });
-
-      // 3. Consume credit only after analysis succeeds
-      checkAndConsumeCredit("analysis", email, 1);
 
       // Cache result in memory by ID, @handle, and bare handle
       const cleanHandle = channel.handle.toLowerCase().replace(/^@/, "");
@@ -475,12 +535,22 @@ async function startServer() {
 
       return res.json(analysisResult);
     } catch (err: any) {
+      if (creditReserved) {
+        refundCredit("analysis", email, 1);
+      }
+      if (ipReserved) {
+        refundIpFreeAnalysisLimit(clientIp, email);
+      }
       console.error("[ChannelDNA] Analysis error:", err);
       const errMsg = err?.message || "Failed to analyze channel content. Please check the URL and try again.";
       return res.status(500).json({
         error: errMsg,
         details: String(err),
       });
+    } finally {
+      if (lockAcquired) {
+        releaseAnalysisLock(email);
+      }
     }
   });
 
@@ -503,6 +573,14 @@ async function startServer() {
    */
   app.post("/api/channel/research-production", requireFirebaseAuth, async (req, res) => {
     try {
+      const quota = checkAndConsumeFeatureQuota("production_research", req.firebaseUser!.email);
+      if (!quota.allowed) {
+        return res.status(402).json({
+          error: quota.reason,
+          requiresUpgrade: true,
+          currentTier: quota.tier,
+        });
+      }
       const { channel, editingPatterns, isShortsChannel: bodyIsShorts, sampleVideoId: bodySampleVideoId } = req.body || {};
       if (!channel || !channel.name) {
         return res.status(400).json({ error: "channel metadata is required" });
@@ -560,7 +638,7 @@ async function startServer() {
    * POST /api/video/analyze
    * Analyze specific video structure and visual cadence
    */
-  app.post("/api/video/analyze", async (req, res) => {
+  app.post("/api/video/analyze", requireFirebaseAuth, async (req, res) => {
     try {
       const { videoUrl, videoTitle } = req.body;
       if (!videoUrl) {
@@ -587,10 +665,13 @@ async function startServer() {
 
   /**
    * POST /api/visual-evidence/analyze
-   * Visual Evidence Engine: Analyzes 1-5 uploaded screenshots using OpenRouter multimodal vision
+   * Visual Evidence Engine: Analyzes uploaded screenshots with strict per-tier frame limits
    */
   app.post("/api/visual-evidence/analyze", requireFirebaseAuth, async (req, res) => {
     try {
+      const email = req.firebaseUser!.email;
+      const sub = getUserSubscription(email);
+      const maxFrames = sub.tier === "pro" ? 10 : sub.tier === "creator" ? 5 : 2;
       const { files, channelHandle, videoId, videoTitle, workspaceId } = req.body;
 
       if (!files || !Array.isArray(files) || files.length === 0) {
@@ -599,9 +680,21 @@ async function startServer() {
         });
       }
 
-      if (files.length > 5) {
-        return res.status(400).json({
-          error: `Maximum 5 screenshots allowed in a single submission. Received: ${files.length}.`,
+      if (files.length > maxFrames) {
+        return res.status(402).json({
+          error: `Your ${sub.tier.toUpperCase()} plan allows up to ${maxFrames} screenshots per submission (received ${files.length}). Upgrade to Creator ($7.99/mo) for 5 frames or Pro ($14.99/mo) for 10 frames.`,
+          requiresUpgrade: true,
+          currentTier: sub.tier,
+          maxFrames,
+        });
+      }
+
+      const quota = checkAndConsumeFeatureQuota("visual_evidence", email);
+      if (!quota.allowed) {
+        return res.status(402).json({
+          error: quota.reason,
+          requiresUpgrade: true,
+          currentTier: quota.tier,
         });
       }
 
@@ -698,7 +791,7 @@ async function startServer() {
    * POST /api/thumbnail/analyze
    * Visual design system analyzer for a specific thumbnail
    */
-  app.post("/api/thumbnail/analyze", async (req, res) => {
+  app.post("/api/thumbnail/analyze", requireFirebaseAuth, async (req, res) => {
     try {
       const { thumbnailUrl } = req.body;
       return res.json({
@@ -721,7 +814,7 @@ async function startServer() {
    * POST /api/channel/niche
    * Direct Niche evaluation endpoint
    */
-  app.post("/api/channel/niche", async (req, res) => {
+  app.post("/api/channel/niche", requireFirebaseAuth, async (req, res) => {
     try {
       const { channelHandle } = req.body;
       const cached = channelHandle ? memoryCache.get(channelHandle.toLowerCase()) : null;
@@ -743,7 +836,7 @@ async function startServer() {
    * POST /api/channel/patterns
    * Direct pattern extraction query
    */
-  app.post("/api/channel/patterns", async (req, res) => {
+  app.post("/api/channel/patterns", requireFirebaseAuth, async (req, res) => {
     try {
       const { channelHandle } = req.body;
       const cached = channelHandle ? memoryCache.get(channelHandle.toLowerCase()) : null;
@@ -1063,6 +1156,14 @@ async function startServer() {
    */
   app.post("/api/channel/regenerate-vector", requireFirebaseAuth, async (req, res) => {
     try {
+      const quota = checkAndConsumeFeatureQuota("regenerate_vector", req.firebaseUser!.email);
+      if (!quota.allowed) {
+        return res.status(402).json({
+          error: quota.reason,
+          requiresUpgrade: true,
+          currentTier: quota.tier,
+        });
+      }
       const { channelHandle, vectorName, analysis } = req.body;
       let targetAnalysis: ChannelAnalysisResult | null = analysis;
       if (!targetAnalysis && channelHandle) {
@@ -1236,6 +1337,14 @@ async function startServer() {
    */
   app.post("/api/blueprint/generate", requireFirebaseAuth, async (req, res) => {
     try {
+      const quota = checkAndConsumeFeatureQuota("blueprint", req.firebaseUser!.email);
+      if (!quota.allowed) {
+        return res.status(402).json({
+          error: quota.reason,
+          requiresUpgrade: true,
+          currentTier: quota.tier,
+        });
+      }
       const { analysis, analysisId, stream = true } = req.body;
 
       let targetAnalysis: ChannelAnalysisResult | null = analysis;
@@ -1367,6 +1476,14 @@ async function startServer() {
    */
   app.post("/api/blueprint/:id/regenerate-section", requireFirebaseAuth, async (req, res) => {
     try {
+      const quota = checkAndConsumeFeatureQuota("blueprint", req.firebaseUser!.email);
+      if (!quota.allowed) {
+        return res.status(402).json({
+          error: quota.reason,
+          requiresUpgrade: true,
+          currentTier: quota.tier,
+        });
+      }
       const { id } = req.params;
       const { sectionKey, customPrompt, analysis } = req.body;
 
@@ -1385,9 +1502,18 @@ async function startServer() {
 
   /**
    * POST /api/blueprint/:id/copy
-   * Returns full formatted copy text with status
+   * Returns full formatted copy text with status (Creator / Pro only)
    */
   app.post("/api/blueprint/:id/copy", requireFirebaseAuth, (req, res) => {
+    const sub = getUserSubscription(req.firebaseUser!.email);
+    if (sub.tier === "free") {
+      return res.status(402).json({
+        error: "Markdown Blueprint export requires the Creator ($7.99/mo) or Pro ($14.99/mo) plan.",
+        requiresUpgrade: true,
+        requiredTier: "creator",
+        currentTier: sub.tier,
+      });
+    }
     const { id } = req.params;
     const bp = blueprintsStore.get(id) || req.body.blueprint;
     if (!bp) {
@@ -1403,11 +1529,31 @@ async function startServer() {
 
   /**
    * GET /api/blueprint/:id/export
-   * Exports blueprint in markdown, text, json, or html/print format
+   * Exports blueprint in markdown, text, json, or pdf/notion format (tier-gated server-side)
    */
   app.get("/api/blueprint/:id/export", requireFirebaseAuth, (req, res) => {
+    const sub = getUserSubscription(req.firebaseUser!.email);
     const { id } = req.params;
-    const format = (req.query.format as string) || "markdown";
+    const format = ((req.query.format as string) || "markdown").toLowerCase();
+
+    if (sub.tier === "free" && format !== "json") {
+      return res.status(402).json({
+        error: "Standard Markdown/Text Blueprint exports require the Creator ($7.99/mo) or Pro ($14.99/mo) plan.",
+        requiresUpgrade: true,
+        requiredTier: "creator",
+        currentTier: sub.tier,
+      });
+    }
+
+    if ((format === "pdf" || format === "notion") && sub.tier !== "pro") {
+      return res.status(402).json({
+        error: "Full PDF and Notion Blueprint exports require the Pro ($14.99/mo) plan.",
+        requiresUpgrade: true,
+        requiredTier: "pro",
+        currentTier: sub.tier,
+      });
+    }
+
     const bp = blueprintsStore.get(id);
 
     if (!bp) {
@@ -1434,10 +1580,20 @@ async function startServer() {
 
   /**
    * POST /api/blueprint/:id/chat
-   * Dedicated chatbot for the generated blueprint
+   * Dedicated chatbot for the generated blueprint (counts toward chat quota)
    */
   app.post("/api/blueprint/:id/chat", requireFirebaseAuth, async (req, res) => {
     try {
+      const chatCredit = checkAndConsumeCredit("chat", req.firebaseUser!.email, 1);
+      if (!chatCredit.allowed) {
+        return res.status(402).json({
+          error: chatCredit.reason || "Chat message limit reached.",
+          requiresUpgrade: true,
+          currentTier: chatCredit.tier,
+          remaining: 0,
+        });
+      }
+
       const { id } = req.params;
       const { message, conversationHistory = [], blueprint } = req.body;
 
