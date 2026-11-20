@@ -127,10 +127,10 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
           </button>
         </div>
 
-        {/* Main 2-Column Onboarding & Auth Layout */}
+        {/* Main 2-Column Onboarding & Auth Layout (Auth card first on mobile, side-by-side on desktop) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-          {/* LEFT COLUMN: Queued Channel + Studio Value */}
-          <div className="lg:col-span-6 bg-[#111827]/90 border border-white/[0.08] rounded-2xl p-6 sm:p-8 flex flex-col justify-between space-y-6 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
+          {/* LEFT COLUMN (Desktop) / BOTTOM (Mobile): Queued Channel + Studio Value */}
+          <div className="order-2 lg:order-1 lg:col-span-6 bg-[#111827]/90 border border-white/[0.08] rounded-2xl p-6 sm:p-8 flex flex-col justify-between space-y-6 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
             <div className="space-y-6">
               {/* Brand Header */}
               <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[#0D111A] border border-white/[0.08]">
@@ -237,17 +237,17 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
               </div>
             </div>
 
-            <div className="pt-4 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-[#64748B]">
+            <div className="pt-4 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span>Private per-user cloud workspace</span>
               </span>
-              <span className="font-mono">3 Free Analyses / Mo</span>
+              <span className="font-mono whitespace-nowrap">3 Free Analyses / Mo</span>
             </div>
           </div>
 
-          {/* RIGHT COLUMN: Sign Up / Sign In Card */}
-          <div className="lg:col-span-6 bg-[#111827] border border-white/[0.1] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-[0_20px_50px_rgba(0,0,0,0.55)] relative overflow-hidden">
+          {/* RIGHT COLUMN (Desktop) / TOP (Mobile): Sign Up / Sign In Card */}
+          <div className="order-1 lg:order-2 lg:col-span-6 bg-[#111827] border border-white/[0.1] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-[0_20px_50px_rgba(0,0,0,0.55)] relative overflow-hidden">
             {/* Top Accent Line */}
             <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#6366F1] via-[#FF0000] to-[#8B5CF6]" />
 
