@@ -4,13 +4,16 @@ import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 /**
- * On standalone HTTPS production domains (e.g. channeldna.onrender.com), proxy Firebase Auth
- * through the same origin (`/__/auth/handler`) so mobile browsers (iOS Safari/Chrome) can complete
- * same-tab `signInWithRedirect` without popup blockers or third-party storage partitioning issues.
- * Inside AI Studio preview (`*.run.app`), iframes, or localhost, keep the default Firebase authDomain.
+ * Same-origin Firebase Auth proxy (`/__/auth/handler`) enables popup-free mobile
+ * `signInWithRedirect`, but requires `https://<your-domain>/__/auth/handler` to be added
+ * under Authorized redirect URIs in Google Cloud Console first.
+ * Opt in by setting `VITE_ENABLE_SAME_ORIGIN_AUTH=true` once that URI is saved.
  */
 export function shouldUseSameOriginAuthProxy(): boolean {
   if (typeof window === 'undefined') return false;
+  if ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ENABLE_SAME_ORIGIN_AUTH !== 'true') {
+    return false;
+  }
   try {
     if (window.self !== window.top) return false;
   } catch {

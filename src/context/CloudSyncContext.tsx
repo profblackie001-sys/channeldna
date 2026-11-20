@@ -817,15 +817,20 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
       return null;
     } catch (err: any) {
-      // If a browser blocks the popup on our production domain, seamlessly fall back to same-tab redirect
-      if (err?.code === 'auth/popup-blocked' && shouldUseSameOriginAuthProxy()) {
-        navigatingForRedirect = true;
-        try {
-          sessionStorage.setItem('channeldna_auth_redirect_pending', '1');
-        } catch {
-          // ignore storage restrictions
+      if (err?.code === 'auth/popup-blocked') {
+        if (shouldUseSameOriginAuthProxy()) {
+          navigatingForRedirect = true;
+          try {
+            sessionStorage.setItem('channeldna_auth_redirect_pending', '1');
+          } catch {
+            // ignore storage restrictions
+          }
+          await signInWithRedirect(auth, googleProvider);
+          return null;
         }
-        await signInWithRedirect(auth, googleProvider);
+        setSyncError(
+          'Your browser blocked the Google sign-in pop-up. Tap "Always show" / "Allow pop-ups", then tap "Sign Up with Google" one more time.'
+        );
         return null;
       }
       if (err?.code !== 'auth/popup-closed-by-user') {
