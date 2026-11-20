@@ -1,4 +1,6 @@
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import {
   SubscriptionPlan,
   UserSubscriptionState,
@@ -8,6 +10,18 @@ import {
   UserCredits,
   CreditPackOption,
 } from '../src/types';
+import {
+  SUPER_ADMIN_EMAIL,
+  GiftTier,
+  GiftDuration,
+  SignedGiftPass,
+  isSuperAdminEmail,
+  emailToGiftPassDocId,
+  isGiftPassExpired,
+} from '../src/utils/giftPass';
+
+export { SUPER_ADMIN_EMAIL, isSuperAdminEmail, emailToGiftPassDocId };
+export type { GiftTier, GiftDuration, SignedGiftPass };
 
 // ============================================================================
 // WHOP CONFIGURATION (Server-side WHOP_API_KEY + Plan IDs)
@@ -224,9 +238,268 @@ const claimedMembershipOwners = new Map<string, string>();
 const activeAnalysisLocks = new Set<string>();
 const ipFreeAnalysesDaily = new Map<string, { date: string; count: number }>();
 const featureDailyUsage = new Map<string, { date: string; count: number }>();
+const activeGiftPasses = new Map<string, SignedGiftPass>();
+const revokedGiftPassIds = new Set<string>();
 
 const DEFAULT_USER_EMAIL = 'profblackie001@gmail.com';
 export const OWNER_VIP_EMAILS = new Set(['profblackie001@gmail.com', 'boyhome126@gmail.com']);
+
+let cachedGiftSecret: string | null = null;
+function getGiftPassSecret(): string {
+  if (cachedGiftSecret) return cachedGiftSecret;
+  const explicit = process.env.GIFT_PASS_SECRET?.trim();
+  if (explicit && explicit.length >= 16) {
+    cachedGiftSecret = explicit;
+    return cachedGiftSecret;
+  }
+  const whopKey = process.env.WHOP_API_KEY?.trim();
+  if (whopKey && whopKey.length >= 16) {
+    cachedGiftSecret = crypto
+      .createHash('sha256')
+      .update(`channeldna_gift_v1:${whopKey}`)
+      .digest('hex');
+    return cachedGiftSecret;
+  }
+  try {
+    const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      const seed = `${cfg.projectId || 'channeldna'}:${cfg.apiKey || 'fallback'}:channeldna_gift_v1`;
+      cachedGiftSecret = crypto.createHash('sha256').update(seed).digest('hex');
+      return cachedGiftSecret;
+    }
+  } catch {
+    // Fall through to deterministic server fallback
+  }
+  cachedGiftSecret = crypto
+    .createHash('sha256')
+    .update('channeldna_gift_default_v1')
+    .digest('hex');
+  return cachedGiftSecret;
+}
+
+function buildGiftSignaturePayload(pass: Omit<SignedGiftPass, 'signature' | 'note'>): string {
+  return [
+    'v1',
+    pass.passKey,
+    pass.passId,
+    pass.recipientEmail.toLowerCase().trim(),
+    pass.tier,
+    pass.duration,
+    pass.expiresAtIso || '',
+  ].join('|');
+}
+
+export function signGiftPass(pass: Omit<SignedGiftPass, 'signature'>): SignedGiftPass {
+  const normalizedEmail = pass.recipientEmail.toLowerCase().trim();
+  const payload = buildGiftSignaturePayload({
+    passKey: pass.passKey,
+    passId: pass.passId,
+    recipientEmail: normalizedEmail,
+    tier: pass.tier,
+    duration: pass.duration,
+    expiresAtIso: pass.expiresAtIso || '',
+  });
+  const signature = crypto
+    .createHmac('sha256', getGiftPassSecret())
+    .update(payload)
+    .digest('hex');
+  return {
+    passKey: pass.passKey,
+    passId: pass.passId,
+    recipientEmail: normalizedEmail,
+    tier: pass.tier,
+    duration: pass.duration,
+    expiresAtIso: pass.expiresAtIso || '',
+    signature,
+    ...(pass.note ? { note: pass.note.slice(0, 200) } : {}),
+  };
+}
+
+export function verifyGiftPassSignature(pass: SignedGiftPass): boolean {
+  if (
+    !pass ||
+    typeof pass.passKey !== 'string' ||
+    typeof pass.passId !== 'string' ||
+    typeof pass.recipientEmail !== 'string' ||
+    (pass.tier !== 'creator' && pass.tier !== 'pro') ||
+    (pass.duration !== '7d' && pass.duration !== '30d' && pass.duration !== 'lifetime') ||
+    typeof pass.expiresAtIso !== 'string' ||
+    typeof pass.signature !== 'string' ||
+    pass.signature.length < 32
+  ) {
+    return false;
+  }
+  const expected = signGiftPass({
+    passKey: pass.passKey,
+    passId: pass.passId,
+    recipientEmail: pass.recipientEmail,
+    tier: pass.tier,
+    duration: pass.duration,
+    expiresAtIso: pass.expiresAtIso,
+  }).signature;
+
+  const expectedBuf = Buffer.from(expected, 'utf8');
+  const providedBuf = Buffer.from(pass.signature, 'utf8');
+  if (expectedBuf.length !== providedBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, providedBuf);
+}
+
+function applyGiftPassToSubscription(pass: SignedGiftPass): UserSubscriptionState {
+  const normalizedEmail = pass.recipientEmail.toLowerCase().trim();
+  const key = canonicalizeEmailForQuota(normalizedEmail);
+  activeGiftPasses.set(key, pass);
+  const lifetimePeriodEnd = '2099-12-31T23:59:59.000Z';
+  const result = upgradeUserPlan({
+    email: normalizedEmail,
+    tier: pass.tier,
+    interval: 'month',
+    subscriptionId: pass.passId,
+    currentPeriodEnd: pass.expiresAtIso || lifetimePeriodEnd,
+    paymentProvider: 'gift',
+    recordInvoice: false,
+  });
+  return result.subscription;
+}
+
+export function grantGiftAccess(params: {
+  recipientEmail: string;
+  tier: GiftTier;
+  duration: GiftDuration;
+  note?: string;
+}): { pass: SignedGiftPass; subscription: UserSubscriptionState } {
+  const normalizedEmail = params.recipientEmail.toLowerCase().trim();
+  if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw new Error('Please enter a valid recipient email address.');
+  }
+  if (params.tier !== 'creator' && params.tier !== 'pro') {
+    throw new Error("Gift tier must be 'creator' or 'pro'.");
+  }
+  if (params.duration !== '7d' && params.duration !== '30d' && params.duration !== 'lifetime') {
+    throw new Error("Gift duration must be '7d', '30d', or 'lifetime'.");
+  }
+
+  const now = Date.now();
+  let expiresAtIso = '';
+  if (params.duration === '7d') {
+    expiresAtIso = new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString();
+  } else if (params.duration === '30d') {
+    expiresAtIso = new Date(now + 30 * 24 * 60 * 60 * 1000).toISOString();
+  }
+
+  const passKey = emailToGiftPassDocId(normalizedEmail);
+  const passId = `gift_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+  const cleanNote = typeof params.note === 'string' ? params.note.trim().slice(0, 200) : '';
+
+  const pass = signGiftPass({
+    passKey,
+    passId,
+    recipientEmail: normalizedEmail,
+    tier: params.tier,
+    duration: params.duration,
+    expiresAtIso,
+    ...(cleanNote ? { note: cleanNote } : {}),
+  });
+
+  const subscription = applyGiftPassToSubscription(pass);
+  return { pass, subscription };
+}
+
+export function revokeGiftAccess(params: {
+  recipientEmail: string;
+  passId?: string;
+}): { revoked: boolean; subscription: UserSubscriptionState } {
+  const normalizedEmail = (params.recipientEmail || '').toLowerCase().trim();
+  const key = canonicalizeEmailForQuota(normalizedEmail);
+  const existingPass = activeGiftPasses.get(key);
+  if (existingPass?.passId) {
+    revokedGiftPassIds.add(existingPass.passId);
+  }
+  if (params.passId && typeof params.passId === 'string') {
+    revokedGiftPassIds.add(params.passId.trim());
+  }
+  activeGiftPasses.delete(key);
+
+  const current = userSubscriptions.get(key);
+  if (current && current.paymentProvider === 'gift' && !isVipEmail(normalizedEmail)) {
+    const downgraded = downgradeUserToFree(normalizedEmail);
+    return { revoked: true, subscription: downgraded };
+  }
+  return { revoked: true, subscription: getUserSubscription(normalizedEmail) };
+}
+
+export function listServerGiftPasses(): SignedGiftPass[] {
+  return Array.from(activeGiftPasses.values());
+}
+
+export function activateSignedGiftPass(
+  authenticatedEmail: string,
+  pass: SignedGiftPass
+): {
+  valid: boolean;
+  expired?: boolean;
+  error?: string;
+  subscription: UserSubscriptionState;
+} {
+  const normalizedAuthEmail = (authenticatedEmail || '').toLowerCase().trim();
+  const current = getUserSubscription(normalizedAuthEmail);
+
+  if (isVipEmail(normalizedAuthEmail)) {
+    return { valid: true, subscription: current };
+  }
+
+  if (!pass || typeof pass !== 'object') {
+    return { valid: false, error: 'Missing gift pass payload.', subscription: current };
+  }
+
+  const normalizedPassEmail = (pass.recipientEmail || '').toLowerCase().trim();
+  if (normalizedPassEmail !== normalizedAuthEmail) {
+    return {
+      valid: false,
+      error: 'This gift pass is assigned to a different email address.',
+      subscription: current,
+    };
+  }
+
+  if (pass.passKey !== emailToGiftPassDocId(normalizedAuthEmail)) {
+    return { valid: false, error: 'Invalid gift pass identifier.', subscription: current };
+  }
+
+  if (revokedGiftPassIds.has(pass.passId)) {
+    return { valid: false, error: 'This gift pass has been revoked.', subscription: current };
+  }
+
+  if (!verifyGiftPassSignature(pass)) {
+    return { valid: false, error: 'Gift pass signature could not be verified.', subscription: current };
+  }
+
+  if (isGiftPassExpired(pass)) {
+    const key = canonicalizeEmailForQuota(normalizedAuthEmail);
+    activeGiftPasses.delete(key);
+    if (current.paymentProvider === 'gift') {
+      return {
+        valid: false,
+        expired: true,
+        error: 'This gift access pass has expired.',
+        subscription: downgradeUserToFree(normalizedAuthEmail),
+      };
+    }
+    return {
+      valid: false,
+      expired: true,
+      error: 'This gift access pass has expired.',
+      subscription: current,
+    };
+  }
+
+  // Never downgrade an active Whop Pro subscriber if they also have a Creator gift pass
+  if (current.paymentProvider === 'whop' && current.tier === 'pro' && pass.tier === 'creator') {
+    return { valid: true, subscription: current };
+  }
+
+  const hydrated = applyGiftPassToSubscription(pass);
+  return { valid: true, subscription: hydrated };
+}
 
 const MAX_FREE_ANALYSES_PER_IP_PER_DAY = 6;
 
@@ -476,7 +749,20 @@ export function getUserSubscription(email: string = DEFAULT_USER_EMAIL): UserSub
   if (!userSubscriptions.has(key)) {
     userSubscriptions.set(key, createDefaultState(normalized));
   }
-  return userSubscriptions.get(key)!;
+  const sub = userSubscriptions.get(key)!;
+  if (sub.paymentProvider === 'gift' && !isVipEmail(normalized)) {
+    const giftPass = activeGiftPasses.get(key);
+    const expiredByPass = giftPass ? isGiftPassExpired(giftPass) : false;
+    const expiredByPeriod =
+      sub.currentPeriodEnd && Number.isFinite(Date.parse(sub.currentPeriodEnd))
+        ? Date.parse(sub.currentPeriodEnd) <= Date.now()
+        : false;
+    if (expiredByPass || expiredByPeriod) {
+      activeGiftPasses.delete(key);
+      return downgradeUserToFree(normalized);
+    }
+  }
+  return sub;
 }
 
 export function updateUserSubscription(
@@ -508,7 +794,7 @@ export interface UpgradeOptions {
   manageUrl?: string;
   currentPeriodEnd?: string;
   status?: 'active' | 'trialing' | 'past_due' | 'canceled';
-  paymentProvider?: 'whop' | 'vip' | 'free';
+  paymentProvider?: 'whop' | 'vip' | 'gift' | 'free';
   recordInvoice?: boolean;
   invoiceAmount?: number;
   invoiceId?: string;
@@ -1315,6 +1601,10 @@ export async function syncUserWhopEntitlementFromApi(
   }
 
   if (existing.tier !== 'free' && existing.paymentProvider === 'whop') {
+    const activeGift = activeGiftPasses.get(canonicalizeEmailForQuota(normalized));
+    if (activeGift && !isGiftPassExpired(activeGift)) {
+      return applyGiftPassToSubscription(activeGift);
+    }
     return downgradeUserToFree(normalized);
   }
 

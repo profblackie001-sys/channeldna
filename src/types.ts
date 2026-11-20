@@ -862,7 +862,7 @@ export interface UserSubscriptionState {
   currentPeriodEnd: string;
   cancelAtPeriodEnd: boolean;
   email: string;
-  paymentProvider?: 'whop' | 'vip' | 'free';
+  paymentProvider?: 'whop' | 'vip' | 'gift' | 'free';
   customerId?: string;
   subscriptionId?: string;
   manageUrl?: string;

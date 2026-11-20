@@ -150,12 +150,16 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
     ? `${subscription.paymentMethod.brand} ending in ${subscription.paymentMethod.last4}`
     : subscription.paymentProvider === 'vip'
     ? 'VIP Complimentary Account'
+    : subscription.paymentProvider === 'gift'
+    ? 'Complimentary Gift Access Pass'
     : subscription.paymentProvider === 'whop'
     ? 'Managed via Whop'
     : 'Free Plan — No card on file';
 
   const paymentMethodSubtitle = subscription.paymentMethod
     ? `Expires ${subscription.paymentMethod.expMonth}/${subscription.paymentMethod.expYear}`
+    : subscription.paymentProvider === 'gift'
+    ? 'Complimentary access granted by ChannelDNA owner — no billing or card required'
     : subscription.paymentProvider === 'whop'
     ? 'Global billing, receipts & card updates handled securely by Whop'
     : 'Upgrade anytime with Whop global checkout';

@@ -15,6 +15,7 @@ import { SearchModal } from './components/SearchModal';
 import { SettingsModal } from './components/SettingsModal';
 import { PricingModal } from './components/PricingModal';
 import { BillingModal } from './components/BillingModal';
+import { AdminGiftModal } from './components/AdminGiftModal';
 import { LegalModal, LegalTab } from './components/LegalModal';
 import { SubscriptionProvider, useSubscription } from './context/SubscriptionContext';
 import { CloudSyncProvider, useCloudSync } from './context/CloudSyncContext';
@@ -60,6 +61,7 @@ function AppContent() {
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isAdminGiftOpen, setIsAdminGiftOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<LegalTab | null>(null);
   const [checkoutBanner, setCheckoutBanner] = useState<{
     type: 'success' | 'info';
@@ -463,6 +465,7 @@ function AppContent() {
           setIsSearchOpen(true);
         }}
         onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenAdminGift={() => setIsAdminGiftOpen(true)}
       />
 
       {/* Main View Switcher */}
@@ -648,6 +651,12 @@ function AppContent() {
       <BillingModal
         isOpen={isBillingModalOpen}
         onClose={closeBillingModal}
+      />
+
+      {/* Owner-Only Gift Access Panel */}
+      <AdminGiftModal
+        isOpen={isAdminGiftOpen}
+        onClose={() => setIsAdminGiftOpen(false)}
       />
 
       {/* Legal & Refund Policy Modal */}

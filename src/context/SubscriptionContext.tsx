@@ -10,6 +10,11 @@ import {
 import { db, toValidDocId } from '../firebase';
 import { useCloudSync } from './CloudSyncContext';
 import { authFetch } from '../utils/authFetch';
+import {
+  emailToGiftPassDocId,
+  isGiftPassExpired,
+  SignedGiftPass,
+} from '../utils/giftPass';
 
 interface CheckoutActionResult {
   success: boolean;
@@ -185,7 +190,7 @@ function buildSubscriptionStateForTier(
     membershipId?: string;
     currentPeriodEnd?: string;
     manageUrl?: string;
-    paymentProvider?: 'whop' | 'vip' | 'free';
+    paymentProvider?: 'whop' | 'vip' | 'gift' | 'free';
     analysesRemaining?: number;
     chatTurnsToday?: number;
   }
@@ -516,6 +521,46 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
           })
         );
         return;
+      }
+
+      // 3. Hydrate owner-granted Firestore gift pass (HMAC-verified server-side so it survives Render restarts)
+      if (userEmail && !isVipAccount(userEmail)) {
+        try {
+          const passDocId = emailToGiftPassDocId(userEmail);
+          const giftSnap = await getDoc(doc(db, 'giftPasses', passDocId));
+          if (giftSnap.exists()) {
+            const raw = giftSnap.data();
+            const passCandidate: SignedGiftPass = {
+              passKey: String(raw.passKey || passDocId),
+              passId: String(raw.passId || ''),
+              recipientEmail: String(raw.recipientEmail || '').toLowerCase().trim(),
+              tier: raw.tier === 'pro' ? 'pro' : 'creator',
+              duration:
+                raw.duration === '7d' || raw.duration === '30d' || raw.duration === 'lifetime'
+                  ? raw.duration
+                  : '30d',
+              expiresAtIso: typeof raw.expiresAtIso === 'string' ? raw.expiresAtIso : '',
+              signature: String(raw.signature || ''),
+              ...(typeof raw.note === 'string' && raw.note ? { note: raw.note } : {}),
+            };
+            if (!isGiftPassExpired(passCandidate) && passCandidate.signature) {
+              const activateRes = await authFetch('/api/billing/activate-gift', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pass: passCandidate }),
+              });
+              if (activateRes.ok) {
+                const activateData = await activateRes.json().catch(() => null);
+                if (activateData?.valid && activateData?.subscription) {
+                  setSubscription(activateData.subscription);
+                  return;
+                }
+              }
+            }
+          }
+        } catch {
+          // Silent fallback if no gift pass exists or rules deny read
+        }
       }
 
       if (workspaceReadyUid === uid && userEmail) {

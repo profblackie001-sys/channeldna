@@ -18,17 +18,20 @@ import {
   Loader2,
   X,
   ShieldCheck,
+  Gift,
 } from 'lucide-react';
 import { YouTubePlayIcon } from './YouTubePlayIcon';
 import { NavView } from '../types';
 import { useSubscription } from '../context/SubscriptionContext';
 import { useCloudSync } from '../context/CloudSyncContext';
+import { isSuperAdminEmail } from '../utils/giftPass';
 
 interface NavbarProps {
   currentView: NavView;
   onNavigate: (view: NavView) => void;
   onOpenSettings?: () => void;
   onOpenSearch?: () => void;
+  onOpenAdminGift?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -36,6 +39,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavigate,
   onOpenSettings,
   onOpenSearch,
+  onOpenAdminGift,
 }) => {
   const { subscription, openPricingModal, openBillingModal, isPaid, isCreator, isPro, analysesLeft } =
     useSubscription();
@@ -50,6 +54,12 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [isAccountMenuOpen, setIsAccountMenuOpen] = React.useState(false);
 
   const currentTier = subscription?.tier || 'free';
+  const isSuperAdmin = Boolean(user?.emailVerified && isSuperAdminEmail(user?.email));
+  const paidPlanBadge = isPro
+    ? subscription?.paymentProvider === 'vip'
+      ? 'VIP PRO'
+      : 'PRO'
+    : 'CREATOR';
   const userInitials = user?.displayName
     ? user.displayName
         .split(' ')
@@ -79,7 +89,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
               {isPaid && (
                 <span className="hidden sm:inline-block px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-gradient-to-r from-amber-500 to-orange-500 text-black shadow-sm">
-                  {isPro ? 'VIP PRO' : 'CREATOR'}
+                  {paidPlanBadge}
                 </span>
               )}
             </div>
@@ -182,16 +192,30 @@ export const Navbar: React.FC<NavbarProps> = ({
             </kbd>
           </button>
 
+          {/* Owner-Only Gift Access Button (invisible to everyone except profblackie001@gmail.com) */}
+          {isSuperAdmin && onOpenAdminGift && (
+            <button
+              id="nav-btn-admin-gift"
+              type="button"
+              onClick={onOpenAdminGift}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 transition-all cursor-pointer"
+              title="Owner Panel: Grant or revoke free Creator/Pro access"
+            >
+              <Gift className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden sm:inline">Gift Access</span>
+            </button>
+          )}
+
           {/* Subscription / Plan Pill */}
           {isPaid ? (
             <button
               id="nav-pill-subscription"
               onClick={openBillingModal}
               className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#6366F1]/15 hover:bg-[#6366F1]/25 border border-[#6366F1]/40 text-[#818CF8] transition-all cursor-pointer"
-              title="Manage VIP Subscription & Limits"
+              title="Manage Subscription & Limits"
             >
               <Zap className="w-3 h-3 text-amber-400 fill-amber-400" />
-              <span>{isPro ? 'VIP PRO' : 'CREATOR'}</span>
+              <span>{paidPlanBadge}</span>
             </button>
           ) : (
             <button
@@ -259,6 +283,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                       {cloudAnalyses.length} channels • {cloudSkills.length} build skills synced
                     </p>
                   </div>
+                  {isSuperAdmin && onOpenAdminGift && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsAccountMenuOpen(false);
+                        onOpenAdminGift();
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-amber-300 hover:bg-amber-500/10 transition-colors cursor-pointer"
+                    >
+                      <Gift className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Gift Free Access (Owner)</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -380,6 +417,16 @@ export const Navbar: React.FC<NavbarProps> = ({
           <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
           <span>Pricing</span>
         </button>
+
+        {isSuperAdmin && onOpenAdminGift && (
+          <button
+            onClick={onOpenAdminGift}
+            className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/30 transition-all cursor-pointer"
+          >
+            <Gift className="w-3.5 h-3.5 text-amber-400" />
+            <span>Gift Access</span>
+          </button>
+        )}
 
         {user ? (
           <button

@@ -413,6 +413,89 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "GiftAccessPass": {
+      "title": "GiftAccessPass",
+      "description": "HMAC-signed complimentary Creator or Pro access pass granted exclusively by the app owner and persisted in Firestore.",
+      "type": "object",
+      "properties": {
+        "passKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic Firestore document ID derived from the recipient email."
+        },
+        "passId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique grant identifier used for revocation and HMAC signing."
+        },
+        "recipientEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Lowercase Google email address of the gifted user."
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["creator", "pro"],
+          "description": "Complimentary plan tier granted."
+        },
+        "duration": {
+          "type": "string",
+          "enum": ["7d", "30d", "lifetime"],
+          "description": "Duration preset chosen when granting access."
+        },
+        "expiresAtIso": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "ISO-8601 expiration timestamp, or empty string for lifetime access."
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 128,
+          "description": "Server-generated HMAC-SHA256 signature binding passId, recipientEmail, tier, duration, and expiresAtIso."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional owner note for the gift pass."
+        },
+        "grantedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner who created this gift pass."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the gift pass was granted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "passKey",
+        "passId",
+        "recipientEmail",
+        "tier",
+        "duration",
+        "expiresAtIso",
+        "signature",
+        "grantedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -443,6 +526,10 @@
     "/sharedChannels/{channelKey}": {
       "schema": { "$ref": "#/entities/SharedChannelCache" },
       "description": "24-hour shared ChannelDNA cache keyed by normalized handle and channel ID (get-only for verified users, no list scraping)."
+    },
+    "/giftPasses/{passKey}": {
+      "schema": { "$ref": "#/entities/GiftAccessPass" },
+      "description": "Owner-managed complimentary Creator/Pro gift passes (owner-only write/list, recipient-only get)."
     }
   }
 }

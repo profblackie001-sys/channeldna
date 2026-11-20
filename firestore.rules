@@ -29,6 +29,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isSuperAdmin() {
+      return isVerifiedUser()
+        && ('email' in request.auth.token)
+        && request.auth.token.email == 'profblackie001@gmail.com';
+    }
+
     function isVipUser() {
       return isVerifiedUser()
         && ('email' in request.auth.token)
@@ -238,6 +244,41 @@ service cloud.firestore {
         && data.analysisData is map
         && isValidId(data.updatedByUid)
         && data.updatedByUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGiftAccessPass(data, passKey) {
+      return data.keys().hasAll([
+          'passKey', 'passId', 'recipientEmail', 'tier', 'duration',
+          'expiresAtIso', 'signature', 'grantedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'passKey', 'passId', 'recipientEmail', 'tier', 'duration',
+          'expiresAtIso', 'signature', 'note', 'grantedByUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.passKey)
+        && data.passKey == passKey
+        && isValidId(data.passId)
+        && data.recipientEmail is string
+        && data.recipientEmail.size() >= 3
+        && data.recipientEmail.size() <= 254
+        && data.tier is string
+        && data.tier.size() >= 3
+        && data.tier.size() <= 16
+        && data.tier in ['creator', 'pro']
+        && data.duration is string
+        && data.duration.size() >= 2
+        && data.duration.size() <= 16
+        && data.duration in ['7d', '30d', 'lifetime']
+        && data.expiresAtIso is string
+        && data.expiresAtIso.size() <= 40
+        && data.signature is string
+        && data.signature.size() >= 32
+        && data.signature.size() <= 128
+        && (!('note' in data) || (data.note is string && data.note.size() <= 200))
+        && isValidId(data.grantedByUid)
+        && data.grantedByUid == request.auth.uid
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -455,6 +496,44 @@ service cloud.firestore {
         ]);
 
       allow delete: if false;
+    }
+
+    // =========================================================
+    // OWNER-ONLY COMPLIMENTARY GIFT ACCESS PASSES
+    // =========================================================
+    match /giftPasses/{passKey} {
+      allow get: if isValidId(passKey)
+        && (
+          isSuperAdmin()
+          || (
+            isVerifiedUser()
+            && ('email' in request.auth.token)
+            && (resource == null || request.auth.token.email == existing().recipientEmail)
+          )
+        );
+
+      allow list: if isSuperAdmin()
+        && resource.data.grantedByUid == request.auth.uid;
+
+      allow create: if isSuperAdmin()
+        && isValidId(passKey)
+        && isValidGiftAccessPass(incoming(), passKey)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSuperAdmin()
+        && isValidId(passKey)
+        && isValidGiftAccessPass(incoming(), passKey)
+        && incoming().passKey == existing().passKey
+        && incoming().recipientEmail == existing().recipientEmail
+        && incoming().grantedByUid == existing().grantedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'passId', 'tier', 'duration', 'expiresAtIso', 'signature', 'note', 'updatedAt'
+        ]);
+
+      allow delete: if isSuperAdmin() && isValidId(passKey);
     }
   }
 }

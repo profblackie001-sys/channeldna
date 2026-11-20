@@ -73,6 +73,11 @@ import {
   isWhopConfigured,
   isWhopApiConfigured,
   isVipEmail,
+  isSuperAdminEmail,
+  grantGiftAccess,
+  revokeGiftAccess,
+  listServerGiftPasses,
+  activateSignedGiftPass,
 } from "./server/billingEngine";
 import { requireFirebaseAuth } from "./server/authMiddleware";
 import { mountFirebaseAuthProxy } from "./server/firebaseAuthProxy";
@@ -382,6 +387,91 @@ async function startServer() {
     const html = generatePrintableReceiptHtml(invoiceId, email);
     res.setHeader("Content-Type", "text/html");
     res.send(html);
+  });
+
+  // POST /api/billing/activate-gift - Verify HMAC-signed Firestore gift pass and hydrate server tier
+  app.post("/api/billing/activate-gift", requireFirebaseAuth, (req, res) => {
+    try {
+      const email = req.firebaseUser!.email;
+      const pass = req.body?.pass;
+      const result = activateSignedGiftPass(email, pass);
+      if (!result.valid) {
+        return res.status(result.expired ? 410 : 403).json({
+          valid: false,
+          expired: Boolean(result.expired),
+          error: result.error || "Gift pass is not valid.",
+          subscription: result.subscription,
+        });
+      }
+      return res.json({
+        valid: true,
+        expired: false,
+        subscription: result.subscription,
+      });
+    } catch (err: any) {
+      return res.status(400).json({
+        valid: false,
+        error: err?.message || "Could not verify gift access pass.",
+      });
+    }
+  });
+
+  // =========================================================================
+  // OWNER-ONLY GIFT ACCESS ADMIN ENDPOINTS (Strictly profblackie001@gmail.com)
+  // =========================================================================
+  app.get("/api/admin/gift-access", requireFirebaseAuth, (req, res) => {
+    if (!isSuperAdminEmail(req.firebaseUser?.email)) {
+      return res.status(403).json({ error: "Forbidden: Owner access required." });
+    }
+    return res.json({ passes: listServerGiftPasses() });
+  });
+
+  app.post("/api/admin/gift-access", requireFirebaseAuth, (req, res) => {
+    if (!isSuperAdminEmail(req.firebaseUser?.email)) {
+      return res.status(403).json({ error: "Forbidden: Owner access required." });
+    }
+    try {
+      const { email, tier, duration, note } = req.body || {};
+      const result = grantGiftAccess({
+        recipientEmail: String(email || ""),
+        tier: tier === "pro" ? "pro" : tier === "creator" ? "creator" : ("" as any),
+        duration:
+          duration === "7d" || duration === "30d" || duration === "lifetime"
+            ? duration
+            : ("" as any),
+        note: typeof note === "string" ? note : undefined,
+      });
+      return res.json({
+        success: true,
+        pass: result.pass,
+        subscription: result.subscription,
+      });
+    } catch (err: any) {
+      return res.status(400).json({ error: err?.message || "Failed to grant gift access." });
+    }
+  });
+
+  app.delete("/api/admin/gift-access", requireFirebaseAuth, (req, res) => {
+    if (!isSuperAdminEmail(req.firebaseUser?.email)) {
+      return res.status(403).json({ error: "Forbidden: Owner access required." });
+    }
+    try {
+      const { email, passId } = req.body || {};
+      if (!email || typeof email !== "string") {
+        return res.status(400).json({ error: "Recipient email is required to revoke access." });
+      }
+      const result = revokeGiftAccess({
+        recipientEmail: email,
+        passId: typeof passId === "string" ? passId : undefined,
+      });
+      return res.json({
+        success: true,
+        revoked: result.revoked,
+        subscription: result.subscription,
+      });
+    } catch (err: any) {
+      return res.status(400).json({ error: err?.message || "Failed to revoke gift access." });
+    }
   });
 
   /**
