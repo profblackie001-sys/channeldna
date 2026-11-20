@@ -1,8 +1,10 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import {
   User,
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import {
@@ -28,6 +30,8 @@ import {
   toValidDocId,
   clampString,
   stripUndefinedDeep,
+  shouldUseRedirectAuth,
+  shouldUseSameOriginAuthProxy,
 } from '../firebase';
 import { ChannelAnalysisResult, ChannelBlueprint } from '../types';
 
@@ -593,8 +597,45 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, []);
 
-  // Auth listener + parent workspace bootstrap
+  // Auth listener + redirect result completion + parent workspace bootstrap
   useEffect(() => {
+    let active = true;
+    const redirectPending = (() => {
+      try {
+        return sessionStorage.getItem('channeldna_auth_redirect_pending') === '1';
+      } catch {
+        return false;
+      }
+    })();
+
+    if (redirectPending) {
+      setIsSigningIn(true);
+    }
+
+    void getRedirectResult(auth)
+      .then(async (cred) => {
+        if (!active) return;
+        if (cred?.user) {
+          await ensureUserWorkspace(cred.user);
+        }
+      })
+      .catch((err: any) => {
+        if (!active) return;
+        if (err?.code !== 'auth/popup-closed-by-user') {
+          setSyncError(formatFriendlyFirestoreError(err));
+        }
+      })
+      .finally(() => {
+        try {
+          sessionStorage.removeItem('channeldna_auth_redirect_pending');
+        } catch {
+          // ignore storage restrictions
+        }
+        if (active && redirectPending) {
+          setIsSigningIn(false);
+        }
+      });
+
     const unsubAuth = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
@@ -617,7 +658,10 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
     });
 
-    return () => unsubAuth();
+    return () => {
+      active = false;
+      unsubAuth();
+    };
   }, [ensureUserWorkspace]);
 
   // Attach onSnapshot listeners ONLY when auth is ready, user is verified, AND parent workspace exists
@@ -752,7 +796,20 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const signInWithGoogle = useCallback(async (): Promise<User | null> => {
     setIsSigningIn(true);
     setSyncError(null);
+    let navigatingForRedirect = false;
     try {
+      // On mobile browsers on our production domain, use same-tab redirect (zero popups, zero tab switching)
+      if (shouldUseRedirectAuth()) {
+        navigatingForRedirect = true;
+        try {
+          sessionStorage.setItem('channeldna_auth_redirect_pending', '1');
+        } catch {
+          // ignore storage restrictions
+        }
+        await signInWithRedirect(auth, googleProvider);
+        return null;
+      }
+
       const cred = await signInWithPopup(auth, googleProvider);
       if (cred.user) {
         await ensureUserWorkspace(cred.user);
@@ -760,12 +817,25 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
       return null;
     } catch (err: any) {
+      // If a browser blocks the popup on our production domain, seamlessly fall back to same-tab redirect
+      if (err?.code === 'auth/popup-blocked' && shouldUseSameOriginAuthProxy()) {
+        navigatingForRedirect = true;
+        try {
+          sessionStorage.setItem('channeldna_auth_redirect_pending', '1');
+        } catch {
+          // ignore storage restrictions
+        }
+        await signInWithRedirect(auth, googleProvider);
+        return null;
+      }
       if (err?.code !== 'auth/popup-closed-by-user') {
         setSyncError(formatFriendlyFirestoreError(err));
       }
       return null;
     } finally {
-      setIsSigningIn(false);
+      if (!navigatingForRedirect) {
+        setIsSigningIn(false);
+      }
     }
   }, [ensureUserWorkspace]);
 

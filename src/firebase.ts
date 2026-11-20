@@ -3,7 +3,40 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
+/**
+ * On standalone HTTPS production domains (e.g. channeldna.onrender.com), proxy Firebase Auth
+ * through the same origin (`/__/auth/handler`) so mobile browsers (iOS Safari/Chrome) can complete
+ * same-tab `signInWithRedirect` without popup blockers or third-party storage partitioning issues.
+ * Inside AI Studio preview (`*.run.app`), iframes, or localhost, keep the default Firebase authDomain.
+ */
+export function shouldUseSameOriginAuthProxy(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (window.self !== window.top) return false;
+  } catch {
+    return false;
+  }
+  const { protocol, hostname } = window.location;
+  if (protocol !== 'https:') return false;
+  if (hostname === 'localhost' || hostname === '127.0.0.1') return false;
+  if (hostname.endsWith('.run.app')) return false;
+  return true;
+}
+
+export function isMobileBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /iPhone|iPad|iPod|Android|Mobile|CriOS|FxiOS/i.test(navigator.userAgent);
+}
+
+export function shouldUseRedirectAuth(): boolean {
+  return shouldUseSameOriginAuthProxy() && isMobileBrowser();
+}
+
+const effectiveFirebaseConfig = shouldUseSameOriginAuthProxy()
+  ? { ...firebaseConfig, authDomain: window.location.host }
+  : firebaseConfig;
+
+const app = initializeApp(effectiveFirebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();

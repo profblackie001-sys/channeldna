@@ -75,6 +75,7 @@ import {
   isVipEmail,
 } from "./server/billingEngine";
 import { requireFirebaseAuth } from "./server/authMiddleware";
+import { mountFirebaseAuthProxy } from "./server/firebaseAuthProxy";
 import { SavedInsight, ChatMessage, ChannelBlueprint, VisualAnalysisResult } from "./src/types";
 
 // In-memory cache for channel analyses
@@ -94,6 +95,9 @@ async function startServer() {
     })
   );
   app.options("*", cors());
+
+  // Same-origin Firebase Auth proxy (/__/auth/* and /__/firebase/init.json) for popup-free mobile redirect login
+  mountFirebaseAuthProxy(app);
 
   // Whop Webhook (MUST be mounted BEFORE express.json so raw body HMAC-SHA256 verification works)
   app.post(

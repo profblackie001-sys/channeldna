@@ -125,6 +125,49 @@ function AppContent() {
     }
   }, []);
 
+  // Automatically resume pending analysis or route after same-tab mobile Google redirect completes
+  useEffect(() => {
+    if (!authReady || !user) return;
+
+    let restoredPendingAnalysis: PendingAnalysisRequest | null = null;
+    let restoredPendingView: NavView | null = null;
+    try {
+      const rawAnalysis = sessionStorage.getItem('channeldna_pending_analysis');
+      if (rawAnalysis) {
+        sessionStorage.removeItem('channeldna_pending_analysis');
+        const parsed = JSON.parse(rawAnalysis);
+        if (parsed?.url && parsed?.settings) {
+          restoredPendingAnalysis = parsed as PendingAnalysisRequest;
+        }
+      }
+      const rawView = sessionStorage.getItem('channeldna_pending_nav_view');
+      if (rawView) {
+        sessionStorage.removeItem('channeldna_pending_nav_view');
+        if (rawView !== 'auth') {
+          restoredPendingView = rawView as NavView;
+        }
+      }
+    } catch {
+      // ignore sessionStorage parse/access issues
+    }
+
+    if (restoredPendingAnalysis) {
+      setPendingAnalysis(null);
+      void executeAnalysis(restoredPendingAnalysis.url, restoredPendingAnalysis.settings);
+      return;
+    }
+    if (restoredPendingView) {
+      setPendingNavView(null);
+      setCurrentView(restoredPendingView);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (currentView === 'auth') {
+      setCurrentView('landing');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [authReady, user]);
+
   // Verify Whop return query params once auth is ready
   useEffect(() => {
     if (!authReady) return;
@@ -327,12 +370,18 @@ function AppContent() {
   const handleStartAnalysis = (url: string, newSettings: AnalysisSettings) => {
     const { handle, name } = parseChannelInfo(url);
     if (!user && !auth.currentUser) {
-      setPendingAnalysis({
+      const queued: PendingAnalysisRequest = {
         url,
         handle,
         name,
         settings: newSettings,
-      });
+      };
+      setPendingAnalysis(queued);
+      try {
+        sessionStorage.setItem('channeldna_pending_analysis', JSON.stringify(queued));
+      } catch {
+        // ignore storage errors
+      }
       setCurrentView('auth');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -341,6 +390,12 @@ function AppContent() {
   };
 
   const handleAuthGateCompleted = () => {
+    try {
+      sessionStorage.removeItem('channeldna_pending_analysis');
+      sessionStorage.removeItem('channeldna_pending_nav_view');
+    } catch {
+      // ignore storage errors
+    }
     if (pendingAnalysis) {
       const target = pendingAnalysis;
       setPendingAnalysis(null);
@@ -387,6 +442,11 @@ function AppContent() {
         onNavigate={(view) => {
           if (!user && !auth.currentUser && view !== 'landing' && view !== 'auth' && view !== 'pricing') {
             setPendingNavView(view);
+            try {
+              sessionStorage.setItem('channeldna_pending_nav_view', view);
+            } catch {
+              // ignore storage errors
+            }
             setCurrentView('auth');
             window.scrollTo({ top: 0, behavior: 'smooth' });
             return;
