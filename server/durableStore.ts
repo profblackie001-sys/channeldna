@@ -325,9 +325,15 @@ function createBackend(): PersistenceBackend {
       app = initializeApp({ credential: applicationDefault() }, 'channeldna-persistence');
     }
     if (app) {
-      const db = getFirestore(app);
+      // ChannelDNA's Firestore is a named database (see firebase-applet-config.json
+      // firestoreDatabaseId), not the "(default)" database. Using the default
+      // here fails with NOT_FOUND in production.
+      const databaseId =
+        process.env.FIRESTORE_DATABASE_ID?.trim() ||
+        'ai-studio-channeldna-340b1713-1266-401e-a43c-7eede30a3fbb';
+      const db = getFirestore(app, databaseId);
       db.settings({ ignoreUndefinedProperties: true });
-      console.log('[Persistence] Firestore persistence enabled (service account configured).');
+      console.log(`[Persistence] Firestore persistence enabled (database: ${databaseId}).`);
       return new FirestoreBackend(db);
     }
   } catch (err) {
