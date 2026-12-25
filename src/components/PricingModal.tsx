@@ -249,7 +249,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header Bar */}
-        <div className="sticky top-0 z-20 bg-[#0A0A0B]/95 backdrop-blur px-6 sm:px-8 pt-6 pb-4 flex items-start justify-between gap-4 border-b border-white/[0.06]">
+        <div className="sticky top-0 z-20 bg-[#0A0A0B]/95 backdrop-blur px-5 sm:px-8 pt-6 pb-4 flex items-start justify-between gap-4 border-b border-white/[0.06]">
           <div>
             <p className="text-xs font-semibold text-[#9BA3E8] mb-1">
               ChannelDNA Plans &amp; Pricing
@@ -267,7 +267,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close pricing modal"
-            className="shrink-0 p-2 text-[#A8A8B0] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] rounded-xl transition-colors cursor-pointer"
+            className="shrink-0 p-2.5 min-w-11 min-h-11 flex items-center justify-center text-[#A8A8B0] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] rounded-xl transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -300,7 +300,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
         </div>
 
         {/* Pricing Cards Grid */}
-        <div className="p-6 sm:px-8 sm:pb-8 grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+        <div className="p-4 sm:p-8 grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
           {/* 1. FREE */}
           <div
             id="plan-card-free"
@@ -473,22 +473,22 @@ export const PricingModal: React.FC<PricingModalProps> = ({
         </div>
 
         {/* Whop License / VIP Code Verification + Refresh Subscription Footer */}
-        <div className="px-6 sm:px-8 pb-6 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 border-t border-white/[0.06] pt-6">
+        <div className="px-5 sm:px-8 pb-6 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 border-t border-white/[0.06] pt-6">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
-            <form onSubmit={handleVerifyCodeOrLicense} className="flex items-center gap-2 flex-1 sm:flex-initial">
+            <form onSubmit={handleVerifyCodeOrLicense} className="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 sm:flex-initial">
               <input
                 id="input-whop-license-code"
                 type="text"
                 value={promoCode}
                 onChange={(e) => setPromoCode(e.target.value)}
                 placeholder="License key or gift pass"
-                className="flex-1 sm:w-80 px-3.5 py-2.5 bg-[#141416] text-xs text-white placeholder:text-[#8F8F98] rounded-lg border border-white/[0.14] focus:border-[#5E6AD2] focus:outline-none font-mono"
+                className="flex-1 sm:w-80 min-w-0 px-3.5 py-2.5 min-h-11 bg-[#141416] text-base sm:text-xs text-white placeholder:text-[#8F8F98] rounded-lg border border-white/[0.14] focus:border-[#5E6AD2] focus:outline-none font-mono"
               />
               <button
                 id="btn-verify-license-code"
                 type="submit"
                 disabled={isVerifyingLicense || isLoading}
-                className="px-3.5 py-2 text-xs font-semibold bg-white/[0.08] hover:bg-white/[0.14] disabled:opacity-50 text-white rounded-lg transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5"
+                className="px-3.5 py-2.5 min-h-11 justify-center text-xs font-semibold bg-white/[0.08] hover:bg-white/[0.14] disabled:opacity-50 text-white rounded-lg transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5"
               >
                 {isVerifyingLicense ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -503,7 +503,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
               type="button"
               disabled={isVerifyingLicense || isLoading}
               onClick={handleRefreshSubscription}
-              className="px-3.5 py-2 text-xs font-semibold bg-white/[0.04] hover:bg-white/[0.08] text-[#A5B4FC] border border-white/[0.1] rounded-lg transition-colors cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 disabled:opacity-50"
+              className="px-3.5 py-2.5 min-h-11 text-xs font-semibold bg-white/[0.04] hover:bg-white/[0.08] text-[#A5B4FC] border border-white/[0.1] rounded-lg transition-colors cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isVerifyingLicense ? 'animate-spin' : ''}`} />
               <span>Refresh Subscription</span>

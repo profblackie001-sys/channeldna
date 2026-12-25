@@ -546,7 +546,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                     setActiveSectionId(sec.id);
                     document.getElementById(`bp_sec_${sec.id}`)?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className={`shrink-0 lg:shrink lg:w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all text-left cursor-pointer ${
+                  className={`shrink-0 lg:shrink lg:w-full flex items-center justify-between px-3 py-2 min-h-10 lg:min-h-0 rounded-xl text-xs font-medium transition-all text-left cursor-pointer ${
                     isActive
                       ? 'bg-white/[0.04] text-white font-semibold border border-white/[0.1] shadow-sm'
                       : 'text-[#A8A8B0] hover:text-[#FAFAFA] hover:bg-white/[0.03] bg-white/[0.02] lg:bg-transparent'

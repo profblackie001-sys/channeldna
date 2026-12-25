@@ -50,6 +50,7 @@
 
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
@@ -58,6 +59,7 @@
     font-family: var(--font-sans);
     font-size: 15px;
     line-height: 1.55;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }

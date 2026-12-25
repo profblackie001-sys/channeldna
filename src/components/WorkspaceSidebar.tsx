@@ -118,10 +118,10 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   return (
     <>
       {/* Mobile Compact Horizontal Analysis Bar (< md) */}
-      <div className="md:hidden sticky top-[108px] z-30 bg-[#101012]/95 backdrop-blur-md border-b border-white/[0.08] px-3 py-2 flex items-center gap-2 overflow-x-auto scrollbar-none">
+      <div className="md:hidden sticky top-28 z-30 bg-[#101012]/95 backdrop-blur-md border-b border-white/[0.08] px-3 py-2 flex items-center gap-2 overflow-x-auto scrollbar-none">
         <button
           onClick={onBackToDashboard}
-          className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#A8A8B0] hover:text-[#FAFAFA] bg-white/[0.04] rounded-lg border border-white/[0.06] cursor-pointer"
+          className="shrink-0 flex items-center gap-1 px-3 py-2 min-h-10 text-xs font-medium text-[#A8A8B0] hover:text-[#FAFAFA] bg-white/[0.04] rounded-lg border border-white/[0.06] cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back</span>
@@ -133,7 +133,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
             <button
               key={item.id}
               onClick={() => onSelectTab(item.id)}
-              className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+              className={`shrink-0 flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                 isActive
                   ? 'bg-white/[0.04] text-[#9BA3E8] font-semibold border border-white/[0.1]'
                   : 'text-[#A8A8B0] hover:text-[#FAFAFA] bg-white/[0.02]'

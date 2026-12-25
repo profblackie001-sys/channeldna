@@ -844,14 +844,14 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
               }}
               onKeyDown={handleKeyDown}
               placeholder="Ask anything about this channel (e.g., '/niche')..."
-              className="flex-1 bg-transparent text-xs text-[#FAFAFA] placeholder-[#8F8F98] resize-none focus:outline-none px-2 py-1 max-h-28 overflow-y-auto"
+              className="flex-1 min-w-0 bg-transparent text-base sm:text-sm text-[#FAFAFA] placeholder-[#8F8F98] resize-none focus:outline-none px-2 py-1 max-h-28 overflow-y-auto"
             />
 
             {isStreaming ? (
               <button
                 id="btn-stop-generation"
                 onClick={handleStopGeneration}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#F43F5E] hover:bg-[#E11D48] text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                className="flex items-center gap-1.5 px-3 py-2.5 min-h-11 bg-[#F43F5E] hover:bg-[#E11D48] text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
                 <span>Stop</span>
@@ -861,7 +861,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
                 id="btn-send-chat"
                 onClick={() => handleSendMessage()}
                 disabled={!input.trim()}
-                className="p-2 bg-[#5E6AD2] hover:bg-[#4C58B8] disabled:opacity-30 disabled:hover:bg-[#5E6AD2] text-white rounded-lg transition-colors cursor-pointer shrink-0"
+                className="p-2.5 min-w-11 min-h-11 flex items-center justify-center bg-[#5E6AD2] hover:bg-[#4C58B8] disabled:opacity-30 disabled:hover:bg-[#5E6AD2] text-white rounded-lg transition-colors cursor-pointer shrink-0"
                 title="Send query"
               >
                 <Send className="w-4 h-4" />

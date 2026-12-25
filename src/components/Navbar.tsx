@@ -231,7 +231,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               id="nav-pill-subscription"
               onClick={openBillingModal}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] text-[#E4E4E7] transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-2 min-h-10 lg:min-h-0 rounded-lg text-xs font-bold bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] text-[#E4E4E7] transition-all cursor-pointer"
               title="Manage Subscription & Limits"
             >
               
@@ -241,7 +241,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               id="nav-btn-upgrade-header"
               onClick={() => openPricingModal('creator')}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#5E6AD2] hover:bg-[#4C58B8] text-white transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-2 min-h-10 lg:min-h-0 rounded-lg text-xs font-bold bg-[#5E6AD2] hover:bg-[#4C58B8] text-white transition-all cursor-pointer"
             >
               
               <span className="hidden sm:inline">Upgrade</span>
@@ -289,7 +289,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
 
               {isAccountMenuOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-[#141416] border border-white/[0.12] rounded-xl p-3 space-y-2.5 z-50">
+                <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-[#141416] border border-white/[0.12] rounded-xl p-3 space-y-2.5 z-50">
                   <div className="pb-2 border-b border-white/[0.08]">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-[#10B981]">
                       <CheckCircle2 className="w-3.5 h-3.5" />
@@ -347,7 +347,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={() => onNavigate('auth')}
               disabled={isSigningIn}
-              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-60 ${
+              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-10 lg:min-h-0 rounded-lg text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-60 ${
                 currentView === 'auth'
                   ? 'bg-[#5E6AD2] border-[#5E6AD2] text-white'
                   : 'bg-[#101012] hover:bg-[#1B1B1E] border-white/[0.12] hover:border-white/[0.1] text-[#FAFAFA]'
@@ -368,11 +368,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Mobile/tablet horizontal navigation strip (< lg) */}
       <nav
         id="nav-mobile-links"
-        className="flex lg:hidden items-center gap-1.5 px-3 h-11 border-t border-white/[0.06] bg-[#0E0E10]/95 overflow-x-auto scrollbar-none"
+        className="flex lg:hidden items-center gap-1.5 px-3 h-12 border-t border-white/[0.06] bg-[#0E0E10]/95 overflow-x-auto scrollbar-none"
       >
         <button
           onClick={() => onNavigate('landing')}
-          className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+          className={`shrink-0 flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
             currentView === 'landing' || currentView === 'analysis'
               ? 'bg-[#1B1B1E] text-[#FAFAFA] border border-white/[0.1]'
               : 'text-[#A8A8B0] hover:text-[#FAFAFA]'
@@ -384,7 +384,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         <button
           onClick={() => onNavigate('outliers')}
-          className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+          className={`shrink-0 flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
             currentView === 'outliers'
               ? 'bg-[#1B1B1E] text-[#FAFAFA] border border-white/[0.1]'
               : 'text-[#A8A8B0] hover:text-[#FAFAFA]'
@@ -396,7 +396,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         <button
           onClick={() => onNavigate('channels')}
-          className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+          className={`shrink-0 flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
             currentView === 'channels'
               ? 'bg-[#1B1B1E] text-[#FAFAFA] border border-white/[0.1]'
               : 'text-[#A8A8B0] hover:text-[#FAFAFA]'
@@ -409,7 +409,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         <button
           onClick={() => onNavigate('tracking')}
-          className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+          className={`shrink-0 flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
             currentView === 'tracking'
               ? 'bg-[#1B1B1E] text-[#FAFAFA] border border-white/[0.1]'
               : 'text-[#A8A8B0] hover:text-[#FAFAFA]'
@@ -426,7 +426,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         <button
           onClick={() => onNavigate('history')}
-          className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+          className={`shrink-0 flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
             currentView === 'history'
               ? 'bg-[#1B1B1E] text-[#FAFAFA] border border-white/[0.1]'
               : 'text-[#A8A8B0] hover:text-[#FAFAFA]'
@@ -438,7 +438,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         <button
           onClick={() => onNavigate('mcp')}
-          className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+          className={`shrink-0 flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
             currentView === 'mcp'
               ? 'bg-[#1B1B1E] text-[#FAFAFA] border border-white/[0.1]'
               : 'text-[#A8A8B0] hover:text-[#FAFAFA]'
@@ -450,7 +450,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         <button
           onClick={onOpenSearch}
-          className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#A8A8B0] hover:text-[#FAFAFA] transition-all cursor-pointer"
+          className="shrink-0 flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-lg text-xs font-semibold text-[#A8A8B0] hover:text-[#FAFAFA] transition-all cursor-pointer"
         >
           <Search className="w-3.5 h-3.5" />
           <span>Search</span>
@@ -458,7 +458,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         <button
           onClick={onOpenSettings}
-          className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#A8A8B0] hover:text-[#FAFAFA] transition-all cursor-pointer"
+          className="shrink-0 flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-lg text-xs font-semibold text-[#A8A8B0] hover:text-[#FAFAFA] transition-all cursor-pointer"
         >
           <Settings className="w-3.5 h-3.5" />
           <span>Settings</span>
@@ -466,7 +466,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         <button
           onClick={() => openPricingModal()}
-          className="shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-[#A8A8B0] hover:text-[#FAFAFA] transition-all cursor-pointer"
+          className="shrink-0 flex items-center gap-1 px-3 py-2 min-h-10 rounded-lg text-xs font-medium text-[#A8A8B0] hover:text-[#FAFAFA] transition-all cursor-pointer"
         >
           <Zap className="w-3.5 h-3.5 text-[#8F8F98]" />
           <span>Pricing</span>
@@ -478,7 +478,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               void signOutCloud();
               onNavigate('auth');
             }}
-            className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-300 hover:bg-rose-500/10 transition-all cursor-pointer"
+            className="shrink-0 flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-lg text-xs font-semibold text-rose-300 hover:bg-rose-500/10 transition-all cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5 text-rose-400" />
             <span>Sign Out</span>
@@ -486,7 +486,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         ) : (
           <button
             onClick={() => onNavigate('auth')}
-            className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`shrink-0 flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
               currentView === 'auth'
                 ? 'bg-[#5E6AD2] text-white'
                 : 'text-[#9BA3E8] bg-white/[0.04] border border-white/[0.1]'

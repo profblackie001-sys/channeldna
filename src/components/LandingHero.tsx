@@ -145,7 +145,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
               <button
                 type="button"
                 onClick={() => openPricingModal('pro')}
-                className="inline-flex items-center gap-2 whitespace-nowrap text-xs font-semibold text-[#9BA3E8] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] px-3 py-1 rounded-full transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center gap-2 whitespace-nowrap text-xs font-semibold text-[#9BA3E8] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] px-3 py-2 min-h-10 rounded-full transition-colors cursor-pointer shrink-0"
               >
                 <span className="whitespace-nowrap">{user ? `${analysesLeft} free analyses left` : 'See plans'}</span>
                 {user && <span className="text-white underline">Upgrade</span>}
@@ -189,7 +189,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenAuthPage?.()}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.06] hover:bg-white/[0.1] text-[#FAFAFA] border border-white/[0.1] transition-colors shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-10 rounded-lg text-xs font-medium bg-white/[0.06] hover:bg-white/[0.1] text-[#FAFAFA] border border-white/[0.1] transition-colors shrink-0 cursor-pointer"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 <span>Sign In</span>
@@ -213,7 +213,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 onChange={(e) => { setUrlInput(e.target.value); if (inputError) setInputError(null); }}
                 placeholder="youtube.com/@handle or @handle"
                 disabled={isLoading}
-                className="w-full pl-12 pr-4 py-3.5 bg-[#0A0A0B] text-[#FAFAFA] placeholder-[#8F8F98] text-sm sm:text-base rounded-xl border border-white/[0.12] focus:border-[#5E6AD2] focus:ring-2 focus:ring-[#5E6AD2]/20 focus:outline-none transition-all font-mono"
+                className="w-full pl-12 pr-4 py-3.5 bg-[#0A0A0B] text-[#FAFAFA] placeholder-[#8F8F98] text-base rounded-xl border border-white/[0.12] focus:border-[#5E6AD2] focus:ring-2 focus:ring-[#5E6AD2]/20 focus:outline-none transition-all font-mono"
               />
             </div>
 
@@ -256,7 +256,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 key={ch.handle}
                 type="button"
                 onClick={() => handleSelectSample(ch.handle)}
-                className="px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-[#5E6AD2] text-[#E4E4E7] hover:text-white border border-white/[0.14] hover:border-[#5E6AD2] transition-all font-mono text-xs font-medium cursor-pointer"
+                className="px-3.5 py-2.5 min-h-10 rounded-full bg-white/[0.06] hover:bg-[#5E6AD2] text-[#E4E4E7] hover:text-white border border-white/[0.14] hover:border-[#5E6AD2] transition-all font-mono text-xs font-medium cursor-pointer"
               >
                 {ch.handle}
               </button>

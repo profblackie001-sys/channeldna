@@ -684,16 +684,16 @@ function AppContent() {
             </div>
             <nav aria-label="Product" className="flex flex-col items-start gap-2.5">
               <span className="font-semibold text-[#E4E4E7]">Product</span>
-              <button type="button" onClick={() => openPricingModal()} className="hover:text-white transition-colors cursor-pointer">Pricing</button>
-              <button type="button" onClick={() => handleNavigate('outliers')} className="hover:text-white transition-colors cursor-pointer">Outlier Radar</button>
-              <button type="button" onClick={() => handleNavigate('tracking')} className="hover:text-white transition-colors cursor-pointer">Tracking</button>
-              <button type="button" onClick={() => handleNavigate('mcp')} className="hover:text-white transition-colors cursor-pointer">API &amp; MCP</button>
+              <button type="button" onClick={() => openPricingModal()} className="hover:text-white transition-colors cursor-pointer py-2 -my-0.5 text-left">Pricing</button>
+              <button type="button" onClick={() => handleNavigate('outliers')} className="hover:text-white transition-colors cursor-pointer py-2 -my-0.5 text-left">Outlier Radar</button>
+              <button type="button" onClick={() => handleNavigate('tracking')} className="hover:text-white transition-colors cursor-pointer py-2 -my-0.5 text-left">Tracking</button>
+              <button type="button" onClick={() => handleNavigate('mcp')} className="hover:text-white transition-colors cursor-pointer py-2 -my-0.5 text-left">API &amp; MCP</button>
             </nav>
             <nav aria-label="Legal" className="flex flex-col items-start gap-2.5">
               <span className="font-semibold text-[#E4E4E7]">Legal</span>
-              <button type="button" onClick={() => setLegalModalTab('terms')} className="hover:text-white transition-colors cursor-pointer">Terms of Service</button>
-              <button type="button" onClick={() => setLegalModalTab('privacy')} className="hover:text-white transition-colors cursor-pointer">Privacy Policy</button>
-              <button type="button" onClick={() => setLegalModalTab('refund')} className="hover:text-white transition-colors cursor-pointer">Refund Policy</button>
+              <button type="button" onClick={() => setLegalModalTab('terms')} className="hover:text-white transition-colors cursor-pointer py-2 -my-0.5 text-left">Terms of Service</button>
+              <button type="button" onClick={() => setLegalModalTab('privacy')} className="hover:text-white transition-colors cursor-pointer py-2 -my-0.5 text-left">Privacy Policy</button>
+              <button type="button" onClick={() => setLegalModalTab('refund')} className="hover:text-white transition-colors cursor-pointer py-2 -my-0.5 text-left">Refund Policy</button>
             </nav>
           </div>
           <div className="border-t border-white/[0.06]">

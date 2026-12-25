@@ -285,12 +285,12 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && void addChannel()}
               placeholder="youtube.com/@handle or @handle"
-              className="px-3 py-2 rounded-xl text-sm bg-[#101012] border border-white/[0.12] text-[#FAFAFA] placeholder:text-[#8F8F98] focus:outline-none focus:border-white/[0.1] w-56"
+              className="px-3 py-2.5 min-h-11 rounded-xl text-base sm:text-sm bg-[#101012] border border-white/[0.12] text-[#FAFAFA] placeholder:text-[#8F8F98] focus:outline-none focus:border-white/[0.1] w-56"
             />
             <button
               onClick={() => void addChannel()}
               disabled={busy === 'add' || !input.trim()}
-              className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#5E6AD2] hover:bg-[#4C58B8] disabled:opacity-50 transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2.5 min-h-11 rounded-xl text-sm font-semibold text-white bg-[#5E6AD2] hover:bg-[#4C58B8] disabled:opacity-50 transition-all flex items-center gap-1.5 cursor-pointer"
             >
               {busy === 'add' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
               Track
@@ -440,7 +440,7 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
                 {!alert.readAt && (
                   <button
                     onClick={() => void markRead(alert.id)}
-                    className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-[#E4E4E7] transition-colors cursor-pointer flex items-center gap-1"
+                    className="shrink-0 px-3 py-2 min-h-10 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-[#E4E4E7] transition-colors cursor-pointer flex items-center gap-1"
                   >
                     <Check className="w-3.5 h-3.5" /> Read
                   </button>
@@ -477,7 +477,7 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
               <select
                 value={selectedAnalysisId}
                 onChange={(e) => setSelectedAnalysisId(e.target.value)}
-                className="px-3 py-2 rounded-xl text-sm bg-[#101012] border border-white/[0.12] text-[#FAFAFA] focus:outline-none focus:border-white/[0.1] flex-1"
+                className="px-3 py-2.5 min-h-11 rounded-xl text-base sm:text-sm bg-[#101012] border border-white/[0.12] text-[#FAFAFA] focus:outline-none focus:border-white/[0.1] flex-1"
               >
                 {savedAnalyses.map((a) => (
                   <option key={a.channel.id} value={a.channel.id}>
@@ -488,7 +488,7 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
               <button
                 onClick={() => void generatePack()}
                 disabled={busy === 'pack'}
-                className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#5E6AD2] hover:bg-[#4C58B8] disabled:opacity-50 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 min-h-11 rounded-xl text-sm font-semibold text-white bg-[#5E6AD2] hover:bg-[#4C58B8] disabled:opacity-50 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {busy === 'pack' ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -528,19 +528,19 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
                     <div className="flex gap-1.5 flex-wrap">
                       <button
                         onClick={() => setExpandedPackId(expanded ? null : pack.id)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-[#E4E4E7] cursor-pointer"
+                        className="px-3 py-2 min-h-10 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-[#E4E4E7] cursor-pointer"
                       >
                         {expanded ? 'Hide ideas' : 'View ideas'}
                       </button>
                       <button
                         onClick={() => void exportPack(pack)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-[#E4E4E7] cursor-pointer flex items-center gap-1"
+                        className="px-3 py-2 min-h-10 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-[#E4E4E7] cursor-pointer flex items-center gap-1"
                       >
                         <Download className="w-3.5 h-3.5" /> Markdown
                       </button>
                       <button
                         onClick={() => void sharePack(pack)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-[#E4E4E7] cursor-pointer flex items-center gap-1"
+                        className="px-3 py-2 min-h-10 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-[#E4E4E7] cursor-pointer flex items-center gap-1"
                       >
                         {copiedPackId === pack.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Link2 className="w-3.5 h-3.5" />}
                         {copiedPackId === pack.id ? 'Copied' : 'Share'}
@@ -548,7 +548,7 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
                       {pack.shareToken && (
                         <button
                           onClick={() => void revokeShare(pack)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 cursor-pointer flex items-center gap-1"
+                          className="px-3 py-2 min-h-10 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 cursor-pointer flex items-center gap-1"
                         >
                           <Copy className="w-3.5 h-3.5" /> Revoke link
                         </button>
