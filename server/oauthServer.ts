@@ -1,9 +1,12 @@
 import express, { Router, Request, Response } from 'express';
 import crypto from 'crypto';
+import { DurableMap } from './durableStore';
 
 interface RegisteredClient {
   client_id: string;
-  client_secret?: string;
+  /** SHA-256 of the client secret; the raw secret is only returned once
+   *  at registration and is never stored. */
+  client_secret_hash?: string;
   client_name?: string;
   redirect_uris: string[];
   grant_types: string[];
@@ -22,14 +25,19 @@ interface AuthCodeRecord {
   expires_at: number;
 }
 
-// In-memory registry of dynamic clients and auth codes
-const registeredClients = new Map<string, RegisteredClient>();
-const authCodes = new Map<string, AuthCodeRecord>();
+// Registry of dynamic clients and auth codes. Write-through durable when
+// Firestore persistence is configured. NOTE: persisting these records does
+// not enable OAuth token issuance - authorize/token still fail closed until
+// the flow is bound to an authenticated ChannelDNA user (Phase 1 security).
+const registeredClients = new DurableMap<RegisteredClient>('server_oauth_clients', {
+  // Seeded default client stays local-only; never written to Firestore.
+  excludeKeys: new Set(['claude_default']),
+});
+const authCodes = new DurableMap<AuthCodeRecord>('server_oauth_codes');
 
 // Pre-populate standard Claude and Cursor default clients
-registeredClients.set('claude_default', {
+registeredClients.setLocalOnly('claude_default', {
   client_id: 'claude_default',
-  client_secret: 'claude_secret_key',
   client_name: 'Claude.ai Custom Connector',
   redirect_uris: ['https://claude.ai/api/auth/callback', 'https://claude.ai/oauth/callback'],
   grant_types: ['authorization_code', 'refresh_token', 'client_credentials'],
@@ -124,7 +132,7 @@ export function createOAuthRouter(): Router {
 
     const clientRecord: RegisteredClient = {
       client_id: clientId,
-      client_secret: clientSecret,
+      client_secret_hash: crypto.createHash('sha256').update(clientSecret).digest('hex'),
       client_name: body.client_name || 'Claude Connector Client',
       redirect_uris: Array.isArray(body.redirect_uris) ? body.redirect_uris : [body.redirect_uri || 'https://claude.ai/api/auth/callback'],
       grant_types: Array.isArray(body.grant_types) ? body.grant_types : ['authorization_code', 'refresh_token', 'client_credentials'],

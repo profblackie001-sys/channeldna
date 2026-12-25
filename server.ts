@@ -80,6 +80,7 @@ import {
   activateSignedGiftPass,
 } from "./server/billingEngine";
 import { requireFirebaseAuth } from "./server/authMiddleware";
+import { initPersistence } from "./server/durableStore";
 import { mountFirebaseAuthProxy } from "./server/firebaseAuthProxy";
 import { SavedInsight, ChatMessage, ChannelBlueprint, VisualAnalysisResult } from "./src/types";
 
@@ -87,6 +88,11 @@ import { SavedInsight, ChatMessage, ChannelBlueprint, VisualAnalysisResult } fro
 const memoryCache = new Map<string, ChannelAnalysisResult>();
 
 async function startServer() {
+  // Hydrate durable state (subscriptions, API keys, blueprints, chats, ...)
+  // from Firestore before accepting traffic. No-op with a warning when
+  // FIREBASE_SERVICE_ACCOUNT_JSON is not configured. See docs/PERSISTENCE.md.
+  await initPersistence();
+
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
 

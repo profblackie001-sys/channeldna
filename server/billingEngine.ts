@@ -19,6 +19,7 @@ import {
   emailToGiftPassDocId,
   isGiftPassExpired,
 } from '../src/utils/giftPass';
+import { DurableMap, DurableSet } from './durableStore';
 
 export { SUPER_ADMIN_EMAIL, isSuperAdminEmail, emailToGiftPassDocId };
 export type { GiftTier, GiftDuration, SignedGiftPass };
@@ -227,19 +228,41 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
 ];
 
 // ============================================================================
-// IN-MEMORY CACHE + IDEMPOTENCY TRACKING
+// DURABLE STATE (write-through to Firestore when configured; see
+// server/durableStore.ts and docs/PERSISTENCE.md) + EPHEMERAL CACHES
 // ============================================================================
 
-const userSubscriptions = new Map<string, UserSubscriptionState>();
+const userSubscriptions = new DurableMap<UserSubscriptionState>('server_subscriptions', {
+  // Merge stored state over fresh defaults so schema additions and partial
+  // docs (e.g. created by a credit increment) never lose required fields.
+  deserialize: (key, value) => {
+    const stored = (value || {}) as Partial<UserSubscriptionState>;
+    const defaults = createDefaultState(stored.email || key);
+    return {
+      ...defaults,
+      ...stored,
+      credits: { ...defaults.credits, ...(stored.credits || {}) },
+      invoices: Array.isArray(stored.invoices) ? stored.invoices : defaults.invoices,
+    };
+  },
+});
+// Throttle cache only: losing it on restart just allows one extra Whop sync.
 const lastWhopSyncAt = new Map<string, number>();
-const processedWebhookIds = new Set<string>();
-const creditedPaymentIds = new Set<string>();
-const claimedMembershipOwners = new Map<string, string>();
+const processedWebhookIds = new DurableSet('server_processed_webhooks', {
+  maxAgeMs: 30 * 24 * 60 * 60 * 1000,
+});
+const creditedPaymentIds = new DurableSet('server_credited_payments');
+const claimedMembershipOwners = new DurableMap<string>('server_claimed_memberships');
+// In-flight request locks are inherently per-process; never persisted.
 const activeAnalysisLocks = new Set<string>();
-const ipFreeAnalysesDaily = new Map<string, { date: string; count: number }>();
-const featureDailyUsage = new Map<string, { date: string; count: number }>();
-const activeGiftPasses = new Map<string, SignedGiftPass>();
-const revokedGiftPassIds = new Set<string>();
+const ipFreeAnalysesDaily = new DurableMap<{ date: string; count: number }>(
+  'server_ip_usage_counters'
+);
+const featureDailyUsage = new DurableMap<{ date: string; count: number }>(
+  'server_feature_usage_counters'
+);
+const activeGiftPasses = new DurableMap<SignedGiftPass>('server_gift_passes');
+const revokedGiftPassIds = new DurableSet('server_revoked_gift_passes');
 
 const DEFAULT_USER_EMAIL = 'profblackie001@gmail.com';
 export const OWNER_VIP_EMAILS = new Set(['profblackie001@gmail.com', 'boyhome126@gmail.com']);
@@ -572,7 +595,7 @@ export function checkAndConsumeIpFreeAnalysisLimit(
   const today = getUtcDateKey();
   const entry = ipFreeAnalysesDaily.get(cleanIp);
   if (!entry || entry.date !== today) {
-    ipFreeAnalysesDaily.set(cleanIp, { date: today, count: 1 });
+    ipFreeAnalysesDaily.bumpDailyCounter(cleanIp, today, 1);
     return { allowed: true };
   }
   if (entry.count >= MAX_FREE_ANALYSES_PER_IP_PER_DAY) {
@@ -582,8 +605,7 @@ export function checkAndConsumeIpFreeAnalysisLimit(
         'Daily free analysis limit reached for this network. Upgrade to Creator ($7.99/mo) or Pro ($14.99/mo) to continue immediately.',
     };
   }
-  entry.count += 1;
-  ipFreeAnalysesDaily.set(cleanIp, entry);
+  ipFreeAnalysesDaily.bumpDailyCounter(cleanIp, today, 1);
   return { allowed: true };
 }
 
@@ -594,8 +616,7 @@ export function refundIpFreeAnalysisLimit(ip: string | undefined, email: string)
   if (!cleanIp) return;
   const entry = ipFreeAnalysesDaily.get(cleanIp);
   if (entry && entry.date === getUtcDateKey() && entry.count > 0) {
-    entry.count -= 1;
-    ipFreeAnalysesDaily.set(cleanIp, entry);
+    ipFreeAnalysesDaily.bumpDailyCounter(cleanIp, entry.date, -1);
   }
 }
 
@@ -614,7 +635,7 @@ export function checkAndConsumeFeatureQuota(
   const entry = featureDailyUsage.get(bucketKey);
 
   if (!entry || entry.date !== today) {
-    featureDailyUsage.set(bucketKey, { date: today, count: 1 });
+    featureDailyUsage.bumpDailyCounter(bucketKey, today, 1);
     return { allowed: true, remaining: Math.max(0, limit - 1), tier: sub.tier };
   }
 
@@ -634,9 +655,8 @@ export function checkAndConsumeFeatureQuota(
     };
   }
 
-  entry.count += 1;
-  featureDailyUsage.set(bucketKey, entry);
-  return { allowed: true, remaining: Math.max(0, limit - entry.count), tier: sub.tier };
+  const updated = featureDailyUsage.bumpDailyCounter(bucketKey, today, 1);
+  return { allowed: true, remaining: Math.max(0, limit - updated.count), tier: sub.tier };
 }
 
 export function refundCredit(
@@ -741,13 +761,15 @@ function createDefaultState(email: string = DEFAULT_USER_EMAIL): UserSubscriptio
   };
 }
 
-userSubscriptions.set(canonicalizeEmailForQuota('boyhome126@gmail.com'), createDefaultState('boyhome126@gmail.com'));
+userSubscriptions.setLocalOnly(canonicalizeEmailForQuota('boyhome126@gmail.com'), createDefaultState('boyhome126@gmail.com'));
 
 export function getUserSubscription(email: string = DEFAULT_USER_EMAIL): UserSubscriptionState {
   const normalized = (email || DEFAULT_USER_EMAIL).toLowerCase().trim();
   const key = canonicalizeEmailForQuota(normalized);
   if (!userSubscriptions.has(key)) {
-    userSubscriptions.set(key, createDefaultState(normalized));
+    // Local only until a real mutation: a read must not write a fresh
+    // default over stored state (e.g. before hydration completes).
+    userSubscriptions.setLocalOnly(key, createDefaultState(normalized));
   }
   const sub = userSubscriptions.get(key)!;
   if (sub.paymentProvider === 'gift' && !isVipEmail(normalized)) {
@@ -781,6 +803,28 @@ export function updateUserSubscription(
       ...(updates.credits || {}),
     },
   };
+  // Credit-only updates (consume/refund/top-up counters) persist as atomic
+  // field increments so concurrent instances cannot overwrite each other's
+  // usage. Anything else (tier, provider, invoices, ...) writes the whole doc.
+  const updateKeys = Object.keys(updates);
+  if (updateKeys.length > 0 && updateKeys.every((k) => k === 'credits')) {
+    const deltas: Record<string, number> = {};
+    let numericOnly = true;
+    for (const [field, value] of Object.entries(updated.credits)) {
+      const before = (current.credits as unknown as Record<string, unknown>)[field];
+      if (before === value) continue;
+      if (typeof before === 'number' && typeof value === 'number') {
+        deltas[`credits.${field}`] = value - before;
+      } else {
+        numericOnly = false;
+        break;
+      }
+    }
+    if (numericOnly) {
+      userSubscriptions.setWithFieldDeltas(key, updated, deltas);
+      return updated;
+    }
+  }
   userSubscriptions.set(key, updated);
   return updated;
 }

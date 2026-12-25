@@ -6,10 +6,12 @@ import {
   ChannelBlueprintData,
 } from "../src/types";
 import { visualEvidenceStore } from "./visualEvidenceEngine";
+import { DurableMap } from "./durableStore";
 
-// In-memory store for saved insights, conversations, and conversational state
-export const savedInsightsStore = new Map<string, SavedInsight[]>();
-export const conversationsStore = new Map<string, ChatMessage[]>();
+// Saved insights, conversations, and conversational state.
+// Write-through durable when Firestore persistence is configured.
+export const savedInsightsStore = new DurableMap<SavedInsight[]>('server_saved_insights');
+export const conversationsStore = new DurableMap<ChatMessage[]>('server_conversations');
 
 export type AnalystChatIntent =
   | 'casual_conversation'
@@ -37,7 +39,7 @@ export interface ConversationState {
   updatedAt?: number;
 }
 
-export const conversationStateStore = new Map<string, ConversationState>();
+export const conversationStateStore = new DurableMap<ConversationState>('server_conversation_state');
 
 export interface IntentClassificationResult {
   intent: AnalystChatIntent;

@@ -10,10 +10,12 @@ import {
   ChannelAnalysisResult,
 } from '../src/types';
 import { getAIProvider, safeParseAndRepairJSON } from './ai';
+import { DurableMap } from './durableStore';
 
 /**
- * In-memory Store for Visual Evidence Analyses & Versions
- * Keyed by channelHandle/videoId/workspaceId with version history
+ * Store for Visual Evidence Analyses & Versions
+ * Keyed by channelHandle/videoId/workspaceId with version history.
+ * Write-through durable when Firestore persistence is configured.
  */
 interface StoredVisualEvidence {
   id: string;
@@ -27,7 +29,7 @@ interface StoredVisualEvidence {
   updatedAt: string;
 }
 
-export const visualEvidenceStore = new Map<string, StoredVisualEvidence>();
+export const visualEvidenceStore = new DurableMap<StoredVisualEvidence>('server_visual_evidence');
 
 /**
  * Validation rules for screenshot uploads

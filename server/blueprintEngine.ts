@@ -16,9 +16,12 @@ import {
   BlueprintChatMessage,
 } from "../src/types";
 import { getAIProvider } from "./ai";
+import { DurableMap } from "./durableStore";
 
-// In-memory blueprint storage: key by blueprint ID or analysisId
-export const blueprintsStore = new Map<string, ChannelBlueprint>();
+// Blueprint storage: key by blueprint ID or analysisId (both keys are
+// written, so each blueprint is stored twice). Write-through durable when
+// Firestore persistence is configured; oversized blueprints are chunked.
+export const blueprintsStore = new DurableMap<ChannelBlueprint>('server_blueprints');
 
 /**
   * Alias for generating a blueprint used by MCP & REST APIs

@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import { ApiKeyRecord, ApiUsageLog } from './mcpTypes';
 import { checkAndConsumeCredit, getUserSubscription } from './billingEngine';
+import { DurableMap, loadPersistedValue, persistValue, registerHydrator } from './durableStore';
 
 interface StoredApiKeyRecord extends ApiKeyRecord {
   rawSecretHash: string;
@@ -9,14 +10,26 @@ interface StoredApiKeyRecord extends ApiKeyRecord {
 }
 
 /**
- * In-memory API Key Store & Rate Limiter
+ * API Key Store & Rate Limiter
  * Keys are strictly owner-scoped and bound to an active Creator or Pro subscription.
+ * Only the SHA-256 hash of each key is stored (never the raw key), and the
+ * store is write-through durable when Firestore persistence is configured.
+ * Per-minute rate-limit windows stay in memory: they reset within 60s anyway.
  */
 class ApiKeyManager {
-  private keys: Map<string, StoredApiKeyRecord> = new Map();
+  private keys = new DurableMap<StoredApiKeyRecord>('server_api_keys');
   private rateLimits: Map<string, { count: number; windowStart: number }> = new Map();
   private usageLogs: (ApiUsageLog & { ownerEmail?: string })[] = [];
   private readonly MAX_LOGS = 100;
+
+  constructor() {
+    registerHydrator(async () => {
+      const stored = await loadPersistedValue('server_api_usage_logs', 'recent');
+      if (Array.isArray(stored)) {
+        this.usageLogs = stored.slice(0, this.MAX_LOGS) as typeof this.usageLogs;
+      }
+    });
+  }
 
   private hashKey(secret: string): string {
     return crypto.createHash('sha256').update(secret).digest('hex');
@@ -90,6 +103,7 @@ class ApiKeyManager {
     for (const [, record] of this.keys.entries()) {
       if (record.keyId === keyId && record.ownerEmail === normalizedOwner) {
         record.isActive = false;
+        this.keys.set(record.rawSecretHash, record);
         return true;
       }
     }
@@ -146,7 +160,13 @@ class ApiKeyManager {
     }
     this.rateLimits.set(record.keyId, rateEntry);
 
+    const previousLastUsed = record.lastUsedAt ? Date.parse(record.lastUsedAt) : 0;
     record.lastUsedAt = new Date().toISOString();
+    // Persist at most every 5 minutes per key to avoid a Firestore write
+    // on every API call just to update lastUsedAt.
+    if (Date.now() - previousLastUsed > 5 * 60 * 1000) {
+      this.keys.set(record.rawSecretHash, record);
+    }
 
     return {
       valid: true,
@@ -174,6 +194,7 @@ class ApiKeyManager {
     if (this.usageLogs.length > this.MAX_LOGS) {
       this.usageLogs.pop();
     }
+    persistValue('server_api_usage_logs', 'recent', this.usageLogs);
   }
 
   public getUsageLogs(ownerEmail?: string): ApiUsageLog[] {
