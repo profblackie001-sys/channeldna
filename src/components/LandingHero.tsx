@@ -13,7 +13,7 @@ import {
   LogOut,
   CheckCircle2,
 } from 'lucide-react';
-import { YouTubePlayIcon } from './YouTubePlayIcon';
+import { BrandMark, YouTubePlayIcon } from './YouTubePlayIcon';
 import { AnalysisSettings, VideoCountOption, AnalysisDepth } from '../types';
 import { useSubscription } from '../context/SubscriptionContext';
 import { useCloudSync } from '../context/CloudSyncContext';
@@ -100,7 +100,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
         id="hero-platform-badge"
         className="relative z-10 inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-[#141416] border border-white/[0.08] text-[#A8A8B0] mb-6 shadow-sm"
       >
-        <YouTubePlayIcon size="sm" />
+        <BrandMark size="sm" />
         <span>Observable YouTube Channel Intelligence</span>
       </div>
 
@@ -145,9 +145,9 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
               <button
                 type="button"
                 onClick={() => openPricingModal('pro')}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9BA3E8] bg-white/[0.04] hover:bg-white/[0.04] border border-white/[0.1] px-2.5 py-0.5 rounded-full transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 whitespace-nowrap text-xs font-semibold text-[#9BA3E8] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] px-3 py-1 rounded-full transition-colors cursor-pointer shrink-0"
               >
-                <span>{user ? `${analysesLeft} free analyses left` : 'Free account · 3 analyses/mo · No card required'}</span>
+                <span className="whitespace-nowrap">{user ? `${analysesLeft} free analyses left` : '3 free analyses/mo'}</span>
                 <span className="text-white underline">{user ? 'Upgrade' : 'See plans'}</span>
               </button>
             )}
@@ -183,7 +183,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
               <div className="flex items-center gap-2 text-xs text-[#D4D4D8]">
                 <LogIn className="w-4 h-4 text-[#9BA3E8] shrink-0" />
                 <span>
-                  A free account is required to run an analysis — no card required. Sign in or create one when you tap <strong className="text-white">Analyze Channel</strong>
+                  You'll be asked to sign in (free, no card) when you tap <strong className="text-white">Analyze Channel</strong>.
                 </span>
               </div>
               <button
@@ -250,13 +250,13 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
 
           {/* Quick channel sample pills */}
           <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-[#8F8F98]">
-            <span className="font-medium text-[#A8A8B0]">Try sample:</span>
+            <span className="font-medium text-[#A8A8B0]">Try a sample:</span>
             {sampleChannels.map((ch) => (
               <button
                 key={ch.handle}
                 type="button"
                 onClick={() => handleSelectSample(ch.handle)}
-                className="px-2.5 py-1 rounded-md bg-[#101012] hover:bg-[#1B1B1E] text-[#A8A8B0] hover:text-[#FAFAFA] border border-white/[0.06] hover:border-white/20 transition-all font-mono text-xs cursor-pointer"
+                className="px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-[#5E6AD2] text-[#E4E4E7] hover:text-white border border-white/[0.14] hover:border-[#5E6AD2] transition-all font-mono text-xs font-medium cursor-pointer"
               >
                 {ch.handle}
               </button>

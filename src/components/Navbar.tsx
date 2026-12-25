@@ -19,10 +19,9 @@ import {
   X,
   ShieldCheck,
   Gift,
-  Lock,
   Bell,
 } from 'lucide-react';
-import { YouTubePlayIcon } from './YouTubePlayIcon';
+import { BrandMark } from './YouTubePlayIcon';
 import { NavView } from '../types';
 import { useSubscription } from '../context/SubscriptionContext';
 import { useCloudSync } from '../context/CloudSyncContext';
@@ -95,14 +94,14 @@ export const Navbar: React.FC<NavbarProps> = ({
       id="top-navbar"
       className="sticky top-0 z-40 w-full border-b border-white/[0.08] bg-[#0A0A0B]/90 backdrop-blur-md transition-colors"
     >
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 whitespace-nowrap">
         {/* LEFT: Branding */}
         <div
           id="nav-brand"
           onClick={() => onNavigate('landing')}
           className="flex items-center gap-2 sm:gap-3 cursor-pointer group select-none shrink-0"
         >
-          <YouTubePlayIcon size="md" glow />
+          <BrandMark size="md" />
           <div className="flex flex-col">
             <div className="flex items-center gap-1.5 leading-none">
               <span className="text-base sm:text-lg font-bold tracking-tight text-[#FAFAFA] group-hover:text-white transition-colors">
@@ -117,7 +116,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             id="nav-tab-analyze"
             onClick={() => onNavigate('landing')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
               currentView === 'landing' || currentView === 'analysis'
                 ? 'bg-white/[0.06] text-[#FAFAFA]'
                 : 'text-[#A8A8B0] hover:text-[#FAFAFA] hover:bg-white/[0.03]'
@@ -130,41 +129,42 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             id="nav-tab-outliers"
             onClick={() => onNavigate('outliers')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
               currentView === 'outliers'
                 ? 'bg-white/[0.06] text-[#FAFAFA]'
                 : 'text-[#A8A8B0] hover:text-[#FAFAFA] hover:bg-white/[0.03]'
             }`}
           >
             <Flame className="w-3.5 h-3.5 text-[#8F8F98]" />
-            <span>Outlier Radar</span>{!user && <Lock className="w-3 h-3 text-[#8F8F98]" aria-label="Sign in required" />}
+            <span>Outlier Radar</span>
           </button>
 
           <button
             id="nav-tab-channels"
+            data-guest-secondary="true"
             onClick={() => onNavigate('channels')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`${!user ? 'hidden xl:flex' : 'flex'} items-center gap-2 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
               currentView === 'channels'
                 ? 'bg-white/[0.06] text-[#FAFAFA]'
                 : 'text-[#A8A8B0] hover:text-[#FAFAFA] hover:bg-white/[0.03]'
             }`}
           >
             <Layers className="w-3.5 h-3.5 text-[#A8A8B0]" />
-            <span>Channels</span>{!user && <Lock className="w-3 h-3 text-[#8F8F98]" aria-label="Sign in required" />}
+            <span>Channels</span>
           </button>
 
 
           <button
             id="nav-tab-tracking"
             onClick={() => onNavigate('tracking')}
-            className={`relative flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`relative flex items-center gap-2 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
               currentView === 'tracking'
                 ? 'bg-white/[0.06] text-[#FAFAFA]'
                 : 'text-[#A8A8B0] hover:text-[#FAFAFA] hover:bg-white/[0.03]'
             }`}
           >
             <Bell className="w-3.5 h-3.5 text-[#8F8F98]" />
-            <span>Tracking</span>{!user && <Lock className="w-3 h-3 text-[#8F8F98]" aria-label="Sign in required" />}
+            <span>Tracking</span>
             {unreadAlerts > 0 && (
               <span className="px-1.5 py-px rounded-full text-xs font-bold bg-[#E03131] text-white leading-none">
                 {unreadAlerts}
@@ -174,34 +174,36 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             id="nav-tab-history"
+            data-guest-secondary="true"
             onClick={() => onNavigate('history')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`${!user ? 'hidden xl:flex' : 'flex'} items-center gap-2 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
               currentView === 'history'
                 ? 'bg-white/[0.06] text-[#FAFAFA]'
                 : 'text-[#A8A8B0] hover:text-[#FAFAFA] hover:bg-white/[0.03]'
             }`}
           >
             <History className="w-3.5 h-3.5 text-[#A8A8B0]" />
-            <span>History</span>{!user && <Lock className="w-3 h-3 text-[#8F8F98]" aria-label="Sign in required" />}
+            <span>History</span>
           </button>
 
           <button
             id="nav-tab-mcp"
+            data-guest-secondary="true"
             onClick={() => onNavigate('mcp')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`${!user ? 'hidden xl:flex' : 'flex'} items-center gap-2 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
               currentView === 'mcp'
                 ? 'bg-white/[0.06] text-[#FAFAFA]'
                 : 'text-[#A8A8B0] hover:text-[#FAFAFA] hover:bg-white/[0.03]'
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-[#8F8F98]" />
-            <span>API & MCP</span>{!user && <Lock className="w-3 h-3 text-[#8F8F98]" aria-label="Sign in required" />}
+            <span>API & MCP</span>
           </button>
 
           <button
             id="nav-tab-pricing"
             onClick={() => openPricingModal()}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium text-[#A8A8B0] hover:text-[#FAFAFA] hover:bg-white/[0.03] transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 text-[#A8A8B0] hover:text-[#FAFAFA] hover:bg-white/[0.03] transition-all cursor-pointer"
           >
             <Zap className="w-3.5 h-3.5 text-[#8F8F98]" />
             <span>Pricing</span>
@@ -209,17 +211,17 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* RIGHT: Actions & Billing Status */}
-        <div id="nav-right-actions" className="flex items-center gap-1.5 sm:gap-2.5">
+        <div id="nav-right-actions" className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Quick Search */}
           <button
             id="nav-btn-search"
             onClick={onOpenSearch}
-            className="hidden lg:flex items-center gap-2 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[#A8A8B0] bg-[#101012] hover:bg-[#1B1B1E] border border-white/[0.08] hover:border-white/20 rounded-lg transition-colors cursor-pointer"
+            className="hidden lg:flex items-center gap-2 px-2.5 py-1.5 shrink-0 text-xs font-medium text-[#A8A8B0] bg-[#101012] hover:bg-[#1B1B1E] border border-white/[0.08] hover:border-white/20 rounded-lg transition-colors cursor-pointer"
             title="Search channels (⌘K)"
           >
             <Search className="w-3.5 h-3.5 text-[#8F8F98]" />
-            <span className="hidden sm:inline">Search</span>
-            <kbd className="hidden sm:inline px-1.5 py-0.5 text-xs font-mono bg-white/[0.06] text-[#8F8F98] rounded border border-white/[0.08]">
+            <span className="hidden xl:inline">Search</span>
+            <kbd className="hidden xl:inline px-1.5 py-0.5 text-xs font-mono bg-white/[0.06] text-[#8F8F98] rounded border border-white/[0.08]">
               ⌘K
             </kbd>
           </button>
@@ -389,7 +391,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           }`}
         >
           <Flame className="w-3.5 h-3.5 text-[#8F8F98]" />
-          <span>Outlier Radar</span>{!user && <Lock className="w-3 h-3 text-[#8F8F98]" aria-label="Sign in required" />}
+          <span>Outlier Radar</span>
         </button>
 
         <button
@@ -401,7 +403,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           }`}
         >
           <Layers className="w-3.5 h-3.5 text-[#A8A8B0]" />
-          <span>Channels</span>{!user && <Lock className="w-3 h-3 text-[#8F8F98]" aria-label="Sign in required" />}
+          <span>Channels</span>
         </button>
 
 
@@ -414,7 +416,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           }`}
         >
           <Bell className="w-3.5 h-3.5 text-[#8F8F98]" />
-          <span>Tracking</span>{!user && <Lock className="w-3 h-3 text-[#8F8F98]" aria-label="Sign in required" />}
+          <span>Tracking</span>
           {unreadAlerts > 0 && (
             <span className="px-1.5 py-px rounded-full text-xs font-bold bg-[#E03131] text-white leading-none">
               {unreadAlerts}
@@ -431,7 +433,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           }`}
         >
           <History className="w-3.5 h-3.5 text-[#A8A8B0]" />
-          <span>History</span>{!user && <Lock className="w-3 h-3 text-[#8F8F98]" aria-label="Sign in required" />}
+          <span>History</span>
         </button>
 
         <button
@@ -443,7 +445,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           }`}
         >
           <SlidersHorizontal className="w-3.5 h-3.5 text-[#8F8F98]" />
-          <span>API & MCP</span>{!user && <Lock className="w-3 h-3 text-[#8F8F98]" aria-label="Sign in required" />}
+          <span>API & MCP</span>
         </button>
 
         <button

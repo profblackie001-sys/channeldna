@@ -42,6 +42,28 @@ export const YouTubePlayIcon: React.FC<YouTubePlayIconProps> = ({
   );
 };
 
+/**
+ * ChannelDNA brand mark: two offset vertical bars linked by rungs —
+ * a minimal DNA-helix / bar-chart hybrid. Ownable, no third-party glyph.
+ */
+export const BrandMark: React.FC<{ size?: 'sm' | 'md' | 'lg'; className?: string }> = ({
+  size = 'md',
+  className = '',
+}) => {
+  const dims = { sm: 'w-5 h-5', md: 'w-7 h-7', lg: 'w-10 h-10' }[size];
+  return (
+    <span
+      aria-label="ChannelDNA"
+      className={`inline-flex items-center justify-center shrink-0 rounded-[22%] bg-[#5E6AD2] ${dims} ${className}`}
+    >
+      <svg viewBox="0 0 24 24" className="w-[68%] h-[68%]" fill="none" aria-hidden="true">
+        <path d="M7 3v18M17 3v18" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M7 7.5h10M7 12h10M7 16.5h10" stroke="#C7CCF5" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    </span>
+  );
+};
+
 export const YouTubeBrandBadge: React.FC<{ subtitle?: string; className?: string }> = ({
   subtitle = 'YouTube Channel Intelligence',
   className = '',

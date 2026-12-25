@@ -6,7 +6,6 @@ import {
   Image as ImageIcon,
   Film,
   GitCommit,
-  ArrowUpRight,
   Sparkles,
 } from 'lucide-react';
 
@@ -25,7 +24,7 @@ const features: FeatureCardProps[] = [
     id: 'feature-niche',
     category: 'CARD 01',
     title: 'NICHE',
-    description: 'Discover what niche a channel actually occupies.',
+    description: 'The niche, sub-niche and audience a channel actually serves — not just its category label.',
     icon: <Target className="w-5 h-5 text-[#9BA3E8]" />,
     tag: 'Category DNA',
     accentColor: '#5E6AD2',
@@ -34,8 +33,8 @@ const features: FeatureCardProps[] = [
     id: 'feature-content',
     category: 'CARD 02',
     title: 'CONTENT',
-    description: 'Find recurring topics and content pillars.',
-    icon: <LayoutGrid className="w-5 h-5 text-[#10B981]" />,
+    description: 'Recurring topics grouped into pillars, with each pillar’s share of uploads and example videos.',
+    icon: <LayoutGrid className="w-5 h-5 text-[#9BA3E8]" />,
     tag: 'Topic Clustering',
     accentColor: '#10B981',
   },
@@ -43,8 +42,8 @@ const features: FeatureCardProps[] = [
     id: 'feature-titles',
     category: 'CARD 03',
     title: 'TITLES',
-    description: 'Identify recurring title structures and patterns.',
-    icon: <Type className="w-5 h-5 text-[#F59E0B]" />,
+    description: 'Title formulas, hooks and syntax patterns counted across the sampled videos.',
+    icon: <Type className="w-5 h-5 text-[#9BA3E8]" />,
     tag: 'Formula & Hook',
     accentColor: '#F59E0B',
   },
@@ -52,8 +51,8 @@ const features: FeatureCardProps[] = [
     id: 'feature-thumbnails',
     category: 'CARD 04',
     title: 'THUMBNAILS',
-    description: 'Detect recurring thumbnail layouts and visual patterns.',
-    icon: <ImageIcon className="w-5 h-5 text-[#F43F5E]" />,
+    description: 'Thumbnail layout families, text rules and colour patterns seen across outliers.',
+    icon: <ImageIcon className="w-5 h-5 text-[#9BA3E8]" />,
     tag: 'Visual Psychology',
     accentColor: '#F43F5E',
   },
@@ -61,7 +60,7 @@ const features: FeatureCardProps[] = [
     id: 'feature-editing',
     category: 'CARD 05',
     title: 'EDITING',
-    description: 'Understand observable editing and pacing patterns.',
+    description: 'Visual medium, cut cadence and pacing observed from frames and storyboards.',
     icon: <Film className="w-5 h-5 text-[#9BA3E8]" />,
     tag: 'Pacing & Cuts',
     accentColor: '#5E6AD2',
@@ -70,7 +69,7 @@ const features: FeatureCardProps[] = [
     id: 'feature-structure',
     category: 'CARD 06',
     title: 'STRUCTURE',
-    description: 'See how videos are structured from hook to conclusion.',
+    description: 'Hook-to-payoff structure scaled to the channel’s real typical duration.',
     icon: <GitCommit className="w-5 h-5 text-[#9BA3E8]" />,
     tag: 'Retention Arc',
     accentColor: '#9BA3E8',
@@ -79,7 +78,7 @@ const features: FeatureCardProps[] = [
 
 export const FeaturePreviewCards: React.FC = () => {
   return (
-    <section id="feature-preview-section" className="w-full mt-20">
+    <section id="feature-preview-section" className="w-full mt-14">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
         <div>
           <div className="flex items-center gap-2 mb-2">
@@ -114,18 +113,13 @@ export const FeaturePreviewCards: React.FC = () => {
                 <div className="p-2.5 rounded-lg bg-[#101012] border border-white/[0.08] group-hover:scale-105 transition-transform duration-200">
                   {feature.icon}
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono tracking-wider text-[#8F8F98]">
-                    {feature.category}
-                  </span>
-                  <span className="px-2 py-0.5 rounded text-xs font-medium bg-white/[0.04] text-[#A8A8B0] border border-white/[0.06]">
-                    {feature.tag}
-                  </span>
-                </div>
+                <span className="px-2 py-0.5 rounded text-xs font-medium bg-white/[0.04] text-[#A8A8B0] border border-white/[0.06]">
+                  {feature.tag}
+                </span>
               </div>
 
               {/* Title & Description */}
-              <h3 className="text-xs font-bold tracking-wider text-[#9BA3E8] uppercase mb-2">
+              <h3 className="text-sm font-bold tracking-wider text-[#FAFAFA] uppercase mb-2">
                 {feature.title}
               </h3>
               <p className="text-sm text-[#A8A8B0] leading-relaxed">
@@ -133,14 +127,6 @@ export const FeaturePreviewCards: React.FC = () => {
               </p>
             </div>
 
-            {/* Bottom Status / Indicator */}
-            <div className="mt-6 pt-4 border-t border-white/[0.05] flex items-center justify-between text-xs text-[#8F8F98]">
-              <span className="font-mono text-xs tracking-tight">Observable Pattern Model</span>
-              <span className="text-[#A8A8B0] group-hover:text-white flex items-center gap-1 text-xs font-medium transition-colors">
-                Intelligence Preview
-                <ArrowUpRight className="w-3.5 h-3.5 opacity-50 group-hover:opacity-100 transition-opacity" />
-              </span>
-            </div>
           </div>
         ))}
       </div>

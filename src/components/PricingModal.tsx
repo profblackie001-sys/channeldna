@@ -38,6 +38,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
 }) => {
   const {
     subscription,
+    plans,
     upgradePlan,
     verifyLicense,
     isLoading,
@@ -55,12 +56,20 @@ export const PricingModal: React.FC<PricingModalProps> = ({
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevOverflow;
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   const currentTier = subscription?.tier || 'free';
+  const creatorPrice = plans?.find((pl) => pl.id === 'creator')?.price?.month ?? 7.99;
+  const proPrice = plans?.find((pl) => pl.id === 'pro')?.price?.month ?? 14.99;
+  const fmt = (n: number) => `$${n.toFixed(2)}`;
   const isSignedInVerified = Boolean(user && user.emailVerified);
   const userEmailParam = user?.email ? `?email=${encodeURIComponent(user.email)}` : '';
   const creatorCheckoutHref = `${WHOP_CREATOR_CHECKOUT_URL}${userEmailParam}`;
@@ -136,7 +145,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
   const faqs = [
     {
       q: 'How do channel analysis credits work?',
-      a: 'Free includes 3 channel analyses/month plus unlimited 24-hour cached channel lookups. Creator includes 30 analyses/month ($7.99/mo), and Pro includes 100 analyses/month ($14.99/mo).',
+      a: 'Free includes 3 channel analyses/month plus unlimited 24-hour cached channel lookups. Creator includes 30 analyses/month, and Pro includes 100 analyses/month.',
     },
     {
       q: 'What are the AI analyst chat limits?',
@@ -159,12 +168,12 @@ export const PricingModal: React.FC<PricingModalProps> = ({
   return (
     <div
       id="pricing-modal-overlay"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md"
       onClick={onClose}
     >
       <div
         id="pricing-modal-container"
-        className="relative w-full max-w-5xl bg-[#0A0A0B] border border-white/10 rounded-2xl overflow-hidden my-8 text-left"
+        className="relative w-full max-w-5xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain bg-[#0A0A0B] border border-white/10 rounded-2xl text-left"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header Bar */}
@@ -219,7 +228,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
         </div>
 
         {/* Pricing Cards Grid */}
-        <div className="p-6 sm:px-8 sm:pb-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="p-6 sm:px-8 sm:pb-8 grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
           {/* 1. FREE */}
           <div
             id="plan-card-free"
@@ -297,7 +306,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
             </button>
           </div>
 
-          {/* 2. CREATOR ($7.99/mo) */}
+          {/* 2. CREATOR */}
           <div
             id="plan-card-creator"
             className={`relative flex flex-col justify-between p-6 rounded-2xl bg-[#141416] border transition-all ${
@@ -322,7 +331,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
 
               <div className="mt-5 mb-6">
                 <div className="flex items-baseline gap-1">
-                  <span className="text-3xl sm:text-4xl font-semibold text-white tabular-nums">$7.99</span>
+                  <span className="text-3xl sm:text-4xl font-semibold text-white tabular-nums">{fmt(creatorPrice)}</span>
                   <span className="text-xs text-[#A8A8B0] font-medium">/ month</span>
                 </div>
                 <span className="text-xs text-[#9BA3E8] font-semibold block mt-1 tabular-nums">
@@ -332,15 +341,15 @@ export const PricingModal: React.FC<PricingModalProps> = ({
 
               <div className="space-y-2.5 border-t border-white/[0.08] pt-5 text-xs text-[#D4D4D8]">
                 <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-[#9BA3E8] shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span><strong>30 channel analyses</strong> per month</span>
                 </div>
                 <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-[#9BA3E8] shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span><strong>100-video sampling</strong></span>
                 </div>
                 <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-[#9BA3E8] shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span><strong>500 AI analyst messages</strong> per month</span>
                 </div>
                 <div className="flex items-start gap-2">
@@ -379,13 +388,13 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 rel="noopener noreferrer"
                 className="mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-[#5E6AD2] hover:bg-[#4C58B8] text-white whitespace-nowrap"
               >
-                <span>Get Creator ($7.99/mo)</span>
+                <span>Get Creator ({fmt(creatorPrice)}/mo)</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
               </a>
             )}
           </div>
 
-          {/* 3. PRO ($14.99/mo) */}
+          {/* 3. PRO */}
           <div
             id="plan-card-pro"
             className={`relative flex flex-col justify-between p-6 rounded-2xl bg-[#101012] border transition-all ${
@@ -410,7 +419,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
 
               <div className="mt-5 mb-6">
                 <div className="flex items-baseline gap-1">
-                  <span className="text-3xl sm:text-4xl font-semibold text-[#FAFAFA] tabular-nums">$14.99</span>
+                  <span className="text-3xl sm:text-4xl font-semibold text-[#FAFAFA] tabular-nums">{fmt(proPrice)}</span>
                   <span className="text-xs text-[#8F8F98] font-medium">/ month</span>
                 </div>
                 <span className="text-xs text-[#9BA3E8] font-semibold block mt-1 tabular-nums">
@@ -420,15 +429,15 @@ export const PricingModal: React.FC<PricingModalProps> = ({
 
               <div className="space-y-2.5 border-t border-white/[0.06] pt-5 text-xs text-[#D4D4D8]">
                 <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-[#9BA3E8] shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span><strong>100 channel analyses</strong> per month</span>
                 </div>
                 <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-[#9BA3E8] shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span><strong>200-video sampling</strong></span>
                 </div>
                 <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-[#9BA3E8] shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span><strong>2,000 AI analyst messages</strong> per month</span>
                 </div>
                 <div className="flex items-start gap-2">
@@ -469,9 +478,9 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 href={proCheckoutHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-[#5E6AD2] hover:bg-[#4C58B8] text-white whitespace-nowrap"
+                className="mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.14] text-white whitespace-nowrap"
               >
-                <span>Get Pro ($14.99/mo)</span>
+                <span>Get Pro ({fmt(proPrice)}/mo)</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
               </a>
             )}
@@ -488,7 +497,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 value={promoCode}
                 onChange={(e) => setPromoCode(e.target.value)}
                 placeholder="Whop license key or gift pass code"
-                className="flex-1 sm:w-64 px-3 py-2 bg-[#101012] text-xs text-white rounded-lg border border-white/10 focus:border-[#5E6AD2] focus:outline-none font-mono"
+                className="flex-1 sm:w-72 px-3.5 py-2.5 bg-[#141416] text-xs text-white placeholder:text-[#8F8F98] rounded-lg border border-white/[0.14] focus:border-[#5E6AD2] focus:outline-none font-mono"
               />
               <button
                 id="btn-verify-license-code"

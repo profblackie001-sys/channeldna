@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
+import { BrandMark } from './components/YouTubePlayIcon';
 import { LandingView } from './components/LandingView';
 import { OutlierRadarView } from './components/OutlierRadarView';
 import { AnalysisWorkspace } from './components/AnalysisWorkspace';
@@ -478,6 +479,26 @@ function AppContent() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const handleNavigate = (view: NavView) => {
+    if (view === 'landing') {
+      setPendingNavView(null);
+      try { sessionStorage.removeItem('channeldna_pending_nav_view'); } catch { /* ignore */ }
+    }
+    if (!user && !auth.currentUser && view !== 'landing' && view !== 'auth' && view !== 'pricing') {
+      setPendingNavView(view);
+      try {
+        sessionStorage.setItem('channeldna_pending_nav_view', view);
+      } catch {
+        // ignore storage errors
+      }
+      setCurrentView('auth');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setCurrentView(view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleFocusInput = () => {
     setCurrentView('landing');
     setTimeout(() => {
@@ -492,25 +513,7 @@ function AppContent() {
       {/* Top Navigation */}
       <Navbar
         currentView={currentView}
-        onNavigate={(view) => {
-          if (view === 'landing') {
-            setPendingNavView(null);
-            try { sessionStorage.removeItem('channeldna_pending_nav_view'); } catch { /* ignore */ }
-          }
-          if (!user && !auth.currentUser && view !== 'landing' && view !== 'auth' && view !== 'pricing') {
-            setPendingNavView(view);
-            try {
-              sessionStorage.setItem('channeldna_pending_nav_view', view);
-            } catch {
-              // ignore storage errors
-            }
-            setCurrentView('auth');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            return;
-          }
-          setCurrentView(view);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
+        onNavigate={handleNavigate}
         onOpenSearch={() => setIsSearchOpen(true)}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenAdminGift={() => setIsAdminGiftOpen(true)}
@@ -667,47 +670,36 @@ function AppContent() {
 
       {/* Footer (for non-workspace views) */}
       {currentView !== 'analysis' && (
-        <footer className="border-t border-white/[0.08] bg-[#0A0A0B] py-8 text-center text-xs text-[#8F8F98]">
-          <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-[#FAFAFA]">
-                Channel<span className="text-[#9BA3E8]">DNA</span>
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>YouTube Channel Reverse Engineering Studio</span>
+        <footer className="border-t border-white/[0.08] bg-[#0A0A0B] text-xs text-[#8F8F98]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-3 gap-8">
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <BrandMark size="sm" />
+                <span className="text-sm font-bold text-[#FAFAFA]">ChannelDNA</span>
+              </div>
+              <p className="leading-relaxed max-w-xs">
+                Reverse-engineer any YouTube channel: outliers, title formulas, thumbnail
+                systems and a production blueprint.
+              </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-medium text-[#A8A8B0]">
-              <button
-                type="button"
-                onClick={() => openPricingModal()}
-                className="hover:text-white transition-colors cursor-pointer"
-              >
-                Pricing
-              </button>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={() => setLegalModalTab('terms')}
-                className="hover:text-white transition-colors cursor-pointer"
-              >
-                Terms of Service
-              </button>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={() => setLegalModalTab('privacy')}
-                className="hover:text-white transition-colors cursor-pointer"
-              >
-                Privacy Policy
-              </button>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={() => setLegalModalTab('refund')}
-                className="hover:text-white transition-colors cursor-pointer"
-              >
-                Refund Policy
-              </button>
+            <nav aria-label="Product" className="flex flex-col items-start gap-2.5">
+              <span className="font-semibold text-[#E4E4E7]">Product</span>
+              <button type="button" onClick={() => openPricingModal()} className="hover:text-white transition-colors cursor-pointer">Pricing</button>
+              <button type="button" onClick={() => handleNavigate('outliers')} className="hover:text-white transition-colors cursor-pointer">Outlier Radar</button>
+              <button type="button" onClick={() => handleNavigate('tracking')} className="hover:text-white transition-colors cursor-pointer">Tracking</button>
+              <button type="button" onClick={() => handleNavigate('mcp')} className="hover:text-white transition-colors cursor-pointer">API &amp; MCP</button>
+            </nav>
+            <nav aria-label="Legal" className="flex flex-col items-start gap-2.5">
+              <span className="font-semibold text-[#E4E4E7]">Legal</span>
+              <button type="button" onClick={() => setLegalModalTab('terms')} className="hover:text-white transition-colors cursor-pointer">Terms of Service</button>
+              <button type="button" onClick={() => setLegalModalTab('privacy')} className="hover:text-white transition-colors cursor-pointer">Privacy Policy</button>
+              <button type="button" onClick={() => setLegalModalTab('refund')} className="hover:text-white transition-colors cursor-pointer">Refund Policy</button>
+            </nav>
+          </div>
+          <div className="border-t border-white/[0.06]">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
+              <span>© {new Date().getFullYear()} ChannelDNA. All rights reserved.</span>
+              <span>Not affiliated with YouTube or Google. Analysis uses public channel data only.</span>
             </div>
           </div>
         </footer>

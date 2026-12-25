@@ -1,6 +1,6 @@
 import React from 'react';
 import { Sparkles, ArrowRight, Compass, ShieldCheck } from 'lucide-react';
-import { YouTubePlayIcon } from './YouTubePlayIcon';
+import { BrandMark } from './YouTubePlayIcon';
 
 interface EmptyDashboardProps {
   onFocusInput: () => void;
@@ -8,7 +8,7 @@ interface EmptyDashboardProps {
 
 export const EmptyDashboard: React.FC<EmptyDashboardProps> = ({ onFocusInput }) => {
   return (
-    <section id="empty-dashboard-section" className="w-full mt-12">
+    <section id="empty-dashboard-section" className="w-full mt-14">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-[#FAFAFA]">
@@ -28,18 +28,14 @@ export const EmptyDashboard: React.FC<EmptyDashboardProps> = ({ onFocusInput }) 
       {/* Beautiful Empty State Card */}
       <div
         id="empty-state-card"
-        className="w-full bg-[#141416] border border-white/[0.08] border-dashed rounded-2xl p-10 sm:p-14 flex flex-col items-center justify-center text-center relative overflow-hidden"
+        className="w-full bg-[#141416] border border-white/[0.08] border-dashed rounded-2xl px-6 py-10 sm:py-12 flex flex-col items-center justify-center text-center relative overflow-hidden"
       >
         {/* Subtle grid background accent */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/[0.02] via-transparent to-transparent pointer-events-none" />
 
         {/* YouTube play icon inside a subtle card */}
-        <div
-          id="empty-state-icon-box"
-          className="p-5 rounded-2xl bg-[#101012] border border-white/[0.08] shadow-inner mb-5 relative group"
-        >
-          <div className="absolute -inset-1 bg-gradient-to-r from-[#E03131]/20 to-[#5E6AD2]/20 rounded-2xl blur-md opacity-40 group-hover:opacity-80 transition duration-500" />
-          <YouTubePlayIcon size="lg" glow />
+        <div id="empty-state-icon-box" className="mb-5 relative">
+          <BrandMark size="lg" />
         </div>
 
         {/* Title */}
@@ -53,7 +49,7 @@ export const EmptyDashboard: React.FC<EmptyDashboardProps> = ({ onFocusInput }) 
         {/* Description */}
         <p
           id="empty-state-desc"
-          className="text-sm text-[#A8A8B0] max-w-md mb-8 leading-relaxed"
+          className="text-sm text-[#A8A8B0] max-w-md mb-6 leading-relaxed"
         >
           Paste a YouTube channel above to start discovering its content DNA.
         </p>
@@ -70,9 +66,9 @@ export const EmptyDashboard: React.FC<EmptyDashboardProps> = ({ onFocusInput }) 
         </button>
 
         {/* Privacy badge */}
-        <div className="mt-8 pt-6 border-t border-white/[0.04] flex items-center gap-2 text-xs text-[#8F8F98]">
+        <div className="mt-6 pt-5 border-t border-white/[0.04] flex items-center gap-2 text-xs text-[#8F8F98]">
           <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
-          <span>Free account required to run analyses · No card required · Public channel data only</span>
+          <span>Public channel data only · Analyses saved to your account</span>
         </div>
       </div>
     </section>
