@@ -22,6 +22,78 @@ import { LegalTab } from './LegalModal';
 const WHOP_CREATOR_CHECKOUT_URL = 'https://whop.com/checkout/plan_5DoNjac2aYnun';
 const WHOP_PRO_CHECKOUT_URL = 'https://whop.com/checkout/plan_x4jXFG2ZCnxPr';
 
+
+type FeatureRow = { text: React.ReactNode; included: boolean; strong?: boolean };
+
+/**
+ * Every tier renders the SAME number of rows in the SAME categories
+ * (analyses, sampling, chat, reasoning, exports, vision, tracking,
+ * packs, API, priority) so cards stay content-balanced with no void
+ * above the CTA. Excluded rows are truthful per SUBSCRIPTION_PLANS limits.
+ */
+const FEATURE_ROWS: Record<'free' | 'creator' | 'pro', FeatureRow[]> = {
+  free: [
+    { text: <><strong>3 channel analyses</strong> per month</>, included: true },
+    { text: 'Up to 25 sample videos per channel', included: true },
+    { text: <><strong>10 AI analyst messages</strong> per day (100/month)</>, included: true },
+    { text: 'Standard niche & content pillars breakdown', included: true },
+    { text: 'Basic JSON Blueprint preview', included: true },
+    { text: '2-frame Visual Evidence Vision check', included: true },
+    { text: 'Track 1 channel with outlier alerts', included: true },
+    { text: 'Next-10-Videos pack (AI video ideas)', included: false },
+    { text: 'MCP & REST API access', included: false },
+    { text: 'Deep Reasoning & priority AI queue', included: false },
+  ],
+  creator: [
+    { text: <><strong>30 channel analyses</strong> per month</>, included: true, strong: true },
+    { text: <><strong>100-video sampling</strong> per channel</>, included: true, strong: true },
+    { text: <><strong>500 AI analyst messages</strong> per month</>, included: true, strong: true },
+    { text: 'Advanced insights & Deep Reasoning', included: true },
+    { text: 'Standard exports (Markdown, JSON, Blueprint)', included: true },
+    { text: '5-frame Visual Evidence Vision breakdown', included: true },
+    { text: 'Track 5 channels with outlier alerts', included: true },
+    { text: 'Next-10-Videos packs (5 per day)', included: true },
+    { text: 'MCP & REST API access (1k req/month)', included: true },
+    { text: 'Priority AI compute queue', included: true },
+  ],
+  pro: [
+    { text: <><strong>100 channel analyses</strong> per month</>, included: true, strong: true },
+    { text: <><strong>200-video sampling</strong> per channel</>, included: true, strong: true },
+    { text: <><strong>2,000 AI analyst messages</strong> per month</>, included: true, strong: true },
+    { text: 'Advanced insights & Multi-Vector Reasoning', included: true },
+    { text: 'Full exports (Markdown, PDF, Notion, JSON)', included: true },
+    { text: '10-frame Visual Evidence Vision analysis', included: true },
+    { text: 'Track 20 channels with outlier alerts', included: true },
+    { text: 'Next-10-Videos packs (20 per day)', included: true },
+    { text: 'MCP & REST API access (10k req/month)', included: true },
+    { text: 'Priority AI queue & webhook alerts', included: true },
+  ],
+};
+
+const FeatureList: React.FC<{ tier: 'free' | 'creator' | 'pro' }> = ({ tier }) => (
+  <div className="flex-1 flex flex-col justify-between gap-2.5 border-t border-white/[0.06] pt-5 text-xs">
+    {FEATURE_ROWS[tier].map((row, i) => (
+      <div
+        key={i}
+        className={`flex items-start gap-2 min-h-[34px] ${
+          row.included
+            ? row.strong
+              ? 'font-semibold text-white'
+              : 'text-[#D4D4D8]'
+            : 'text-[#8F8F98] opacity-60'
+        }`}
+      >
+        {row.included ? (
+          <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+        ) : (
+          <X className="w-4 h-4 text-[#8F8F98] shrink-0 mt-0.5" />
+        )}
+        <span>{row.text}</span>
+      </div>
+    ))}
+  </div>
+);
+
 interface PricingModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -238,7 +310,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 : 'border-white/[0.06] hover:border-white/10'
             }`}
           >
-            <div>
+            <div className="flex flex-col flex-1">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-lg font-bold text-[#FAFAFA]">Free</h3>
                 {user && currentTier === 'free' && (
@@ -257,40 +329,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 <span className="text-xs text-[#8F8F98] block mt-1 min-h-[32px]">Free account · No card required</span>
               </div>
 
-              <div className="space-y-2.5 border-t border-white/[0.06] pt-5 text-xs text-[#A8A8B0]">
-                <div className="flex items-start gap-2 text-[#D4D4D8]">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span><strong>3 channel analyses</strong> per month</span>
-                </div>
-                <div className="flex items-start gap-2 text-[#D4D4D8]">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span><strong>10 AI analyst messages</strong> per day (100/month)</span>
-                </div>
-                <div className="flex items-start gap-2 text-[#D4D4D8]">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>Up to 25 sample videos per channel</span>
-                </div>
-                <div className="flex items-start gap-2 text-[#D4D4D8]">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>Unlimited 24h cached channel lookups</span>
-                </div>
-                <div className="flex items-start gap-2 text-[#D4D4D8]">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>Basic JSON Blueprint preview</span>
-                </div>
-                <div className="flex items-start gap-2 text-[#D4D4D8]">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>Track 1 channel with outlier alerts</span>
-                </div>
-                <div className="flex items-start gap-2 text-[#8F8F98] opacity-60">
-                  <X className="w-4 h-4 text-[#8F8F98] shrink-0 mt-0.5" />
-                  <span>100-video sampling &amp; Deep Reasoning</span>
-                </div>
-                <div className="flex items-start gap-2 text-[#8F8F98] opacity-60">
-                  <X className="w-4 h-4 text-[#8F8F98] shrink-0 mt-0.5" />
-                  <span>Next-10-Videos pack &amp; MCP / REST API</span>
-                </div>
-              </div>
+              <FeatureList tier="free" />
             </div>
 
             <button
@@ -323,7 +362,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 : 'border-white/[0.1] hover:border-[#5E6AD2] shadow-[0_10px_30px_rgba(0,0,0,0.5)]'
             }`}
           >
-            <div>
+            <div className="flex flex-col flex-1">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-lg font-bold text-white flex items-center gap-1.5">
                   <span>Creator</span>
@@ -347,40 +386,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 </span>
               </div>
 
-              <div className="space-y-2.5 border-t border-white/[0.08] pt-5 text-xs text-[#D4D4D8]">
-                <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span><strong>30 channel analyses</strong> per month</span>
-                </div>
-                <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span><strong>100-video sampling</strong></span>
-                </div>
-                <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span><strong>500 AI analyst messages</strong> per month</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>Advanced channel insights &amp; Deep Reasoning</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>Standard exports (Markdown, JSON &amp; Blueprint)</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>5-Frame Visual Evidence Vision breakdown</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>Track 5 channels · Next-10 pack 5/day</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>Model Context Protocol (MCP) &amp; REST API</span>
-                </div>
-              </div>
+              <FeatureList tier="creator" />
             </div>
 
             {currentTier === 'creator' ? (
@@ -415,7 +421,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 : 'border-white/[0.06] hover:border-white/[0.1]'
             }`}
           >
-            <div>
+            <div className="flex flex-col flex-1">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-lg font-bold text-[#FAFAFA] flex items-center gap-1.5">
                   <span>Pro</span>
@@ -439,44 +445,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 </span>
               </div>
 
-              <div className="space-y-2.5 border-t border-white/[0.06] pt-5 text-xs text-[#D4D4D8]">
-                <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span><strong>100 channel analyses</strong> per month</span>
-                </div>
-                <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span><strong>200-video sampling</strong></span>
-                </div>
-                <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span><strong>2,000 AI analyst messages</strong> per month</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>Advanced insights &amp; Multi-Vector Reasoning</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>Full exports (Markdown, PDF, Notion, JSON)</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>Higher API/automation limits (10k req/mo)</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>10-Frame Visual Evidence Vision analysis</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>Track 20 channels · Next-10 pack 20/day</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>Priority AI compute queue &amp; Webhook alerts</span>
-                </div>
-              </div>
+              <FeatureList tier="pro" />
             </div>
 
             {currentTier === 'pro' ? (
