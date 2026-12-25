@@ -811,8 +811,8 @@ export interface SubscriptionPlan {
     maxVideoSample: number; // 25 vs 100 vs 200
     deepReasoning: boolean;
     blueprintExport: 'basic' | 'standard' | 'full';
-    chatQueriesPerDay: number; // 25 for free, 50 for creator, 200 for pro
-    chatQueriesPerMonth: number; // 750 vs 500 vs 2000
+    chatQueriesPerDay: number; // 10 for free, 50 for creator, 200 for pro
+    chatQueriesPerMonth: number; // 100 vs 500 vs 2000
     visualEvidenceFrames: number; // 2 vs 5 vs 10
     mcpApiAccess: boolean;
     apiMonthlyCalls: number; // 0 vs 1000 vs 10000

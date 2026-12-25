@@ -19,6 +19,7 @@ import {
   X,
   ShieldCheck,
   Gift,
+  Lock,
 } from 'lucide-react';
 import { YouTubePlayIcon } from './YouTubePlayIcon';
 import { NavView } from '../types';
@@ -100,7 +101,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* CENTER: Navigation Links */}
-        <nav id="nav-center-links" className="hidden md:flex items-center gap-1 bg-[#0D111A] p-1 rounded-xl border border-white/[0.08]">
+        <nav id="nav-center-links" className="hidden lg:flex items-center gap-1 bg-[#0D111A] p-1 rounded-xl border border-white/[0.08]">
           <button
             id="nav-tab-analyze"
             onClick={() => onNavigate('landing')}
@@ -124,7 +125,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <Flame className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Outlier Radar</span>
+            <span>Outlier Radar</span>{!user && <Lock className="w-3 h-3 text-[#64748B]" aria-label="Sign in required" />}
           </button>
 
           <button
@@ -137,7 +138,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <Layers className="w-3.5 h-3.5 text-[#94A3B8]" />
-            <span>Channels</span>
+            <span>Channels</span>{!user && <Lock className="w-3 h-3 text-[#64748B]" aria-label="Sign in required" />}
           </button>
 
           <button
@@ -150,7 +151,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <History className="w-3.5 h-3.5 text-[#94A3B8]" />
-            <span>History</span>
+            <span>History</span>{!user && <Lock className="w-3 h-3 text-[#64748B]" aria-label="Sign in required" />}
           </button>
 
           <button
@@ -163,7 +164,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-[#818CF8]" />
-            <span>API & MCP</span>
+            <span>API & MCP</span>{!user && <Lock className="w-3 h-3 text-[#64748B]" aria-label="Sign in required" />}
           </button>
 
           <button
@@ -182,7 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             id="nav-btn-search"
             onClick={onOpenSearch}
-            className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[#94A3B8] bg-[#0D111A] hover:bg-[#151C2A] border border-white/[0.08] hover:border-white/20 rounded-lg transition-colors cursor-pointer"
+            className="hidden lg:flex items-center gap-2 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[#94A3B8] bg-[#0D111A] hover:bg-[#151C2A] border border-white/[0.08] hover:border-white/20 rounded-lg transition-colors cursor-pointer"
             title="Search channels (⌘K)"
           >
             <Search className="w-3.5 h-3.5 text-[#64748B]" />
@@ -233,7 +234,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             id="nav-btn-settings"
             onClick={onOpenSettings}
-            className="p-2 text-[#94A3B8] hover:text-[#F8FAFC] bg-[#0D111A] hover:bg-[#151C2A] border border-white/[0.08] rounded-lg transition-colors cursor-pointer"
+            className="hidden lg:block p-2 text-[#94A3B8] hover:text-[#F8FAFC] bg-[#0D111A] hover:bg-[#151C2A] border border-white/[0.08] rounded-lg transition-colors cursor-pointer"
             title="Settings"
           >
             <Settings className="w-4 h-4" />
@@ -345,10 +346,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Mobile Horizontal Navigation Strip (< md) */}
+      {/* Mobile/tablet horizontal navigation strip (< lg) */}
       <nav
         id="nav-mobile-links"
-        className="flex md:hidden items-center gap-1.5 px-3 h-11 border-t border-white/[0.06] bg-[#0B0F19]/95 overflow-x-auto scrollbar-none"
+        className="flex lg:hidden items-center gap-1.5 px-3 h-11 border-t border-white/[0.06] bg-[#0B0F19]/95 overflow-x-auto scrollbar-none"
       >
         <button
           onClick={() => onNavigate('landing')}
@@ -371,7 +372,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           }`}
         >
           <Flame className="w-3.5 h-3.5 text-emerald-400" />
-          <span>Outlier Radar</span>
+          <span>Outlier Radar</span>{!user && <Lock className="w-3 h-3 text-[#64748B]" aria-label="Sign in required" />}
         </button>
 
         <button
@@ -383,7 +384,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           }`}
         >
           <Layers className="w-3.5 h-3.5 text-[#94A3B8]" />
-          <span>Channels</span>
+          <span>Channels</span>{!user && <Lock className="w-3 h-3 text-[#64748B]" aria-label="Sign in required" />}
         </button>
 
         <button
@@ -395,7 +396,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           }`}
         >
           <History className="w-3.5 h-3.5 text-[#94A3B8]" />
-          <span>History</span>
+          <span>History</span>{!user && <Lock className="w-3 h-3 text-[#64748B]" aria-label="Sign in required" />}
         </button>
 
         <button
@@ -407,7 +408,23 @@ export const Navbar: React.FC<NavbarProps> = ({
           }`}
         >
           <SlidersHorizontal className="w-3.5 h-3.5 text-[#818CF8]" />
-          <span>API & MCP</span>
+          <span>API & MCP</span>{!user && <Lock className="w-3 h-3 text-[#64748B]" aria-label="Sign in required" />}
+        </button>
+
+        <button
+          onClick={onOpenSearch}
+          className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#94A3B8] hover:text-[#F8FAFC] transition-all cursor-pointer"
+        >
+          <Search className="w-3.5 h-3.5" />
+          <span>Search</span>
+        </button>
+
+        <button
+          onClick={onOpenSettings}
+          className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#94A3B8] hover:text-[#F8FAFC] transition-all cursor-pointer"
+        >
+          <Settings className="w-3.5 h-3.5" />
+          <span>Settings</span>
         </button>
 
         <button

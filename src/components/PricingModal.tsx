@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   Check,
@@ -49,6 +49,15 @@ export const PricingModal: React.FC<PricingModalProps> = ({
   const [upgradeSuccessMessage, setUpgradeSuccessMessage] = useState<string | null>(null);
   const [upgradeErrorMessage, setUpgradeErrorMessage] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const currentTier = subscription?.tier || 'free';
@@ -93,20 +102,6 @@ export const PricingModal: React.FC<PricingModalProps> = ({
       return;
     }
 
-    const lower = trimmed.toLowerCase();
-    if (lower === 'creator100' || lower === 'vip') {
-      const result = await upgradePlan('pro', 'month');
-      if (result.success) {
-        setPromoCode('');
-        setUpgradeSuccessMessage('VIP pass activated! Pro unlocked.');
-        setTimeout(() => {
-          setUpgradeSuccessMessage(null);
-          onClose();
-        }, 1400);
-        return;
-      }
-    }
-
     const verified = await verifyLicense(trimmed);
     if (verified.valid) {
       setPromoCode('');
@@ -145,7 +140,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
     },
     {
       q: 'What are the AI analyst chat limits?',
-      a: 'Free users receive 25 AI analyst messages/day. Creator subscribers get 500 messages/month, and Pro subscribers get 2,000 messages/month with priority response compute.',
+      a: 'Free users receive 10 AI analyst messages/day (100/month). Creator subscribers get 500 messages/month, and Pro subscribers get 2,000 messages/month with priority response compute.',
     },
     {
       q: 'How does my plan unlock after paying on Whop?',
@@ -173,7 +168,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header Bar */}
-        <div className="relative z-10 px-6 sm:px-8 pt-8 pb-4 flex items-center justify-between border-b border-white/[0.06]">
+        <div className="sticky top-0 z-20 bg-[#080B12]/95 backdrop-blur px-6 sm:px-8 pt-6 pb-4 flex items-start justify-between gap-4 border-b border-white/[0.06]">
           <div>
             <p className="text-xs font-semibold text-[#818CF8] mb-1">
               ChannelDNA Plans &amp; Pricing
@@ -191,7 +186,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close pricing modal"
-            className="p-2 text-[#94A3B8] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] rounded-xl transition-colors cursor-pointer"
+            className="shrink-0 p-2 text-[#94A3B8] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] rounded-xl transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -237,7 +232,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
             <div>
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-lg font-bold text-[#F8FAFC]">Free</h3>
-                {currentTier === 'free' && (
+                {user && currentTier === 'free' && (
                   <span className="text-[11px] font-semibold text-white">Current Plan</span>
                 )}
               </div>
@@ -250,7 +245,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                   <span className="text-3xl sm:text-4xl font-extrabold text-[#F8FAFC] tabular-nums">$0</span>
                   <span className="text-xs text-[#64748B] font-medium">/ month</span>
                 </div>
-                <span className="text-[11px] text-[#64748B] block mt-1">Free forever</span>
+                <span className="text-[11px] text-[#64748B] block mt-1">Free account · No card required</span>
               </div>
 
               <div className="space-y-2.5 border-t border-white/[0.06] pt-5 text-xs text-[#94A3B8]">
@@ -260,7 +255,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 </div>
                 <div className="flex items-start gap-2 text-[#CBD5E1]">
                   <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span><strong>25 AI analyst messages</strong> per day</span>
+                  <span><strong>10 AI analyst messages</strong> per day (100/month)</span>
                 </div>
                 <div className="flex items-start gap-2 text-[#CBD5E1]">
                   <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -283,15 +278,22 @@ export const PricingModal: React.FC<PricingModalProps> = ({
 
             <button
               type="button"
-              disabled={currentTier === 'free' || isLoading}
-              onClick={handleSwitchToFree}
+              disabled={Boolean(user) && (currentTier === 'free' || isLoading)}
+              onClick={() => {
+                if (!user) {
+                  onClose();
+                  onRequireAuth?.();
+                  return;
+                }
+                void handleSwitchToFree();
+              }}
               className={`mt-6 w-full py-2.5 px-4 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
-                currentTier === 'free'
+                user && currentTier === 'free'
                   ? 'bg-white/[0.04] text-[#64748B] cursor-default border border-white/[0.04]'
                   : 'bg-white/[0.08] hover:bg-white/[0.12] text-white cursor-pointer'
               }`}
             >
-              {currentTier === 'free' ? 'Active Plan' : 'Switch to Free'}
+              {!user ? 'Sign Up Free — No Card Required' : currentTier === 'free' ? 'Active Plan' : 'Switch to Free'}
             </button>
           </div>
 
@@ -324,7 +326,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                   <span className="text-xs text-[#94A3B8] font-medium">/ month</span>
                 </div>
                 <span className="text-[11px] text-[#818CF8] font-semibold block mt-1 tabular-nums">
-                  Billed monthly via Whop · Cancel anytime
+                  Billed monthly via Whop · Cancel anytime · No annual plan currently offered
                 </span>
               </div>
 
@@ -412,7 +414,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                   <span className="text-xs text-[#64748B] font-medium">/ month</span>
                 </div>
                 <span className="text-[11px] text-[#C084FC] font-semibold block mt-1 tabular-nums">
-                  Billed monthly via Whop · Cancel anytime
+                  Billed monthly via Whop · Cancel anytime · No annual plan currently offered
                 </span>
               </div>
 
@@ -485,7 +487,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 type="text"
                 value={promoCode}
                 onChange={(e) => setPromoCode(e.target.value)}
-                placeholder="Whop license key or VIP access code"
+                placeholder="Whop license key or gift pass code"
                 className="flex-1 sm:w-64 px-3 py-2 bg-[#0D111A] text-xs text-white rounded-lg border border-white/10 focus:border-[#6366F1] focus:outline-none font-mono"
               />
               <button

@@ -40,7 +40,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               ChannelDNA Legal &amp; Billing Policies
             </h2>
             <p className="text-xs text-[#94A3B8] mt-1">
-              Last updated November 2026 · Contact: profblackie001@gmail.com
+              Last updated December 2026 · Support contact: profblackie001@gmail.com
             </p>
           </div>
           <button
@@ -110,9 +110,10 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 <h3 className="text-base font-bold text-white mb-2">2. Accounts &amp; Plans</h3>
                 <p className="text-[#94A3B8]">
                   Users sign in with a verified email or Google account. Free accounts receive 3 fresh channel
-                  analyses per month, 25 daily AI analyst messages, and unlimited lookups of 24-hour cached
-                  analyses. Paid subscriptions (Creator at $7.99/month or $76.68/year; Pro at $14.99/month or
-                  $143.88/year) and on-demand credit top-up packs expand monthly quotas, sampling depth, and API access.
+                  analyses per month, 10 AI analyst messages per day (100 per month), and unlimited lookups of
+                  24-hour cached analyses. Paid subscriptions are billed monthly through Whop (Creator at
+                  $7.99/month; Pro at $14.99/month; no annual plan is currently offered). On-demand credit
+                  top-up packs expand monthly quotas, sampling depth, and API access.
                 </p>
               </div>
 
@@ -120,7 +121,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 <h3 className="text-base font-bold text-white mb-2">3. Billing &amp; Checkout Processing</h3>
                 <p className="text-[#94A3B8]">
                   Online payments, memberships, invoicing, and applicable sales taxes are processed securely
-                  through Whop. Subscriptions automatically renew at the end of each monthly or annual billing
+                  through Whop. Subscriptions automatically renew at the end of each monthly billing
                   period unless cancelled before the renewal date from ChannelDNA Billing settings or your Whop Hub.
                 </p>
               </div>
@@ -131,6 +132,14 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                   You agree not to abuse API rate limits, circumvent usage quotas, redistribute raw scraped datasets,
                   or use ChannelDNA outputs for unlawful activity. Output blueprints and AI research summaries are
                   advisory tools for creating your own original content.
+                </p>
+              </div>
+
+              <div>
+                <h3 className="text-base font-bold text-white mb-2">5. No Affiliation</h3>
+                <p className="text-[#94A3B8]">
+                  ChannelDNA is an independent tool and is not affiliated with, endorsed by, or sponsored by
+                  YouTube or Google. YouTube is a trademark of Google LLC.
                 </p>
               </div>
             </>
@@ -150,9 +159,13 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               <div>
                 <h3 className="text-base font-bold text-white mb-2">2. Public Channel Metadata &amp; AI Processing</h3>
                 <p className="text-[#94A3B8]">
-                  ChannelDNA queries publicly available YouTube metadata and user-submitted screenshots strictly
-                  to compute requested reports. Shared channel reports (containing public channel metadata only,
-                  with zero personal user data) may be cached for up to 24 hours to improve speed for all users.
+                  ChannelDNA queries publicly available YouTube metadata (including through the YouTube Data API)
+                  and user-submitted screenshots strictly to compute requested reports. Account and workspace
+                  data are stored using Firebase Authentication and Cloud Firestore. To generate reports and chat
+                  responses, relevant channel metadata, prompts, and screenshots may be processed by AI providers
+                  including Google Gemini, OpenRouter, and xKiro. Shared channel reports (containing public
+                  channel metadata only, with zero personal user data) may be cached for up to 24 hours to
+                  improve speed for all users.
                 </p>
               </div>
 
@@ -220,7 +233,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
           <div className="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#94A3B8]">
             <div className="flex items-center gap-2">
               <Mail className="w-4 h-4 text-[#818CF8]" />
-              <span>Support &amp; Billing Inquiries: profblackie001@gmail.com</span>
+              <span>Support contact for billing and privacy inquiries: profblackie001@gmail.com</span>
             </div>
             <button
               type="button"

@@ -2,6 +2,7 @@ import React from 'react';
 import { LandingHero } from './LandingHero';
 import { EmptyDashboard } from './EmptyDashboard';
 import { FeaturePreviewCards } from './FeaturePreviewCards';
+import { SampleReportPreview } from './SampleReportPreview';
 import { AnalysisSettings } from '../types';
 
 interface LandingViewProps {
@@ -28,6 +29,8 @@ export const LandingView: React.FC<LandingViewProps> = ({
         loadingMessage={loadingMessage}
         onOpenAuthPage={onOpenAuthPage}
       />
+
+      <SampleReportPreview />
 
       {/* Empty Dashboard section */}
       <EmptyDashboard onFocusInput={onFocusInput} />

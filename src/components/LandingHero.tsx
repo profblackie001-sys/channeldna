@@ -34,6 +34,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
   const { subscription, isPaid, isCreator, isPro, analysesLeft, openPricingModal } = useSubscription();
   const { user, signOutCloud } = useCloudSync();
   const [urlInput, setUrlInput] = useState('');
+  const [inputError, setInputError] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [settings, setSettings] = useState<AnalysisSettings>({
     videoCount: 25,
@@ -50,12 +51,19 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isLoading) return;
-    const targetUrl = urlInput.trim() || 'https://youtube.com/@veritasium';
+    const targetUrl = urlInput.trim();
+    if (!targetUrl) {
+      setInputError('Paste a YouTube channel URL or handle first — or pick a sample below.');
+      document.getElementById('channel-url-input')?.focus();
+      return;
+    }
+    setInputError(null);
     onStartAnalysis(targetUrl, settings);
   };
 
   const handleSelectSample = (handle: string) => {
     const fullUrl = `https://youtube.com/${handle}`;
+    setInputError(null);
     setUrlInput(fullUrl);
   };
 
@@ -142,8 +150,8 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 onClick={() => openPricingModal('pro')}
                 className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#818CF8] bg-[#6366F1]/10 hover:bg-[#6366F1]/20 border border-[#6366F1]/25 px-2.5 py-0.5 rounded-full transition-colors cursor-pointer"
               >
-                <span>{analysesLeft} free analyses left</span>
-                <span className="text-white underline">Upgrade</span>
+                <span>{user ? `${analysesLeft} free analyses left` : 'Free account · 3 analyses/mo · No card required'}</span>
+                <span className="text-white underline">{user ? 'Upgrade' : 'See plans'}</span>
               </button>
             )}
           </div>
@@ -178,7 +186,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
               <div className="flex items-center gap-2 text-xs text-[#CBD5E1]">
                 <LogIn className="w-4 h-4 text-[#818CF8] shrink-0" />
                 <span>
-                  Sign in or create a free account when you tap <strong className="text-white">Analyze Channel</strong>
+                  A free account is required to run an analysis — no card required. Sign in or create one when you tap <strong className="text-white">Analyze Channel</strong>
                 </span>
               </div>
               <button
@@ -205,7 +213,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 id="channel-url-input"
                 type="text"
                 value={urlInput}
-                onChange={(e) => setUrlInput(e.target.value)}
+                onChange={(e) => { setUrlInput(e.target.value); if (inputError) setInputError(null); }}
                 placeholder="https://youtube.com/@channelname"
                 disabled={isLoading}
                 className="w-full pl-12 pr-4 py-3.5 bg-[#080B12] text-[#F8FAFC] placeholder-[#64748B] text-sm sm:text-base rounded-xl border border-white/[0.12] focus:border-[#6366F1] focus:ring-2 focus:ring-[#6366F1]/20 focus:outline-none transition-all font-mono"
@@ -236,6 +244,12 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
               )}
             </button>
           </div>
+
+          {inputError && (
+            <p role="alert" className="text-xs font-medium text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-lg px-3 py-2">
+              {inputError}
+            </p>
+          )}
 
           {/* Quick channel sample pills */}
           <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-[#64748B]">

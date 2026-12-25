@@ -121,7 +121,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
         {/* Footer */}
         <div className="px-4 py-2.5 bg-[#080B12] border-t border-white/[0.06] flex items-center justify-between text-[11px] text-[#64748B]">
           <span>Press ESC to close</span>
-          <span className="font-mono">TubeReverse Index</span>
+          <span className="font-mono">ChannelDNA Index</span>
         </div>
       </div>
     </div>

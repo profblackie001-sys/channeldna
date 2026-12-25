@@ -408,6 +408,20 @@ export function createPhase5ApiRouter(
   // Map of active SSE client connections for MCP
   const sseSessions = new Map<string, express.Response>();
 
+  const authenticateMcpRequest = async (req: express.Request): Promise<boolean> => {
+    const authHeader = req.headers['authorization'] || req.headers['x-api-key'] || req.query.api_key;
+    if (!authHeader) return false;
+    const raw = String(authHeader).replace(/^Bearer\s+/i, '').trim();
+    if (!raw) return false;
+    // Only server-issued API keys (validated by hash + subscription) or verified
+    // Firebase ID tokens are accepted. Token prefixes alone prove nothing.
+    if (apiKeyManager.validateKey(raw).valid) return true;
+    const firebaseUser = await verifyBearerIdToken(
+      typeof req.headers['authorization'] === 'string' ? req.headers['authorization'] : `Bearer ${raw}`
+    ).catch(() => null);
+    return Boolean(firebaseUser);
+  };
+
   /**
    * Helper to handle SSE connection initialization
    */
@@ -445,8 +459,16 @@ export function createPhase5ApiRouter(
    * GET /api/v1/mcp & /mcp
    * Handles SSE connection or returns discovery info depending on headers
    */
-  router.get(['/mcp', '/mcp/sse'], (req, res) => {
+  router.get(['/mcp', '/mcp/sse'], async (req, res) => {
     const acceptHeader = req.headers['accept'] || '';
+    const wantsSse = acceptHeader.includes('text/event-stream') || req.query.transport === 'sse' || req.path.endsWith('/sse');
+    if (wantsSse && !(await authenticateMcpRequest(req))) {
+      return res.status(401).json({
+        jsonrpc: '2.0',
+        id: null,
+        error: { code: -32001, message: 'Authentication required. Provide a valid API key or sign in.' },
+      });
+    }
     if (acceptHeader.includes('text/event-stream') || req.query.transport === 'sse' || req.path.endsWith('/sse')) {
       return handleSseConnection(req, res);
     }
@@ -472,32 +494,12 @@ export function createPhase5ApiRouter(
    * Standard JSON-RPC 2.0 MCP Endpoint supporting both Direct HTTP & SSE Session routing
    */
   router.post(['/mcp', '/mcp/sse'], async (req, res) => {
-    // Accept either valid API key / OAuth token OR authenticated Firebase dashboard user
-    const authHeader = req.headers['authorization'] || req.headers['x-api-key'] || req.query.api_key;
-    if (!authHeader) {
+    if (!(await authenticateMcpRequest(req))) {
       return res.status(401).json({
         jsonrpc: '2.0',
         id: req.body?.id || null,
-        error: { code: -32001, message: 'Authentication required. Provide an API key or sign in.' },
+        error: { code: -32001, message: 'Authentication required. Provide a valid API key or sign in.' },
       });
-    }
-
-    const raw = String(authHeader).replace(/^Bearer\s+/i, '').trim();
-    const isOAuthToken = raw.startsWith('vip_mcp_token_') || raw.startsWith('claude_') || raw.startsWith('authcode_');
-    if (!isOAuthToken) {
-      const keyCheck = apiKeyManager.validateKey(raw);
-      if (!keyCheck.valid) {
-        const firebaseUser = await verifyBearerIdToken(
-          typeof req.headers['authorization'] === 'string' ? req.headers['authorization'] : `Bearer ${raw}`
-        ).catch(() => null);
-        if (!firebaseUser) {
-          return res.status(401).json({
-            jsonrpc: '2.0',
-            id: req.body?.id || null,
-            error: { code: -32001, message: keyCheck.error || 'Unauthorized MCP access' },
-          });
-        }
-      }
     }
 
     const sessionId = (req.query.sessionId as string) || (req.body?.sessionId as string);

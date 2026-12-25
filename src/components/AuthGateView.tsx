@@ -33,12 +33,14 @@ export interface PendingAnalysisRequest {
 
 interface AuthGateViewProps {
   pendingAnalysis: PendingAnalysisRequest | null;
+  pendingDestinationLabel?: string | null;
   onAuthenticated: () => void;
   onBack: () => void;
 }
 
 export const AuthGateView: React.FC<AuthGateViewProps> = ({
   pendingAnalysis,
+  pendingDestinationLabel,
   onAuthenticated,
   onBack,
 }) => {
@@ -123,7 +125,7 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#94A3B8] hover:text-white bg-[#111827]/80 hover:bg-[#151C2A] border border-white/[0.08] transition-all cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Channel Input</span>
+            <span>Back to Analyze</span>
           </button>
         </div>
 
@@ -144,7 +146,9 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F8FAFC] leading-tight">
                   {pendingAnalysis
                     ? `Sign in to reverse-engineer ${pendingAnalysis.handle}`
-                    : 'Sign in or create your ChannelDNA account'}
+                    : pendingDestinationLabel
+                      ? `Sign in to open ${pendingDestinationLabel}`
+                      : 'Sign in or create your ChannelDNA account'}
                 </h1>
                 <p className="text-sm text-[#94A3B8] leading-relaxed">
                   Create your free workspace account to run deep channel intelligence, extract behind-the-scenes build skills, and sync every analysis across your phone and computer.

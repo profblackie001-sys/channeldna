@@ -72,7 +72,7 @@ export const EmptyDashboard: React.FC<EmptyDashboardProps> = ({ onFocusInput }) 
         {/* Privacy badge */}
         <div className="mt-8 pt-6 border-t border-white/[0.04] flex items-center gap-2 text-xs text-[#64748B]">
           <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
-          <span>Zero account authentication required — analyzing public video data</span>
+          <span>Free account required to run analyses · No card required · Public channel data only</span>
         </div>
       </div>
     </section>

@@ -136,42 +136,13 @@ async function startServer() {
   app.use("/api/v1", apiRouter);
 
   // API Health & AI Status Endpoint
-  app.get("/api/health", (req, res) => {
-    const ai = getAIProvider();
-    const hasXKiro = Boolean(
-      (process.env.XKIRO_API_KEY && process.env.XKIRO_API_KEY.trim().length > 0) ||
-      (process.env.X_KIRO_API_KEY && process.env.X_KIRO_API_KEY.trim().length > 0)
-    );
-    res.json({
-      status: "ok",
-      service: "ChannelDNA Engine",
-      aiProvider: ai.providerName,
-      model: ai.defaultModel,
-      youtubeConfigured: isYouTubeApiConfigured(),
-      openRouterConfigured: Boolean(process.env.OPENROUTER_API_KEY),
-      geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
-      xkiroConfigured: hasXKiro,
-      cacheEntries: globalAICache.size(),
-      timestamp: new Date().toISOString(),
-    });
+  // Public liveness only: do not expose providers, models, or integration config.
+  app.get("/api/health", (_req, res) => {
+    res.json({ status: "ok", service: "ChannelDNA", timestamp: new Date().toISOString() });
   });
 
-  app.get("/api/ai/status", (req, res) => {
-    const ai = getAIProvider();
-    const hasXKiro = Boolean(
-      (process.env.XKIRO_API_KEY && process.env.XKIRO_API_KEY.trim().length > 0) ||
-      (process.env.X_KIRO_API_KEY && process.env.X_KIRO_API_KEY.trim().length > 0)
-    );
-    res.json({
-      status: "ok",
-      provider: ai.providerName,
-      model: ai.defaultModel,
-      youtubeConfigured: isYouTubeApiConfigured(),
-      openRouterConfigured: Boolean(process.env.OPENROUTER_API_KEY),
-      geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
-      xkiroConfigured: hasXKiro,
-      cacheSize: globalAICache.size(),
-    });
+  app.get("/api/ai/status", (_req, res) => {
+    res.json({ status: "ok", timestamp: new Date().toISOString() });
   });
 
   /**

@@ -414,7 +414,7 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
                       <span className="text-[#94A3B8]">AI Analyst Chat</span>
                       <span className="font-bold text-white tabular-nums">
                         {currentTier === 'free'
-                          ? `${Math.max(0, 25 - credits.chatTurnsToday)} / 25 daily`
+                          ? `${Math.max(0, (credits.chatTurnsLimit || 10) - credits.chatTurnsToday)} / {credits.chatTurnsLimit || 10} daily`
                           : `${credits.chatTurnsThisMonth || 0} / ${credits.chatTurnsLimitMonth || (currentTier === 'pro' ? 2000 : 500)}`}
                       </span>
                     </div>
@@ -424,14 +424,14 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
                         style={{
                           width:
                             currentTier === 'free'
-                              ? `${Math.max(5, ((25 - credits.chatTurnsToday) / 25) * 100)}%`
+                              ? `${Math.max(5, (((credits.chatTurnsLimit || 10) - credits.chatTurnsToday) / (credits.chatTurnsLimit || 10)) * 100)}%`
                               : `${Math.min(100, Math.max(5, 100 - ((credits.chatTurnsThisMonth || 0) / (credits.chatTurnsLimitMonth || 500)) * 100))}%`,
                         }}
                       />
                     </div>
                     <span className="text-[11px] text-[#64748B] block">
                       {currentTier === 'free'
-                        ? '25 messages / day'
+                        ? '10 messages / day (100/mo)'
                         : currentTier === 'creator'
                         ? '500 messages / mo'
                         : '2,000 messages / mo'}

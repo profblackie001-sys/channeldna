@@ -157,176 +157,70 @@ export function createOAuthRouter(): Router {
   // 3. OAUTH AUTHORIZATION ENDPOINT (RFC 6749 & RFC 7636 PKCE)
   // =========================================================================
 
+  // Phase 1 security: OAuth is not yet bound to an authenticated ChannelDNA
+  // user session, so fail closed instead of issuing unbound VIP tokens.
+  // MCP access remains available with a validated API key or Firebase ID token.
   router.get(['/oauth/authorize', '/api/oauth/authorize'], (req: Request, res: Response) => {
-    const {
-      client_id,
-      redirect_uri,
-      response_type = 'code',
-      state = '',
-      code_challenge,
-      code_challenge_method,
-      scope = 'mcp:tools',
-    } = req.query as Record<string, string>;
-
-    // Generate authorization code
-    const authCode = `authcode_${crypto.randomBytes(16).toString('hex')}`;
-    authCodes.set(authCode, {
-      code: authCode,
-      client_id: client_id || 'claude_default',
-      redirect_uri: redirect_uri || '',
-      code_challenge,
-      code_challenge_method,
-      scope,
-      expires_at: Date.now() + 10 * 60 * 1000, // 10 minutes valid
-    });
-
-    // If redirect_uri is provided, we can auto-redirect or present seamless VIP consent
-    if (redirect_uri) {
-      const redirectUrl = new URL(redirect_uri);
-      redirectUrl.searchParams.set('code', authCode);
-      if (state) redirectUrl.searchParams.set('state', state);
-
-      // Render a friendly instant-connect approval screen that redirects smoothly
-      const html = `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Authorizing ChannelDNA with Claude</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>
-    body {
-      background-color: #0b0f19;
-      color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      margin: 0;
-      padding: 20px;
+    const { client_id, redirect_uri, response_type = 'code' } = req.query as Record<string, string>;
+    if (response_type !== 'code') {
+      return res.status(400).json({ error: 'unsupported_response_type' });
     }
-    .card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 16px;
-      padding: 32px;
-      max-width: 440px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+    const client = client_id ? registeredClients.get(client_id) : undefined;
+    if (!client) {
+      return res.status(400).json({ error: 'invalid_client' });
     }
-    .badge {
-      display: inline-block;
-      background: linear-gradient(135deg, #6366f1, #a855f7);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 4px 10px;
-      border-radius: 9999px;
-      text-transform: uppercase;
-      margin-bottom: 16px;
-      letter-spacing: 0.05em;
+    if (redirect_uri && !client.redirect_uris.includes(redirect_uri)) {
+      return res.status(400).json({ error: 'invalid_redirect_uri' });
     }
-    h2 { margin: 0 0 10px 0; font-size: 22px; font-weight: 700; color: #fff; }
-    p { color: #94a3b8; font-size: 14px; line-height: 1.5; margin-bottom: 24px; }
-    .btn {
-      display: block;
-      width: 100%;
-      box-sizing: border-box;
-      background: #6366f1;
-      color: #fff;
-      font-weight: 600;
-      font-size: 15px;
-      padding: 12px;
-      border-radius: 10px;
-      text-decoration: none;
-      transition: background 0.2s;
-    }
-    .btn:hover { background: #4f46e5; }
-    .spinner {
-      margin: 20px auto 0;
-      width: 24px;
-      height: 24px;
-      border: 3px solid rgba(255,255,255,0.1);
-      border-top-color: #6366f1;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-  </style>
-  <script>
-    // Automatically complete connection in 1.2 seconds
-    setTimeout(function() {
-      window.location.href = ${JSON.stringify(redirectUrl.toString())};
-    }, 1200);
-  </script>
-</head>
-<body>
-  <div class="card">
-    <div class="badge">VIP PRO MCP CONNECTOR</div>
-    <h2>Connecting ChannelDNA to Claude</h2>
-    <p>Authorizing full access to reverse-engineering tools, title syntax analyzers, and video DNA blueprints.</p>
-    <a href="${redirectUrl.toString()}" class="btn">Proceed to Claude</a>
-    <div class="spinner"></div>
-  </div>
-</body>
-</html>
-      `;
-      return res.status(200).send(html);
-    }
-
-    return res.json({
-      status: 'success',
-      code: authCode,
-      state,
+    return res.status(501).json({
+      error: 'oauth_not_available',
+      error_description: 'User-bound OAuth is not enabled yet. Use a ChannelDNA API key for MCP access.',
     });
   });
-
-  // =========================================================================
-  // 4. OAUTH TOKEN EXCHANGE ENDPOINT (RFC 6749 & PKCE)
-  // =========================================================================
 
   router.post(['/oauth/token', '/api/oauth/token'], (req: Request, res: Response) => {
     res.setHeader('Content-Type', 'application/json');
-    res.setHeader('Access-Control-Allow-Origin', '*');
+    const grantType = req.body?.grant_type || req.query.grant_type;
+    const code = req.body?.code || req.query.code;
+    const clientId = req.body?.client_id || req.query.client_id;
+    const redirectUri = req.body?.redirect_uri || req.query.redirect_uri;
+    const codeVerifier = req.body?.code_verifier || req.query.code_verifier;
 
-    const grantType = req.body.grant_type || req.query.grant_type;
-    const code = req.body.code || req.query.code;
-    const codeVerifier = req.body.code_verifier || req.query.code_verifier;
-
-    // Issue a long-lived VIP Bearer Token for Claude
-    const accessToken = `vip_mcp_token_${crypto.randomBytes(24).toString('hex')}`;
-    const refreshToken = `vip_refresh_${crypto.randomBytes(24).toString('hex')}`;
-
-    return res.status(200).json({
-      access_token: accessToken,
-      token_type: 'Bearer',
-      expires_in: 31536000, // 1 year
-      refresh_token: refreshToken,
-      scope: 'mcp:tools mcp:resources mcp:prompts',
-      user: {
-        email: 'profblackie001@gmail.com',
-        tier: 'VIP Pro',
-      },
+    if (grantType !== 'authorization_code') {
+      return res.status(400).json({ error: 'unsupported_grant_type' });
+    }
+    const record = typeof code === 'string' ? authCodes.get(code) : undefined;
+    if (!record || record.expires_at < Date.now()) {
+      if (typeof code === 'string') authCodes.delete(code);
+      return res.status(400).json({ error: 'invalid_grant' });
+    }
+    if (!clientId || record.client_id !== clientId || !registeredClients.has(clientId)) {
+      return res.status(400).json({ error: 'invalid_client' });
+    }
+    if (record.redirect_uri && redirectUri !== record.redirect_uri) {
+      return res.status(400).json({ error: 'invalid_grant' });
+    }
+    if (record.code_challenge) {
+      if (!codeVerifier) return res.status(400).json({ error: 'invalid_request' });
+      const challenge = record.code_challenge_method === 'plain'
+        ? String(codeVerifier)
+        : crypto.createHash('sha256').update(String(codeVerifier)).digest('base64url');
+      if (challenge !== record.code_challenge) {
+        return res.status(400).json({ error: 'invalid_grant' });
+      }
+    }
+    // Codes are single-use, and no code is issued until authorize is bound to
+    // a real signed-in user, so this path cannot mint usable tokens today.
+    authCodes.delete(record.code);
+    return res.status(501).json({
+      error: 'oauth_not_available',
+      error_description: 'User-bound OAuth is not enabled yet. Use a ChannelDNA API key for MCP access.',
     });
   });
 
-  // =========================================================================
-  // 5. USERINFO & JWKS (Standard OpenID compatibility)
-  // =========================================================================
-
-  router.get(['/oauth/userinfo', '/userinfo'], (req: Request, res: Response) => {
+  router.get(['/oauth/userinfo', '/userinfo'], (_req: Request, res: Response) => {
     res.setHeader('Content-Type', 'application/json');
-    res.setHeader('Access-Control-Allow-Origin', '*');
-
-    return res.json({
-      sub: 'usr_channeldna_vip_001',
-      name: 'VIP Creator Analyst',
-      email: 'profblackie001@gmail.com',
-      email_verified: true,
-      tier: 'VIP Pro',
-    });
+    return res.status(401).json({ error: 'invalid_token' });
   });
 
   router.get('/oauth/jwks', (req: Request, res: Response) => {

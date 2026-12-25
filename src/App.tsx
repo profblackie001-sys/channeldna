@@ -427,6 +427,17 @@ function AppContent() {
     handleStartAnalysis(fullUrl, settings);
   };
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const handleFocusInput = () => {
     setCurrentView('landing');
     setTimeout(() => {
@@ -442,6 +453,10 @@ function AppContent() {
       <Navbar
         currentView={currentView}
         onNavigate={(view) => {
+          if (view === 'landing') {
+            setPendingNavView(null);
+            try { sessionStorage.removeItem('channeldna_pending_nav_view'); } catch { /* ignore */ }
+          }
           if (!user && !auth.currentUser && view !== 'landing' && view !== 'auth' && view !== 'pricing') {
             setPendingNavView(view);
             try {
@@ -456,14 +471,7 @@ function AppContent() {
           setCurrentView(view);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
-        onOpenSearch={() => {
-          if (!user && !auth.currentUser) {
-            setCurrentView('auth');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            return;
-          }
-          setIsSearchOpen(true);
-        }}
+        onOpenSearch={() => setIsSearchOpen(true)}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenAdminGift={() => setIsAdminGiftOpen(true)}
       />
@@ -486,8 +494,21 @@ function AppContent() {
         {currentView === 'auth' && (
           <AuthGateView
             pendingAnalysis={pendingAnalysis}
+            pendingDestinationLabel={
+              pendingNavView
+                ? { outliers: 'Outlier Radar', channels: 'Channels', history: 'History', mcp: 'API & MCP', analysis: 'Analysis', landing: 'Analyze', auth: 'Sign In', pricing: 'Pricing' }[pendingNavView]
+                : null
+            }
             onAuthenticated={handleAuthGateCompleted}
             onBack={() => {
+              setPendingAnalysis(null);
+              setPendingNavView(null);
+              try {
+                sessionStorage.removeItem('channeldna_pending_analysis');
+                sessionStorage.removeItem('channeldna_pending_nav_view');
+              } catch {
+                // ignore storage errors
+              }
               setCurrentView('landing');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}

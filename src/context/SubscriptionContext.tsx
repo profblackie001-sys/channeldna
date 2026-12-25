@@ -150,8 +150,8 @@ function getTierQuotas(tier: SubscriptionTier, vip: boolean) {
   }
   return {
     analysesTotal: 3,
-    chatTurnsLimit: 25,
-    chatTurnsLimitMonth: 750,
+    chatTurnsLimit: 10,
+    chatTurnsLimitMonth: 100,
     apiCallsLimit: 0,
     visualEvidenceSlots: 2,
   };
@@ -170,9 +170,9 @@ function createFreeDefaultState(email = ''): UserSubscriptionState {
       analysesRemaining: 3,
       analysesTotal: 3,
       chatTurnsToday: 0,
-      chatTurnsLimit: 25,
+      chatTurnsLimit: 10,
       chatTurnsThisMonth: 0,
-      chatTurnsLimitMonth: 750,
+      chatTurnsLimitMonth: 100,
       apiCallsThisMonth: 0,
       apiCallsLimit: 0,
       visualEvidenceSlots: 2,
@@ -620,14 +620,14 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const recordChatTurnUsage = useCallback(async () => {
     const current = subRef.current;
-    const limitVal = current.credits?.chatTurnsLimit ?? 25;
+    const limitVal = current.credits?.chatTurnsLimit ?? 10;
     const nextTurns = Math.min(limitVal, (current.credits?.chatTurnsToday ?? 0) + 1);
 
     setSubscription((prev) => ({
       ...prev,
       credits: {
         ...prev.credits,
-        chatTurnsToday: Math.min(prev.credits.chatTurnsLimit ?? 25, prev.credits.chatTurnsToday + 1),
+        chatTurnsToday: Math.min(prev.credits.chatTurnsLimit ?? 10, prev.credits.chatTurnsToday + 1),
         chatTurnsThisMonth: (prev.credits.chatTurnsThisMonth || 0) + 1,
       },
     }));

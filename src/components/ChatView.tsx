@@ -157,7 +157,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
         if (res.ok) {
           const data = await res.json();
           setAiEngine({
-            provider: data.provider || 'openrouter',
+            provider: data.provider || 'ChannelDNA AI',
             model: data.model || 'auto',
             openRouterConfigured: Boolean(data.openRouterConfigured),
           });
