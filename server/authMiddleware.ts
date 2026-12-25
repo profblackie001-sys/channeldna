@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { Request, Response, NextFunction } from 'express';
-import { getApp, getApps, initializeApp, App } from 'firebase-admin/app';
+import { getApps, initializeApp, type App } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { setMeterUser, noteAuthenticatedUser } from './measurement';
 
@@ -41,7 +41,12 @@ function getFirebaseProjectId(): string {
 function getAdminAuthApp(): App | null {
   const projectId = getFirebaseProjectId();
   if (!projectId) return null;
-  return getApps().length > 0 ? getApp() : initializeApp({ projectId });
+  // Persistence initialises a named app ('channeldna-persistence') at startup,
+  // so getApps() can be non-empty while no default app exists. Calling
+  // getApp() then throws and every authenticated request 401s (sign-in loop).
+  const existing = getApps().find((a) => a.name === 'channeldna-auth');
+  if (existing) return existing;
+  return initializeApp({ projectId }, 'channeldna-auth');
 }
 
 export async function verifyBearerIdToken(authHeader?: string): Promise<VerifiedFirebaseUser | null> {
