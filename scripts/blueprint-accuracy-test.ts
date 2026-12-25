@@ -3,7 +3,7 @@
 // 10:45 typical duration, 44% screen recording / 24% talking head, end-screen
 // CTA, 80% question titles, 0.92% confidence. None of that may recur.
 // Run: bun scripts/blueprint-accuracy-test.ts
-const { buildDeterministicBlueprint, formatBlueprintAsMarkdown } = await import(
+const { buildDeterministicBlueprint, formatBlueprintAsMarkdown, sanitizeStaleAnalysisForBlueprint } = await import(
   '../server/blueprintEngine'
 );
 const {
@@ -211,6 +211,44 @@ check('long-form median 10:45 allowed', lbp.videoFormats[0].typicalDuration === 
 check('long-form vision mix preserved', lbp.editingSystem.talkingHeadPercent === 40 && lbp.editingSystem.screenRecordingPercent === 45,
   JSON.stringify(lbp.editingSystem));
 check('long-form structure scaled', lbp.videoStructure.stages[lbp.videoStructure.stages.length - 1].typicalTiming.endsWith('10:45'));
+
+// --- Stale pre-fix analysis regeneration (user evidence 2026-12-25) ---
+// Old saved analysis: median 84s videos, but stored fields carry the old
+// template (10:45, 44/32/24, talking head, face/tool-UI hierarchy).
+const stale = makeAnalysis(geoTitles, geoDurations, visionEditing);
+stale.schemaVersion = undefined;
+stale.videoFormats[0].typicalDuration = '10:45';
+stale.thumbnailPatterns.visualHierarchy = '1. Subject face / reaction -> 2. 2-3 word bold text punchline -> 3. Contextual tool UI badge';
+stale.thumbnailPatterns.composition = 'Subject face with cursor zoom-ins and end screen CTA at 10:15';
+stale.editingPatterns.cameraFraming = 'Talking head with picture-in-picture screen recording';
+stale.pacing.openingVelocity = 'Hook 0:00-0:25, payoff 8:30-10:15, CTA 10:15-10:45';
+const sbp = buildDeterministicBlueprint(stale);
+const smd = formatBlueprintAsMarkdown(sbp);
+const sblob = JSON.stringify(sbp) + smd;
+check('stale regen: no 10:45', !sblob.includes('10:45'));
+check('stale regen: typical duration 1:24', sbp.videoFormats[0].typicalDuration === '1:24', sbp.videoFormats[0].typicalDuration);
+check('stale regen: visual mix zeroed', sbp.editingSystem.screenRecordingPercent === 0 && sbp.editingSystem.bRollPercent === 0 && sbp.editingSystem.talkingHeadPercent === 0,
+  JSON.stringify(sbp.editingSystem));
+check('stale regen: no template claims', !/talking head with|screen recording \||cursor|tool ui|subject face|picture-in-picture|companion/i.test(sblob.replace(/0% Screen Recording/g, '').replace(/no screen\/talking-head\/B-roll layer observed/g, '')));
+check('stale regen: blueprint stamped current version', sbp.schemaVersion === 2, `${sbp.schemaVersion}`);
+check('stale regen: formula frequency numeric', /\d/.test(sbp.titleSystem.formulas[0].frequency), sbp.titleSystem.formulas[0].frequency);
+const sanitized = sanitizeStaleAnalysisForBlueprint(stale);
+check('sanitize: stored percents overridden', sanitized.editingPatterns.screenRecordingsPercent === 0 && sanitized.editingPatterns.talkingHeadPercent === 0);
+check('sanitize: primary medium from breakdown', /map/i.test(sanitized.editingPatterns.primaryVisualMedium || ''), sanitized.editingPatterns.primaryVisualMedium);
+
+// --- No-videos saved analysis: labelled synthesized, claims nothing ---
+const empty = makeAnalysis(geoTitles, geoDurations, visionEditing);
+empty.videos = [];
+empty.editingPatterns = { ...visionEditing, visualMediumBreakdown: undefined, inspectionMethod: 'metadata-inferred' };
+const ebp = buildDeterministicBlueprint(empty);
+check('no-videos: labelled synthesized', (ebp.heuristicFallbackSections || []).some((x) => x.includes('no sample videos')));
+check('no-videos: mix zero', ebp.editingSystem.talkingHeadPercent === 0 && ebp.editingSystem.screenRecordingPercent === 0);
+
+// --- Cache version helpers ---
+const { ANALYSIS_SCHEMA_VERSION, BLUEPRINT_SCHEMA_VERSION, isCurrentAnalysis, isCurrentBlueprint } = await import('../src/analysisVersion');
+check('version constants = 2', ANALYSIS_SCHEMA_VERSION === 2 && BLUEPRINT_SCHEMA_VERSION === 2);
+check('pre-fix analysis not current', !isCurrentAnalysis({}) && !isCurrentAnalysis({ schemaVersion: 1 }) && isCurrentAnalysis({ schemaVersion: 2 }));
+check('pre-fix blueprint not current', !isCurrentBlueprint({}) && isCurrentBlueprint(sbp));
 
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);

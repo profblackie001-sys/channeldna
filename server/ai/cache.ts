@@ -13,6 +13,7 @@ import {
   PerformanceObservation,
   ChannelDNA,
 } from '../../src/types';
+import { ANALYSIS_SCHEMA_VERSION, isCurrentAnalysis } from '../../src/analysisVersion';
 
 /**
  * Deterministic hash generator for channel input data
@@ -22,6 +23,7 @@ export function computeChannelDataHash(
   videos: DiscoveredVideo[]
 ): string {
   const payload = [
+    `schema-v${ANALYSIS_SCHEMA_VERSION}`,
     channel.id,
     channel.handle.toLowerCase(),
     channel.name,
@@ -64,6 +66,10 @@ export class AICacheManager {
     const key = channelId.toLowerCase();
     const entry = this.fullAnalysisCache.get(key);
     if (!entry) return null;
+    if (!isCurrentAnalysis(entry.data)) {
+      this.fullAnalysisCache.delete(key);
+      return null;
+    }
 
     // Check expiration
     if (Date.now() - entry.timestamp > this.ttlMs) {

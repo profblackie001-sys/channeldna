@@ -34,6 +34,7 @@ import {
   shouldUseSameOriginAuthProxy,
 } from '../firebase';
 import { ChannelAnalysisResult, ChannelBlueprint } from '../types';
+import { ANALYSIS_SCHEMA_VERSION, isCurrentAnalysis } from '../analysisVersion';
 
 export interface CloudSavedSkill {
   id: string;
@@ -348,7 +349,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         const analysisId = toValidDocId(analysis.channel.id || analysis.channel.handle, 'ch');
         const analysisPath = `users/${uid}/analyses/${analysisId}`;
         const analysisRef = doc(db, 'users', uid, 'analyses', analysisId);
-        const sanitized = sanitizeAnalysisForCloud(analysis);
+        const sanitized = { ...sanitizeAnalysisForCloud(analysis), schemaVersion: ANALYSIS_SCHEMA_VERSION };
 
         const rawVideoCount = Number(analysis.channel.videoCount ?? analysis.videos?.length ?? 0);
         const safeVideoCount = Number.isFinite(rawVideoCount)
@@ -467,6 +468,10 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           if (!snap.exists()) continue;
 
           const data = snap.data();
+          // Pre-fix cached analyses (no schema version) must never be served.
+          if (data?.schemaVersion !== ANALYSIS_SCHEMA_VERSION || !isCurrentAnalysis(data?.analysisData)) {
+            continue;
+          }
           const updatedAtMs = getTimestampMillis(data?.updatedAt);
           if (!updatedAtMs) continue;
 
@@ -513,7 +518,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       );
       if (targetKeys.length === 0) return;
 
-      const sanitized = sanitizeAnalysisForCloud(analysis);
+      const sanitized = { ...sanitizeAnalysisForCloud(analysis), schemaVersion: ANALYSIS_SCHEMA_VERSION };
       const rawVideoCount = Number(analysis.channel.videoCount ?? analysis.videos?.length ?? 1);
       const safeVideoCount = Number.isFinite(rawVideoCount)
         ? Math.max(1, Math.min(500, Math.round(rawVideoCount)))
@@ -535,6 +540,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 channelHandle,
                 channelName,
                 videoCount: safeVideoCount,
+                schemaVersion: ANALYSIS_SCHEMA_VERSION,
                 analysisData: sanitized,
                 updatedByUid: uid,
                 createdAt: serverTimestamp(),
@@ -546,11 +552,13 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               const isOwnEntry = existingData?.updatedByUid === uid;
               const isCooldownElapsed =
                 Date.now() - updatedAtMs > SHARED_CACHE_FOREIGN_OVERWRITE_COOLDOWN_MS;
-              if (isOwnEntry || isCooldownElapsed) {
+              const isStaleVersion = existingData?.schemaVersion !== ANALYSIS_SCHEMA_VERSION;
+              if (isOwnEntry || isCooldownElapsed || isStaleVersion) {
                 await updateDoc(cacheRef, {
                   channelHandle,
                   channelName,
                   videoCount: safeVideoCount,
+                  schemaVersion: ANALYSIS_SCHEMA_VERSION,
                   analysisData: sanitized,
                   updatedByUid: uid,
                   updatedAt: serverTimestamp(),

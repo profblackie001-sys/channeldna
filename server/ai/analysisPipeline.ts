@@ -37,6 +37,7 @@ import {
   textExceedsDuration,
   type FormatProfile,
 } from '../../src/formatProfile';
+import { ANALYSIS_SCHEMA_VERSION } from '../../src/analysisVersion';
 
 /** Format facts block injected into prompts so models cannot invent duration/format. */
 export function formatFactsPrompt(videos: DiscoveredVideo[]): string {
@@ -2395,6 +2396,7 @@ Return ONLY valid JSON with this exact structure:
     evidenceEngine,
     channelDNA,
     productionResearch,
+    schemaVersion: ANALYSIS_SCHEMA_VERSION,
     dataQuality: {
       heuristicFallbackSections: Array.from(heuristicSections),
       note:

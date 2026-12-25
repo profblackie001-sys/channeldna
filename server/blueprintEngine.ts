@@ -25,6 +25,7 @@ import {
   normalizeConfidence,
   textExceedsDuration,
 } from "../src/formatProfile";
+import { BLUEPRINT_SCHEMA_VERSION } from "../src/analysisVersion";
 
 // Blueprint storage: key by blueprint ID or analysisId (both keys are
 // written, so each blueprint is stored twice). Write-through durable when
@@ -41,14 +42,129 @@ export async function generateMasterBlueprint(
   return generateAIEnrichedBlueprint(analysis, savedInsights);
 }
 
+
+/**
+ * Old saved analyses (pre-accuracy-fix) carry template fields that contradict
+ * their own video sample: typicalDuration 10:45 for 84s Shorts, 44/32/24
+ * visual mix, talking-head/screen-recording text, face/tool-UI thumbnail
+ * hierarchy. Regenerating a blueprint from such an analysis must derive
+ * duration/format/visual-mix from videos + vision breakdown and drop stored
+ * text that contradicts the sample, instead of trusting it.
+ */
+export function sanitizeStaleAnalysisForBlueprint(
+  input: ChannelAnalysisResult
+): ChannelAnalysisResult {
+  const analysis: ChannelAnalysisResult = JSON.parse(JSON.stringify(input ?? {}));
+  const videos = analysis.videos || [];
+  const profile = deriveFormatProfile(videos);
+  const editing: any = analysis.editingPatterns || {};
+  const breakdown: Array<{ medium: string; percentage: number; evidence?: string }> =
+    editing.visualMediumBreakdown || [];
+  const visualMix = deriveVisualMix(editing);
+
+  // Visual mix always re-derived from vision breakdown; stale percents die here.
+  editing.bRollPercent = visualMix.bRollPercent;
+  editing.screenRecordingsPercent = visualMix.screenRecordingPercent;
+  editing.talkingHeadPercent = visualMix.talkingHeadPercent;
+
+  // Primary medium: trust the vision breakdown over a stored label that
+  // names layers the breakdown does not contain.
+  if (breakdown.length > 0) {
+    const top = [...breakdown].sort((a, b) => (b.percentage || 0) - (a.percentage || 0))[0];
+    const stored = String(editing.primaryVisualMedium || '');
+    const storedClaimsUnsupported =
+      (/talking.?head|face.?cam|presenter/i.test(stored) && visualMix.talkingHeadPercent === 0) ||
+      (/screen record|software walkthrough|code/i.test(stored) && visualMix.screenRecordingPercent === 0);
+    if (!stored || storedClaimsUnsupported) {
+      editing.primaryVisualMedium = top.medium;
+    }
+  } else if (!visualMix.observed) {
+    // No vision evidence: a stored medium naming specific layers is a guess.
+    if (/talking.?head|screen record/i.test(String(editing.primaryVisualMedium || ''))) {
+      editing.primaryVisualMedium = undefined;
+    }
+  }
+  analysis.editingPatterns = editing;
+
+  const forbidden = profile.isShorts
+    ? /end[- ]screen|talking head|screen recording|cursor|companion video|autonomous agent|code canvas|studio-lit|subject face|tool ui|face \/ reaction|picture-in-picture|4k capture/i
+    : /autonomous agent/i;
+  const contradicts = (text: unknown): boolean => {
+    const t = String(text || '');
+    if (!t) return false;
+    if (forbidden.test(t)) return true;
+    if (profile.sampleSize > 0 && textExceedsDuration(t, profile)) return true;
+    return false;
+  };
+  const scrub = (obj: any, fields: string[], fallback: string) => {
+    if (!obj) return;
+    for (const f of fields) {
+      if (typeof obj[f] === 'string' && contradicts(obj[f])) obj[f] = fallback;
+    }
+  };
+
+  scrub(editing, ['jumpCutsUsage', 'zoomUsage', 'cameraFraming', 'textOverlaysAndCaptions',
+    'motionGraphics', 'soundDesign', 'musicAndDucking', 'pacingShifts', 'shotCutFrequency',
+    'approxShotDuration'], 'Not observed in sample (stale stored value discarded)');
+  if (Array.isArray(editing.transitions)) {
+    editing.transitions = editing.transitions.filter((t: string) => !contradicts(t));
+    if (editing.transitions.length === 0) editing.transitions = ['Hard cut'];
+  }
+
+  const thumb: any = analysis.thumbnailPatterns || {};
+  scrub(thumb, ['composition', 'subjectPlacement', 'textPlacement', 'backgroundType',
+    'visualHierarchy', 'facialExpressions'], 'One focal subject with short high-contrast hook text');
+  for (const t of thumb.templates || []) {
+    scrub(t, ['subjectLayout', 'textLayout', 'backgroundStyle', 'description'],
+      'Focal subject on observed background');
+  }
+  analysis.thumbnailPatterns = thumb;
+
+  for (const vf of analysis.videoFormats || []) {
+    const f: any = vf;
+    if (contradicts(f.observableStructure)) f.observableStructure = '';
+    if (f.typicalDuration && profile.sampleSize > 0) f.typicalDuration = profile.typicalDuration;
+  }
+  for (const vs of analysis.videoStructures || []) {
+    const v: any = vs;
+    if (profile.sampleSize > 0) v.totalDuration = profile.typicalDuration;
+    for (const seg of v.segments || []) {
+      if (contradicts(seg.description)) seg.description = '';
+      if (contradicts(seg.name)) seg.name = 'SEGMENT';
+    }
+  }
+  scrub(analysis.pacing, ['overallCadence', 'openingVelocity', 'visualChangeRate',
+    'explanationSections', 'patternInterruptions'],
+    profile.isShorts ? 'Fast, dense short-form cadence' : 'Moderate long-form cadence');
+
+  // Title stats recomputed from sample titles in the builder; also fix
+  // non-numeric formula frequencies ("High") stored by old analyses.
+  const total = Math.max(videos.length, 1);
+  for (const f of analysis.titlePatterns?.recurringFormulas || []) {
+    const formula: any = f;
+    if (!/\d/.test(String(formula.frequency || ''))) {
+      const count = formula.observedCount || Math.max(1, Math.round(0.2 * total));
+      formula.frequency = `${count} / ${total} videos`;
+    }
+    if (contradicts(formula.description)) formula.description = 'Observed title pattern';
+  }
+
+  analysis.performanceObservations = (analysis.performanceObservations || []).filter(
+    (po: any) => !contradicts(po.observation) && !contradicts(po.comparisonMetric)
+  );
+
+  return analysis;
+}
+
 /**
  * Builds a deterministic base blueprint from Phase 1 + Phase 2 data,
  * ensuring all 21+ required sections are complete, grounded, and structurally robust.
  */
 export function buildDeterministicBlueprint(
-  analysis: ChannelAnalysisResult,
+  rawAnalysis: ChannelAnalysisResult,
   savedInsights: SavedInsight[] = []
 ): ChannelBlueprint {
+  const analysis = sanitizeStaleAnalysisForBlueprint(rawAnalysis);
   const {
     channel,
     videos = [],
@@ -86,6 +202,7 @@ export function buildDeterministicBlueprint(
   // label them in dataQuality instead of presenting them as observed fact.
   const synthesizedSections = ['blueprint structure/pacing (scaled to sample duration)'];
   if (!visualMix.observed) synthesizedSections.push('editing visual mix (not vision-observed)');
+  if (profile.sampleSize === 0) synthesizedSections.push('format/duration (no sample videos in saved analysis — re-analyze)');
 
   // 1. Topic Map hierarchy
   const primaryTopics: TopicMapNode[] = (topicClusters && topicClusters.length > 0)
@@ -521,6 +638,7 @@ export function buildDeterministicBlueprint(
   };
 
   const blueprint: ChannelBlueprint = {
+    schemaVersion: BLUEPRINT_SCHEMA_VERSION,
     heuristicFallbackSections: [...heuristicSections, ...synthesizedSections],
     id: `bp_${analysisId}_${Date.now()}`,
     analysisId,

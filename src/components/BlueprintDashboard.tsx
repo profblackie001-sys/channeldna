@@ -47,6 +47,7 @@ import { BlueprintChatDrawer } from './BlueprintChatDrawer';
 import { useCloudSync } from '../context/CloudSyncContext';
 import { toValidDocId } from '../firebase';
 import { authFetch } from '../utils/authFetch';
+import { isCurrentBlueprint } from '../analysisVersion';
 
 interface BlueprintDashboardProps {
   analysis: ChannelAnalysisResult;
@@ -88,17 +89,26 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
   useEffect(() => {
     let isMounted = true;
     const syncedBp = cloudBlueprints[validBpId];
-    if (syncedBp) {
-      setBlueprint(syncedBp);
+    if (syncedBp && isCurrentBlueprint(syncedBp)) {
+      // Never let a cloud snapshot overwrite a newer locally generated blueprint.
+      setBlueprint((prev) => {
+        if (prev && isCurrentBlueprint(prev)) {
+          const prevTs = Date.parse(prev.updatedAt || prev.createdAt || '') || 0;
+          const syncedTs = Date.parse(syncedBp.updatedAt || syncedBp.createdAt || '') || 0;
+          if (prevTs >= syncedTs) return prev;
+        }
+        return syncedBp;
+      });
       return;
     }
+    // Stale (pre-fix) cloud blueprint: ignore it; user regenerates from analysis.
 
     const fetchBlueprint = async () => {
       try {
         const res = await authFetch(`/api/blueprint/${channelId}`);
         if (res.ok) {
           const data = await res.json();
-          if (isMounted) setBlueprint(data);
+          if (isMounted && isCurrentBlueprint(data)) setBlueprint(data);
         }
       } catch (e) {
         console.warn('No cached blueprint found, awaiting manual or auto generation.');

@@ -275,6 +275,8 @@ export interface ProductionResearchResult {
 }
 
 export interface ChannelAnalysisResult {
+  /** ANALYSIS_SCHEMA_VERSION at generation time; absent on pre-v2 saves. */
+  schemaVersion?: number;
   channel: {
     id: string;
     url: string;
@@ -527,6 +529,8 @@ export interface EvidenceCitationItem {
 }
 
 export interface ChannelBlueprint {
+  /** BLUEPRINT_SCHEMA_VERSION at generation time; absent on pre-v2 saves. */
+  schemaVersion?: number;
   id: string;
   analysisId: string;
   channelHandle: string;
