@@ -117,6 +117,20 @@ const QUICK_COMMANDS = [
   { cmd: '/reverse-engineer', label: 'Reverse Engineer', prompt: 'Perform a complete 15-point reverse engineering analysis of this channel.' },
 ];
 
+
+/** Strip rigid template headings / leaked internal-rule mentions from display. */
+function cleanAssistantText(text: string): string {
+  if (!text) return text;
+  return text
+    .replace(/[^\n.!?]*\b(commandments?|system prompt|internal rules?)\b[^\n.!?]*[.!?]?/gi, '')
+    .replace(/^#{0,3}\s*(ANSWER|EVIDENCE|OBSERVED PATTERN|INTERPRETATION|CONFIDENCE|EVIDENCE BASIS)\s*:?\s*$/gim, '')
+    .replace(/^(ANSWER|EVIDENCE|OBSERVED PATTERN|INTERPRETATION)\s*:\s*/gim, '')
+    .replace(/^.*\bconfidence\b[^\n]*\b100\s*%[^\n]*$/gim, '')
+    .replace(/^\s*100\s*%[^\n]*$/gim, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, onOpenMasterPrompt }) => {
   const { isPaid, isPro, openPricingModal, recordChatTurnUsage } = useSubscription();
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
@@ -475,11 +489,11 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h1 className="text-xs sm:text-sm font-bold text-[#FAFAFA] truncate">
-                  Channel Reverse Engineering Analyst
+                  Channel Analyst
                 </h1>
               </div>
               <p className="text-xs sm:text-xs text-[#A8A8B0] truncate">
-                Evidence-grounded intelligence for <span className="text-[#9BA3E8] font-mono">{analysis.channel.handle}</span> ({analysis.channel.videoCount} videos)
+                Ask about <span className="text-[#9BA3E8] font-mono">{analysis.channel.handle}</span> — based on {analysis.channel.videoCount} analyzed videos
               </p>
             </div>
           </div>
@@ -616,20 +630,20 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
                   Ask me anything about <span className="text-[#9BA3E8]">{analysis.channel.name}</span>
                 </h2>
                 <p className="text-xs text-[#A8A8B0] max-w-lg mx-auto leading-relaxed">
-                  I am the Channel Reverse Engineering Analyst. I cross-reference public uploads, title syntax, thumbnail templates, editing cadence, and grounded evidence to decode this channel's observable system.
+                  Ask why this channel works, what to copy, or how its titles, thumbnails, pillars, and pacing fit together.
                 </p>
               </div>
 
               {/* Safety & Grounding Badge */}
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#10B981]/10 border border-[#10B981]/20 text-xs font-mono text-[#10B981]">
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                <span>Evidence-Grounded • Cited From Public Channel Uploads</span>
+                <span>Answers use the analyzed videos — no private Studio data</span>
               </div>
 
               {/* Suggested Questions Grid */}
               <div className="text-left pt-2">
                 <div className="text-xs font-bold uppercase tracking-wider text-[#8F8F98] mb-3 text-center">
-                  Recommended Reverse-Engineering Queries
+                  Try asking
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {SUGGESTED_QUESTIONS.map((q) => (
@@ -744,12 +758,12 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
                     <div className="text-xs leading-relaxed overflow-x-auto prose prose-invert max-w-none prose-p:my-1.5 prose-headings:my-2 prose-ul:my-1.5 prose-li:my-0.5 prose-table:my-2 prose-th:p-2 prose-td:p-2 prose-th:bg-[#101012] prose-td:border-white/[0.06] prose-th:border-white/[0.08]">
                       {msg.content ? (
                         <div className="markdown-body">
-                          <Markdown>{msg.content}</Markdown>
+                          <Markdown>{isAssistant ? cleanAssistantText(msg.content) : msg.content}</Markdown>
                         </div>
                       ) : (
                         <div className="flex items-center gap-2 py-2 text-[#A8A8B0] font-mono text-xs">
                           <div className="w-2 h-2 rounded-full bg-[#5E6AD2] animate-ping" />
-                          <span>Cross-referencing channel vectors & grounding evidence...</span>
+                          <span>Checking the analyzed videos...</span>
                         </div>
                       )}
                     </div>
@@ -767,7 +781,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
                         >
                           <span className="flex items-center gap-1.5">
                             <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
-                            <span>Grounded Sample Citations ({analysis.channel.videoCount} Public Uploads)</span>
+                            <span>Evidence from the {analysis.channel.videoCount} analyzed videos</span>
                           </span>
                           {expandedEvidenceId === msg.id ? (
                             <ChevronUp className="w-3.5 h-3.5" />
@@ -779,7 +793,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
                         {expandedEvidenceId === msg.id && (
                           <div className="mt-2 p-3 rounded-lg bg-[#0A0A0B] border border-white/[0.06] space-y-2 text-xs animate-fadeIn">
                             <div className="text-xs font-bold uppercase tracking-wider text-[#8F8F98]">
-                              Observational Evidence Slices:
+                              What the sample shows:
                             </div>
                             <div className="space-y-1.5">
                               {analysis.evidenceEngine.slice(0, 4).map((ev, i) => (

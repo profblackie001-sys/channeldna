@@ -13,6 +13,7 @@ import {
   buildAnalystSystemPrompt,
   extractBlueprintData,
   generateGroundedAnalystTurn,
+  sanitizeChatResponse,
   savedInsightsStore,
   conversationsStore,
 } from "./server/chatEngine";
@@ -1019,19 +1020,22 @@ async function startServer() {
           null;
       }
 
-      if (!targetAnalysis) {
-        return res.status(400).json({
-          error: "No active channel analysis available. Please analyze a channel first.",
-        });
-      }
-
       // 1. Intent Classification & Workflow Routing (Phase 5.1C)
+      // Runs before the analysis check so conversational questions
+      // ("what can you do", "hi") get a natural answer even with no
+      // channel loaded, instead of an error.
       const classification = classifyChatIntent({
         message,
         conversationHistory,
-        channelHandle: targetAnalysis.channel.handle,
+        channelHandle: targetAnalysis?.channel?.handle,
         analysis: targetAnalysis,
       });
+
+      if (!targetAnalysis && !classification.directAnswer) {
+        return res.status(400).json({
+          error: "No channel is loaded yet. Analyze a channel first, then ask me about it here.",
+        });
+      }
 
       const retrievedVectors = classification.retrievedVectors || [];
 
@@ -1048,7 +1052,7 @@ async function startServer() {
             `data: ${JSON.stringify({
               type: "metadata",
               retrievedVectors,
-              channel: targetAnalysis.channel.handle,
+              channel: targetAnalysis?.channel?.handle || null,
               isDeepAnalysis,
               provider: "intent_router",
               model: "deterministic",
@@ -1085,7 +1089,7 @@ async function startServer() {
           return res.json({
             text: classification.directAnswer,
             retrievedVectors,
-            channel: targetAnalysis.channel.handle,
+            channel: targetAnalysis?.channel?.handle || null,
             provider: "intent_router",
             model: "deterministic",
             intent: classification.intent,
@@ -1097,7 +1101,7 @@ async function startServer() {
       const { contextText } = retrieveRelevantContext(
         classification.intent,
         message,
-        targetAnalysis,
+        targetAnalysis!,
         isDeepAnalysis
       );
 
@@ -1115,9 +1119,10 @@ async function startServer() {
 
       // 3. Build Analyst System Prompt with Anti-Prompt-Injection
       const systemInstruction = buildAnalystSystemPrompt(
-        targetAnalysis.channel.handle,
-        targetAnalysis.channel.name,
-        isDeepAnalysis
+        targetAnalysis!.channel.handle,
+        targetAnalysis!.channel.name,
+        isDeepAnalysis,
+        classification.intent
       );
 
       const ai = getAIProvider();
@@ -1136,7 +1141,7 @@ async function startServer() {
         });
         formattedMessages.push({
           role: "assistant",
-          content: `Understood. I have indexed the grounded analytical data for ${targetAnalysis.channel.name} (${targetAnalysis.channel.handle}). I will answer the query objectively based strictly on this observable data.`,
+          content: `Got it — I'll answer from the ${targetAnalysis!.channel.name} data provided.`,
         });
       }
 
@@ -1174,7 +1179,7 @@ async function startServer() {
           `data: ${JSON.stringify({
             type: "metadata",
             retrievedVectors,
-            channel: targetAnalysis.channel.handle,
+            channel: targetAnalysis?.channel?.handle || null,
             isDeepAnalysis,
             provider: ai.providerName,
             model: ai.defaultModel,
@@ -1189,15 +1194,10 @@ async function startServer() {
             formattedMessages,
             (chunk: string) => {
               fullText += chunk;
-              res.write(
-                `data: ${JSON.stringify({
-                  type: "chunk",
-                  text: chunk,
-                })}\n\n`
-              );
             },
             {
               systemPrompt: systemInstruction,
+              maxTokens: isDeepAnalysis ? 1000 : 600,
             }
           );
         } catch (streamErr) {
@@ -1205,27 +1205,26 @@ async function startServer() {
             "[Chat Engine] LLM streamChat error / rate-limit encountered, engaging grounded analyst fallback:",
             (streamErr as any)?.message?.slice(0, 100) || streamErr
           );
+        }
 
-          if (!fullText || fullText.length < 20) {
-            const fallbackText = generateGroundedAnalystTurn({
-              intent: classification.intent,
-              message,
-              analysis: targetAnalysis,
-              isDeepAnalysis,
-            });
+        fullText = sanitizeChatResponse(fullText);
+        if (!fullText || fullText.length < 20) {
+          fullText = generateGroundedAnalystTurn({
+            intent: classification.intent,
+            message,
+            analysis: targetAnalysis,
+            isDeepAnalysis,
+          });
+        }
 
-            const chunkSize = 40;
-            for (let i = 0; i < fallbackText.length; i += chunkSize) {
-              const piece = fallbackText.slice(i, i + chunkSize);
-              fullText += piece;
-              res.write(
-                `data: ${JSON.stringify({
-                  type: "chunk",
-                  text: piece,
-                })}\n\n`
-              );
-            }
-          }
+        const chunkSize = 40;
+        for (let i = 0; i < fullText.length; i += chunkSize) {
+          res.write(
+            `data: ${JSON.stringify({
+              type: "chunk",
+              text: fullText.slice(i, i + chunkSize),
+            })}\n\n`
+          );
         }
 
         // Send completion event
@@ -1246,8 +1245,9 @@ async function startServer() {
         try {
           const response = await ai.chat(formattedMessages, {
             systemPrompt: systemInstruction,
+            maxTokens: isDeepAnalysis ? 1000 : 600,
           });
-          fullText = response.content || "";
+          fullText = sanitizeChatResponse(response.content || "");
         } catch (chatErr) {
           console.warn("[Chat Engine] LLM chat error, engaging grounded analyst fallback:", chatErr);
         }
@@ -1264,14 +1264,14 @@ async function startServer() {
         return res.json({
           text: fullText,
           retrievedVectors,
-          channel: targetAnalysis.channel.handle,
+          channel: targetAnalysis?.channel?.handle || null,
           provider: ai.providerName,
           model: ai.defaultModel,
           intent: classification.intent,
         });
       }
     } catch (err: any) {
-      console.error("[TubeReverse Chat Error]:", err);
+      console.error("[ChannelDNA Chat Error]:", err);
       if (!res.headersSent) {
         return res.status(500).json({
           error: "Failed to generate analyst response.",

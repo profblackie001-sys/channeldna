@@ -72,13 +72,13 @@ const INITIAL_STATE = (() => {
 function AppContent() {
   const [currentView, setCurrentView] = useState<NavView>(INITIAL_STATE.view);
   const [channelUrl, setChannelUrl] = useState(
-    INITIAL_STATE.analysis?.channel.url || 'https://youtube.com/@veritasium'
+    INITIAL_STATE.analysis?.channel.url || ''
   );
   const [channelHandle, setChannelHandle] = useState(
-    INITIAL_STATE.analysis?.channel.handle || '@veritasium'
+    INITIAL_STATE.analysis?.channel.handle || ''
   );
   const [channelName, setChannelName] = useState(
-    INITIAL_STATE.analysis?.channel.name || 'Veritasium'
+    INITIAL_STATE.analysis?.channel.name || ''
   );
   const [settings, setSettings] = useState<AnalysisSettings>({
     videoCount: 25,
