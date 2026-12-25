@@ -26,6 +26,15 @@ import { auth } from './firebase';
 import { authFetch } from './utils/authFetch';
 import { validateChannelInput } from './channelInput';
 import {
+  AUTH_GATED_VIEWS,
+  analysisKey,
+  loadHistory,
+  loadUiState,
+  mergeAnalyses,
+  persistHistory,
+  persistUiState,
+} from './historyStorage';
+import {
   NavView,
   AnalysisSettings,
   ChannelAnalysisResult,
@@ -41,11 +50,35 @@ const DEFAULT_STEPS: AnalysisProgressStep[] = [
   { id: '6', label: 'Synthesizing Channel DNA & Strategy Playbook', status: 'pending' },
 ];
 
+// Restore last view + analysis on reload instead of always landing fresh.
+// Computed once at module load; localStorage access is guarded for safety.
+const INITIAL_STATE = (() => {
+  try {
+    const history = loadHistory(localStorage);
+    const ui = loadUiState(localStorage);
+    const analysis =
+      (ui?.analysisKey
+        ? history.find((item) => analysisKey(item) === ui.analysisKey)
+        : undefined) || (ui?.view === 'analysis' ? history[0] : undefined) || null;
+    let view: NavView = ui?.view || 'landing';
+    if (view === 'analysis' && !analysis) view = 'landing';
+    return { history, analysis, view };
+  } catch {
+    return { history: [] as ChannelAnalysisResult[], analysis: null, view: 'landing' as NavView };
+  }
+})();
+
 function AppContent() {
-  const [currentView, setCurrentView] = useState<NavView>('landing');
-  const [channelUrl, setChannelUrl] = useState('https://youtube.com/@veritasium');
-  const [channelHandle, setChannelHandle] = useState('@veritasium');
-  const [channelName, setChannelName] = useState('Veritasium');
+  const [currentView, setCurrentView] = useState<NavView>(INITIAL_STATE.view);
+  const [channelUrl, setChannelUrl] = useState(
+    INITIAL_STATE.analysis?.channel.url || 'https://youtube.com/@veritasium'
+  );
+  const [channelHandle, setChannelHandle] = useState(
+    INITIAL_STATE.analysis?.channel.handle || '@veritasium'
+  );
+  const [channelName, setChannelName] = useState(
+    INITIAL_STATE.analysis?.channel.name || 'Veritasium'
+  );
   const [settings, setSettings] = useState<AnalysisSettings>({
     videoCount: 25,
     depth: 'Standard',
@@ -57,9 +90,15 @@ function AppContent() {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const [analysisResult, setAnalysisResult] = useState<ChannelAnalysisResult | null>(null);
-  const [savedAnalyses, setSavedAnalyses] = useState<ChannelAnalysisResult[]>([]);
+  const [analysisResult, setAnalysisResult] = useState<ChannelAnalysisResult | null>(
+    INITIAL_STATE.analysis
+  );
+  const [savedAnalyses, setSavedAnalyses] = useState<ChannelAnalysisResult[]>(
+    INITIAL_STATE.history
+  );
+  const [historyWarning, setHistoryWarning] = useState<string | null>(null);
   const [pendingAnalysis, setPendingAnalysis] = useState<PendingAnalysisRequest | null>(null);
+  const [pendingNavView, setPendingNavView] = useState<NavView | null>(null);
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -95,39 +134,35 @@ function AppContent() {
     clearSyncError,
   } = useCloudSync();
 
-  const mergedAnalyses = React.useMemo(() => {
-    const map = new Map<string, ChannelAnalysisResult>();
-    for (const item of cloudAnalyses) {
-      if (item?.channel) {
-        const key = (item.channel.id || item.channel.handle).toLowerCase();
-        map.set(key, item);
-      }
-    }
-    for (const item of savedAnalyses) {
-      if (item?.channel) {
-        const key = (item.channel.id || item.channel.handle).toLowerCase();
-        if (!map.has(key)) {
-          map.set(key, item);
-        }
-      }
-    }
-    return Array.from(map.values()).slice(0, 30);
-  }, [cloudAnalyses, savedAnalyses]);
+  // Newest copy per channel wins; an empty cloud snapshot never wipes local.
+  const mergedAnalyses = React.useMemo(
+    () => mergeAnalyses(cloudAnalyses, savedAnalyses),
+    [cloudAnalyses, savedAnalyses]
+  );
 
-  // Load stored analyses from localStorage on mount
+  // Persist last view + viewed analysis so a refresh restores where you were
+  // (auth/pricing are excluded inside persistUiState).
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('channel_dna_history');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setSavedAnalyses(parsed);
-        }
+    persistUiState(localStorage, {
+      view: currentView,
+      analysisKey: analysisResult ? analysisKey(analysisResult) : null,
+    });
+  }, [currentView, analysisResult]);
+
+  // A restored account-only view must re-gate if the session is signed out.
+  useEffect(() => {
+    if (!authReady || user || auth.currentUser) return;
+    if (AUTH_GATED_VIEWS.includes(currentView)) {
+      setPendingNavView(currentView);
+      try {
+        sessionStorage.setItem('channeldna_pending_nav_view', currentView);
+      } catch {
+        // ignore storage errors
       }
-    } catch (e) {
-      console.warn("Could not load history from localStorage:", e);
+      setCurrentView('auth');
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authReady, user]);
 
   // Automatically resume pending analysis or route after same-tab mobile Google redirect completes
   useEffect(() => {
@@ -216,10 +251,19 @@ function AppContent() {
     setSavedAnalyses((prev) => {
       const filtered = prev.filter((item) => item.channel.id !== result.channel.id && item.channel.handle !== result.channel.handle);
       const updated = [result, ...filtered].slice(0, 20);
-      try {
-        localStorage.setItem('channel_dna_history', JSON.stringify(updated));
-      } catch (e) {
-        console.warn("Could not persist history:", e);
+      // Quota-safe: shrinks payload until it fits, newest analysis first.
+      // Surface it if storage still can't hold it — never fail silently.
+      const persisted = persistHistory(localStorage, updated);
+      if (!persisted) {
+        setHistoryWarning(
+          'This analysis could not be saved in your browser (storage full). It will disappear on refresh unless cloud sync saves it.'
+        );
+      } else if (persisted.reduced) {
+        setHistoryWarning(
+          `Browser storage is nearly full: only your ${persisted.savedCount} most recent ${persisted.savedCount === 1 ? 'analysis was' : 'analyses were'} kept locally. Older ones remain in cloud sync if enabled.`
+        );
+      } else {
+        setHistoryWarning(null);
       }
       return updated;
     });
@@ -356,8 +400,6 @@ function AppContent() {
       setIsLoading(false);
     }
   };
-
-  const [pendingNavView, setPendingNavView] = useState<NavView | null>(null);
 
   const handleStartAnalysis = (url: string, newSettings: AnalysisSettings) => {
     const validation = validateChannelInput(url);
@@ -541,6 +583,21 @@ function AppContent() {
             onBackToDashboard={() => setCurrentView('landing')}
             onReanalyze={() => handleStartAnalysis(channelUrl, settings)}
           />
+        )}
+
+        {historyWarning && (
+          <div className="max-w-7xl mx-auto w-full px-4 pt-3">
+            <div className="bg-amber-950/60 border border-amber-500/30 text-amber-200 text-xs rounded-xl px-4 py-2.5 flex items-center justify-between gap-3">
+              <span className="break-words">{historyWarning}</span>
+              <button
+                type="button"
+                onClick={() => setHistoryWarning(null)}
+                className="text-amber-300 hover:text-white font-semibold shrink-0 cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
         )}
 
         {syncError && (
