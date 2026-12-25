@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import path from "path";
 import { createServer as createViteServer } from "vite";
-import { discoverChannelData, normalizeChannelInput, isYouTubeApiConfigured } from "./server/youtubeService";
+import { discoverChannelData, normalizeChannelInput, validateChannelInput, isYouTubeApiConfigured } from "./server/youtubeService";
 import { OUTLIER_RADAR_PRESETS, scanYouTubeOutliers } from "./server/outlierEngine";
 import { runChannelReverseEngineering } from "./server/analysisEngine";
 import { ChannelAnalysisResult } from "./src/types";
@@ -561,8 +561,9 @@ async function startServer() {
 
     try {
       const { url, videoCount = 25, depth = "Standard" } = req.body;
-      if (!url || typeof url !== "string" || url.trim().length === 0) {
-        return res.status(400).json({ error: "A valid YouTube channel URL or handle is required." });
+      const channelInput = validateChannelInput(url);
+      if (!channelInput.ok) {
+        return res.status(400).json({ error: channelInput.error });
       }
 
       const sub = getUserSubscription(email);
@@ -1772,8 +1773,9 @@ async function startServer() {
     const email = req.firebaseUser!.email;
     try {
       const input = typeof req.body?.input === "string" ? req.body.input.trim() : "";
-      if (!input) {
-        return res.status(400).json({ error: "A YouTube channel URL or @handle is required." });
+      const channelInput = validateChannelInput(input);
+      if (!channelInput.ok) {
+        return res.status(400).json({ error: channelInput.error });
       }
       const sub = getUserSubscription(email);
       const limit = isVipEmail(email) ? 999 : getPlanLimits(sub.tier).trackedChannels;

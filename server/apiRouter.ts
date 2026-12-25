@@ -2,7 +2,7 @@ import express from 'express';
 import { McpService } from './mcpService';
 import { apiKeyManager, requireApiKey } from './apiKeyAuth';
 import { ChannelAnalysisResult } from '../src/types';
-import { discoverChannelData } from './youtubeService';
+import { discoverChannelData, validateChannelInput } from './youtubeService';
 import { runChannelReverseEngineering } from './analysisEngine';
 import { runVisualEvidenceAnalysis } from './visualEvidenceEngine';
 import { generateMasterBlueprint } from './blueprintEngine';
@@ -219,8 +219,9 @@ export function createPhase5ApiRouter(
 
     try {
       const { url, videoCount = 25, depth = 'Standard' } = req.body;
-      if (!url || typeof url !== 'string') {
-        return res.status(400).json({ error: 'A valid YouTube channel URL or handle is required.' });
+      const channelInput = validateChannelInput(url);
+      if (!channelInput.ok) {
+        return res.status(400).json({ error: channelInput.error });
       }
 
       const sub = getUserSubscription(ownerEmail);

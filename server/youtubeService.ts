@@ -41,62 +41,146 @@ export function isYouTubeApiConfigured(): boolean {
 }
 
 /**
- * Normalizes any YouTube URL, video URL, or handle string into a clean lookup descriptor
+ * Strict channel-input validation. Accepted: youtube.com/@handle
+ * (www/m/music subdomains), bare @handle, bare handle, /channel/UC…,
+ * raw UC id, /c/name, /user/name, watch/shorts/youtu.be video links
+ * (resolved to their channel), trailing paths/query (?si=…).
+ * Rejected instantly: non-YouTube websites, homepage/search pages,
+ * empty/plain text, malformed handles. Mirrored client-side in
+ * src/channelInput.ts — keep rules in sync.
+ */
+export const CHANNEL_INPUT_ERROR =
+  "That doesn't look like a YouTube channel link. Paste youtube.com/@handle, a channel URL, or just the @handle.";
+
+export type ChannelInputType = 'handle' | 'channelId' | 'videoId' | 'custom';
+
+export type ChannelInputValidation =
+  | { ok: true; type: ChannelInputType; value: string; error?: undefined }
+  | { ok: false; error: string; type?: undefined; value?: undefined };
+
+
+export class InvalidChannelInputError extends Error {
+  readonly statusCode = 400;
+  readonly code = 'invalid_channel_input';
+  constructor(message: string = CHANNEL_INPUT_ERROR) {
+    super(message);
+    this.name = 'InvalidChannelInputError';
+  }
+}
+
+const HANDLE_RE = /^[A-Za-z0-9._-]{3,30}$/;
+const CUSTOM_NAME_RE = /^[A-Za-z0-9._-]{1,100}$/;
+const CHANNEL_ID_RE = /^UC[A-Za-z0-9_-]{22}$/;
+const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+const WEBSITE_TLD_RE = /\.(com|net|org|io|app|dev|co|xyz|site|online)$/i;
+const YOUTUBE_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com']);
+const YOUTU_BE_HOSTS = new Set(['youtu.be', 'www.youtu.be']);
+
+const invalid = (): ChannelInputValidation => ({ ok: false, error: CHANNEL_INPUT_ERROR });
+
+function isValidHandle(name: string): boolean {
+  return HANDLE_RE.test(name) && /[A-Za-z0-9]/.test(name);
+}
+
+function validateUrl(clean: string): ChannelInputValidation {
+  let parsed: URL;
+  try {
+    parsed = new URL(clean.startsWith('//') ? `https:${clean}` : clean.includes('://') ? clean : `https://${clean}`);
+  } catch {
+    return invalid();
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return invalid();
+
+  const host = parsed.hostname.toLowerCase();
+  let segments: string[];
+  try {
+    segments = parsed.pathname.split('/').filter(Boolean).map((s) => decodeURIComponent(s));
+  } catch {
+    return invalid();
+  }
+  const [first, second] = segments;
+
+  if (YOUTU_BE_HOSTS.has(host)) {
+    return segments.length === 1 && VIDEO_ID_RE.test(first)
+      ? { ok: true, type: 'videoId', value: first }
+      : invalid();
+  }
+  if (!YOUTUBE_HOSTS.has(host) || !first) return invalid();
+
+  if (first.startsWith('@')) {
+    const handle = first.slice(1);
+    return isValidHandle(handle) ? { ok: true, type: 'handle', value: `@${handle}` } : invalid();
+  }
+  if (first === 'channel') {
+    return second && CHANNEL_ID_RE.test(second)
+      ? { ok: true, type: 'channelId', value: second }
+      : invalid();
+  }
+  if (first === 'c' || first === 'user') {
+    return second && CUSTOM_NAME_RE.test(second) && /[A-Za-z0-9]/.test(second)
+      ? { ok: true, type: 'custom', value: second }
+      : invalid();
+  }
+  if (first === 'watch') {
+    const v = parsed.searchParams.get('v') || '';
+    return VIDEO_ID_RE.test(v) ? { ok: true, type: 'videoId', value: v } : invalid();
+  }
+  if (first === 'shorts') {
+    return second && VIDEO_ID_RE.test(second)
+      ? { ok: true, type: 'videoId', value: second }
+      : invalid();
+  }
+  // Homepage, /results search pages, /feed, /playlist, anything else.
+  return invalid();
+}
+
+export function validateChannelInput(input: unknown): ChannelInputValidation {
+  if (typeof input !== 'string') return invalid();
+  const clean = input.trim();
+  if (!clean || /\s/.test(clean)) return invalid();
+
+  // Bare @handle, optionally with trailing path/query (@handle/videos, @handle?si=…)
+  if (clean.startsWith('@')) {
+    const handle = clean.slice(1).split('/')[0].split('?')[0].split('#')[0];
+    return isValidHandle(handle) ? { ok: true, type: 'handle', value: `@${handle}` } : invalid();
+  }
+
+  // Raw channel ID
+  if (CHANNEL_ID_RE.test(clean)) return { ok: true, type: 'channelId', value: clean };
+
+  // Anything URL-shaped: scheme, protocol-relative, a path, or a website-like
+  // dotted host (name.com). A dotted bare handle (Mr.Beast) is not a URL.
+  const hostPart = clean.split(/[/?#]/)[0].toLowerCase();
+  if (
+    clean.includes('://') ||
+    clean.startsWith('//') ||
+    clean.includes('/') ||
+    YOUTUBE_HOSTS.has(hostPart) ||
+    YOUTU_BE_HOSTS.has(hostPart) ||
+    WEBSITE_TLD_RE.test(hostPart)
+  ) {
+    return validateUrl(clean);
+  }
+
+  // Bare single token: a handle only if it matches the handle charset and
+  // doesn't look like a website (name.com). Dotted handles (Mr.Beast) pass.
+  const token = clean.split('?')[0].split('#')[0];
+  if (WEBSITE_TLD_RE.test(token)) return invalid();
+  return isValidHandle(token) ? { ok: true, type: 'handle', value: `@${token}` } : invalid();
+}
+
+/**
+ * Normalizes a validated YouTube URL, video URL, or handle into a clean
+ * lookup descriptor. Throws InvalidChannelInputError for anything else,
+ * so wrong links never reach the YouTube API / analysis pipeline.
  */
 export function normalizeChannelInput(input: string): {
   type: 'handle' | 'channelId' | 'videoId' | 'custom' | 'raw';
   value: string;
 } {
-  const clean = input.trim();
-
-  // Check if user pasted a YouTube watch or short video link
-  const watchMatch = clean.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);
-  if (watchMatch && watchMatch[1]) {
-    return { type: 'videoId', value: watchMatch[1] };
-  }
-
-  if (clean.includes('/@')) {
-    const handle = '@' + clean.split('/@')[1].split('/')[0].split('?')[0].trim();
-    return { type: 'handle', value: handle };
-  }
-
-  if (clean.startsWith('@')) {
-    return { type: 'handle', value: clean.split('/')[0].split('?')[0].trim() };
-  }
-
-  if (clean.includes('/channel/')) {
-    const id = clean.split('/channel/')[1].split('/')[0].split('?')[0].trim();
-    return { type: 'channelId', value: id };
-  }
-
-  if (clean.includes('/c/')) {
-    const custom = clean.split('/c/')[1].split('/')[0].split('?')[0].trim();
-    return { type: 'custom', value: custom };
-  }
-
-  if (clean.includes('/user/')) {
-    const user = clean.split('/user/')[1].split('/')[0].split('?')[0].trim();
-    return { type: 'custom', value: user };
-  }
-
-  if (clean.includes('youtube.com/')) {
-    const part = clean.split('youtube.com/')[1].split('/')[0].split('?')[0].trim();
-    if (part.startsWith('@')) return { type: 'handle', value: part };
-    if (/^UC[a-zA-Z0-9_-]{20,}$/.test(part)) return { type: 'channelId', value: part };
-    return { type: 'custom', value: part };
-  }
-
-  // Raw channel ID (starts with UC and is 24 chars)
-  if (/^UC[a-zA-Z0-9_-]{22}$/.test(clean)) {
-    return { type: 'channelId', value: clean };
-  }
-
-  // Default to handle if single token, or custom search query if spaces
-  if (!clean.includes(' ')) {
-    return { type: 'handle', value: clean.startsWith('@') ? clean : `@${clean}` };
-  }
-
-  return { type: 'raw', value: clean };
+  const result = validateChannelInput(input);
+  if (!result.ok) throw new InvalidChannelInputError(result.error);
+  return { type: result.type, value: result.value };
 }
 
 export function formatViews(num: number): string {

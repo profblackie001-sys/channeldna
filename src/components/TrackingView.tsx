@@ -284,7 +284,7 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && void addChannel()}
-              placeholder="Channel URL or @handle"
+              placeholder="youtube.com/@handle or @handle"
               className="px-3 py-2 rounded-xl text-sm bg-[#0D111A] border border-white/[0.12] text-[#F8FAFC] placeholder:text-[#64748B] focus:outline-none focus:border-[#6366F1]/60 w-56"
             />
             <button

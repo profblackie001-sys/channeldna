@@ -17,6 +17,7 @@ import { YouTubePlayIcon } from './YouTubePlayIcon';
 import { AnalysisSettings, VideoCountOption, AnalysisDepth } from '../types';
 import { useSubscription } from '../context/SubscriptionContext';
 import { useCloudSync } from '../context/CloudSyncContext';
+import { validateChannelInput } from '../channelInput';
 
 interface LandingHeroProps {
   onStartAnalysis: (url: string, settings: AnalysisSettings) => void;
@@ -52,8 +53,13 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
     e.preventDefault();
     if (isLoading) return;
     const targetUrl = urlInput.trim();
-    if (!targetUrl) {
-      setInputError('Paste a YouTube channel URL or handle first — or pick a sample below.');
+    const validation = validateChannelInput(targetUrl);
+    if (!validation.ok) {
+      setInputError(
+        targetUrl
+          ? validation.error
+          : 'Paste a YouTube channel URL or handle first — or pick a sample below.'
+      );
       document.getElementById('channel-url-input')?.focus();
       return;
     }
@@ -135,7 +141,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
               Analyze a YouTube channel
             </h2>
             <p className="text-xs text-[#94A3B8] mt-0.5">
-              Paste a YouTube channel URL or handle
+              Accepted: youtube.com/@handle, @handle, channel URL, or a video link
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -214,7 +220,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 type="text"
                 value={urlInput}
                 onChange={(e) => { setUrlInput(e.target.value); if (inputError) setInputError(null); }}
-                placeholder="https://youtube.com/@channelname"
+                placeholder="youtube.com/@handle or @handle"
                 disabled={isLoading}
                 className="w-full pl-12 pr-4 py-3.5 bg-[#080B12] text-[#F8FAFC] placeholder-[#64748B] text-sm sm:text-base rounded-xl border border-white/[0.12] focus:border-[#6366F1] focus:ring-2 focus:ring-[#6366F1]/20 focus:outline-none transition-all font-mono"
               />

@@ -24,6 +24,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthGateView, PendingAnalysisRequest } from './components/AuthGateView';
 import { auth } from './firebase';
 import { authFetch } from './utils/authFetch';
+import { validateChannelInput } from './channelInput';
 import {
   NavView,
   AnalysisSettings,
@@ -224,37 +225,25 @@ function AppContent() {
     });
   };
 
-  // Helper to extract handle or name from URL
+  // Helper to extract handle or name from a validated channel input.
+  // Invalid input never reaches here (handleStartAnalysis rejects it), and
+  // the fallback is a neutral placeholder — never a fabricated @domain.
   const parseChannelInfo = (url: string) => {
-    let clean = url.trim();
-    let handle = '@channel';
-    let name = 'Channel Name';
-
-    if (clean.includes('/@')) {
-      const parts = clean.split('/@');
-      handle = '@' + parts[1].split('/')[0].split('?')[0];
-      name = handle.replace('@', '').replace(/[-_]/g, ' ');
-      name = name.charAt(0).toUpperCase() + name.slice(1);
-    } else if (clean.startsWith('@')) {
-      handle = clean;
-      name = clean.replace('@', '');
-      name = name.charAt(0).toUpperCase() + name.slice(1);
-    } else if (clean.includes('youtube.com/c/')) {
-      const parts = clean.split('/c/');
-      const raw = parts[1].split('/')[0].split('?')[0];
-      handle = '@' + raw;
-      name = raw;
-    } else if (clean.includes('youtube.com/channel/')) {
-      const parts = clean.split('/channel/');
-      const raw = parts[1].split('/')[0].split('?')[0];
-      handle = '@' + raw.substring(0, 10);
-      name = 'Channel ' + raw.substring(0, 6);
-    } else if (clean.length > 0) {
-      handle = clean.startsWith('@') ? clean : '@' + clean.replace(/\s+/g, '');
-      name = clean.replace('@', '');
+    const result = validateChannelInput(url);
+    if (!result.ok) return { handle: '@channel', name: 'Channel' };
+    if (result.type === 'handle' || result.type === 'custom') {
+      const raw = result.value.replace(/^@/, '');
+      const name = raw.replace(/[-_]/g, ' ');
+      return {
+        handle: `@${raw}`,
+        name: name.charAt(0).toUpperCase() + name.slice(1),
+      };
     }
-
-    return { handle, name };
+    if (result.type === 'channelId') {
+      return { handle: '@channel', name: `Channel ${result.value.substring(2, 8)}` };
+    }
+    // Video link: channel identity is only known after server resolution.
+    return { handle: '@channel', name: 'Channel' };
   };
 
   const executeAnalysis = async (url: string, newSettings: AnalysisSettings) => {
@@ -371,6 +360,14 @@ function AppContent() {
   const [pendingNavView, setPendingNavView] = useState<NavView | null>(null);
 
   const handleStartAnalysis = (url: string, newSettings: AnalysisSettings) => {
+    const validation = validateChannelInput(url);
+    if (!validation.ok) {
+      setErrorMessage(validation.error);
+      setCurrentView('landing');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setErrorMessage(null);
     const { handle, name } = parseChannelInfo(url);
     if (!user && !auth.currentUser) {
       const queued: PendingAnalysisRequest = {
@@ -479,6 +476,14 @@ function AppContent() {
 
       {/* Main View Switcher */}
       <div className="flex-1 flex flex-col">
+        {currentView === 'landing' && errorMessage && (
+          <div className="max-w-3xl mx-auto w-full px-4 pt-4">
+            <p role="alert" className="text-xs font-medium text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-lg px-3 py-2">
+              {errorMessage}
+            </p>
+          </div>
+        )}
+
         {currentView === 'landing' && (
           <LandingView
             onStartAnalysis={handleStartAnalysis}
