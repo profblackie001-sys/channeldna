@@ -37,18 +37,18 @@ export const WorkspaceInsightsPanel: React.FC<WorkspaceInsightsPanelProps> = ({
   return (
     <aside
       id="workspace-right-panel"
-      className="hidden xl:flex w-80 shrink-0 bg-[#0D111A] border-l border-white/[0.08] p-5 flex-col justify-between h-[calc(100vh-4rem)] sticky top-16 select-none overflow-y-auto space-y-6"
+      className="hidden 2xl:flex w-72 shrink-0 bg-[#101012] border-l border-white/[0.08] p-5 flex-col justify-between h-[calc(100vh-4rem)] sticky top-16 select-none overflow-y-auto space-y-6"
     >
       <div className="space-y-6">
         {/* Panel Header */}
         <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
           <div className="flex items-center gap-2">
-            <Cpu className="w-4 h-4 text-[#6366F1]" />
-            <h3 className="text-sm font-bold tracking-tight text-[#F8FAFC]">
+            <Cpu className="w-4 h-4 text-[#9BA3E8]" />
+            <h3 className="text-sm font-bold tracking-tight text-[#FAFAFA]">
               Insights Panel
             </h3>
           </div>
-          <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#151C2A] text-[#10B981] border border-[#10B981]/20">
+          <span className="px-2 py-0.5 rounded text-xs font-mono bg-[#1B1B1E] text-[#10B981] border border-[#10B981]/20">
             {analysis ? 'Online' : 'Observer v0.1'}
           </span>
         </div>
@@ -56,10 +56,10 @@ export const WorkspaceInsightsPanel: React.FC<WorkspaceInsightsPanelProps> = ({
         {/* Pattern Confidence Gauge Card */}
         <div
           id="insights-confidence-card"
-          className="bg-[#111827] border border-white/[0.08] rounded-xl p-4 space-y-3"
+          className="bg-[#141416] border border-white/[0.08] rounded-xl p-4 space-y-3"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#F8FAFC]">
+            <span className="text-xs font-semibold text-[#FAFAFA]">
               Pattern Confidence
             </span>
             <span className="text-xs font-mono text-[#10B981] font-bold">
@@ -68,14 +68,14 @@ export const WorkspaceInsightsPanel: React.FC<WorkspaceInsightsPanelProps> = ({
           </div>
 
           {/* Progress bar shell */}
-          <div className="w-full h-2 bg-[#0D111A] rounded-full overflow-hidden border border-white/[0.04]">
+          <div className="w-full h-2 bg-[#101012] rounded-full overflow-hidden border border-white/[0.04]">
             <div
-              className="h-full bg-gradient-to-r from-[#6366F1] to-[#10B981] transition-all duration-500 rounded-full"
+              className="h-full bg-gradient-to-r from-[#5E6AD2] to-[#10B981] transition-all duration-500 rounded-full"
               style={{ width: `${confidence}%` }}
             />
           </div>
 
-          <p className="text-[11px] text-[#94A3B8] leading-tight">
+          <p className="text-xs text-[#A8A8B0] leading-tight">
             {analysis
               ? `Grounded across ${analysis.channel.videoCount} analyzed videos with verified evidence tags.`
               : 'Confidence score calculates sample size against pattern consistency.'}
@@ -85,27 +85,27 @@ export const WorkspaceInsightsPanel: React.FC<WorkspaceInsightsPanelProps> = ({
         {/* Quick Findings Snapshot when analyzed */}
         {analysis && (
           <div className="space-y-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#8F8F98]">
               Quick Snapshot
             </span>
 
             <div className="space-y-2 text-xs">
-              <div className="p-3 rounded-xl bg-[#111827] border border-white/[0.06] space-y-1">
-                <span className="text-[10px] font-mono text-[#64748B] block">PRIMARY SUB-NICHE</span>
-                <span className="font-semibold text-[#F8FAFC] line-clamp-1">
+              <div className="p-3 rounded-xl bg-[#141416] border border-white/[0.06] space-y-1">
+                <span className="text-xs font-mono text-[#8F8F98] block">PRIMARY SUB-NICHE</span>
+                <span className="font-semibold text-[#FAFAFA] line-clamp-1">
                   {analysis.niche.subNiche}
                 </span>
               </div>
 
-              <div className="p-3 rounded-xl bg-[#111827] border border-white/[0.06] space-y-1">
-                <span className="text-[10px] font-mono text-[#64748B] block">LEAD TITLE FORMULA</span>
-                <span className="font-mono text-[11px] text-[#F59E0B] line-clamp-2">
+              <div className="p-3 rounded-xl bg-[#141416] border border-white/[0.06] space-y-1">
+                <span className="text-xs font-mono text-[#8F8F98] block">LEAD TITLE FORMULA</span>
+                <span className="font-mono text-xs text-[#F59E0B] line-clamp-2">
                   "{analysis.titlePatterns.recurringFormulas[0]?.formula || 'How to [X]'}"
                 </span>
               </div>
 
-              <div className="p-3 rounded-xl bg-[#111827] border border-white/[0.06] space-y-1">
-                <span className="text-[10px] font-mono text-[#64748B] block">DOMINANT THUMBNAIL</span>
+              <div className="p-3 rounded-xl bg-[#141416] border border-white/[0.06] space-y-1">
+                <span className="text-xs font-mono text-[#8F8F98] block">DOMINANT THUMBNAIL</span>
                 <span className="font-semibold text-[#F43F5E]">
                   {analysis.thumbnailPatterns.templates[0]?.name || 'Template A'} ({analysis.thumbnailPatterns.templates[0]?.percentage || 50}%)
                 </span>
@@ -117,10 +117,10 @@ export const WorkspaceInsightsPanel: React.FC<WorkspaceInsightsPanelProps> = ({
         {/* Analytical Pipeline Vectors */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#8F8F98]">
               Observable Vectors
             </span>
-            <span className="text-[10px] font-mono text-[#64748B]">
+            <span className="text-xs font-mono text-[#8F8F98]">
               {analysis ? '6 / 6 Active' : '6 Ready'}
             </span>
           </div>
@@ -129,10 +129,10 @@ export const WorkspaceInsightsPanel: React.FC<WorkspaceInsightsPanelProps> = ({
             {analysisVectors.map((v, idx) => (
               <div
                 key={idx}
-                className="flex items-center justify-between p-2.5 rounded-lg bg-[#111827] border border-white/[0.06] text-xs"
+                className="flex items-center justify-between p-2.5 rounded-lg bg-[#141416] border border-white/[0.06] text-xs"
               >
-                <span className="text-[#94A3B8] font-medium">{v.label}</span>
-                <span className="flex items-center gap-1.5 text-[10px] font-mono text-[#64748B]">
+                <span className="text-[#A8A8B0] font-medium">{v.label}</span>
+                <span className="flex items-center gap-1.5 text-xs font-mono text-[#8F8F98]">
                   {v.isDone ? (
                     <CheckCircle2 className="w-3 h-3 text-[#10B981]" />
                   ) : (
@@ -146,12 +146,12 @@ export const WorkspaceInsightsPanel: React.FC<WorkspaceInsightsPanelProps> = ({
         </div>
 
         {/* Integrity Notice */}
-        <div className="bg-[#111827] border border-white/[0.08] rounded-xl p-4 space-y-2.5">
+        <div className="bg-[#141416] border border-white/[0.08] rounded-xl p-4 space-y-2.5">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#10B981]" />
-            <span className="text-xs font-bold text-[#F8FAFC]">Observable Grounding</span>
+            <span className="text-xs font-bold text-[#FAFAFA]">Observable Grounding</span>
           </div>
-          <p className="text-[11px] text-[#94A3B8] leading-relaxed">
+          <p className="text-xs text-[#A8A8B0] leading-relaxed">
             All analysis derives strictly from public YouTube uploads. No private studio access required.
           </p>
         </div>
@@ -161,7 +161,7 @@ export const WorkspaceInsightsPanel: React.FC<WorkspaceInsightsPanelProps> = ({
       <div className="pt-4 border-t border-white/[0.08] space-y-2">
         <button
           onClick={() => onSelectTab('chat')}
-          className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-[#F8FAFC] bg-[#6366F1] hover:bg-[#4F46E5] transition-all cursor-pointer shadow-[0_0_16px_rgba(99,102,241,0.3)]"
+          className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-[#FAFAFA] bg-[#5E6AD2] hover:bg-[#4C58B8] transition-all cursor-pointer"
         >
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-amber-300" />
@@ -172,10 +172,10 @@ export const WorkspaceInsightsPanel: React.FC<WorkspaceInsightsPanelProps> = ({
 
         <button
           onClick={() => onSelectTab('dna')}
-          className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold text-[#94A3B8] hover:text-[#F8FAFC] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] transition-all cursor-pointer"
+          className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold text-[#A8A8B0] hover:text-[#FAFAFA] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] transition-all cursor-pointer"
         >
           <div className="flex items-center gap-2">
-            <Dna className="w-4 h-4 text-[#6366F1]" />
+            <Dna className="w-4 h-4 text-[#9BA3E8]" />
             <span>View Channel DNA</span>
           </div>
           <ArrowRight className="w-3.5 h-3.5" />

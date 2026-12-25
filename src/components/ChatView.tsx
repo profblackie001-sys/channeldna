@@ -53,19 +53,19 @@ const SUGGESTED_QUESTIONS = [
     id: 'visual-style',
     label: 'Video Visual Style',
     prompt: 'What is the video visual style?',
-    icon: <Film className="w-3.5 h-3.5 text-[#38BDF8]" />,
+    icon: <Film className="w-3.5 h-3.5 text-[#7DD3FC]" />,
   },
   {
     id: 'niche',
     label: 'Identify Niche & Audience',
     prompt: 'What niche and sub-niche is this channel really in, and who is its target audience?',
-    icon: <Target className="w-3.5 h-3.5 text-[#6366F1]" />,
+    icon: <Target className="w-3.5 h-3.5 text-[#9BA3E8]" />,
   },
   {
     id: 'pillars',
     label: 'Main Content Pillars',
     prompt: 'What are the main content pillars and recurring topic clusters for this channel?',
-    icon: <Layers className="w-3.5 h-3.5 text-[#38BDF8]" />,
+    icon: <Layers className="w-3.5 h-3.5 text-[#7DD3FC]" />,
   },
   {
     id: 'thumbnails',
@@ -101,7 +101,7 @@ const SUGGESTED_QUESTIONS = [
     id: 'reverse-engineer',
     label: 'Full 15-Point Breakdown',
     prompt: 'Reverse engineer this channel completely. Provide a comprehensive master breakdown across all observable vectors.',
-    icon: <Dna className="w-3.5 h-3.5 text-[#6366F1]" />,
+    icon: <Dna className="w-3.5 h-3.5 text-[#9BA3E8]" />,
   },
 ];
 
@@ -463,23 +463,23 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
   };
 
   return (
-    <div id="channeldna-chat-container" className="relative flex-1 flex min-w-0 overflow-hidden bg-[#0B0F19]">
+    <div id="channeldna-chat-container" className="relative flex-1 flex min-w-0 overflow-hidden bg-[#0E0E10]">
       {/* Center Conversation Workspace */}
       <div className="flex-1 min-w-0 flex flex-col h-[calc(100dvh-10rem)] md:h-[calc(100dvh-4rem)] overflow-hidden lg:border-r lg:border-white/[0.08]">
         {/* Chat Header */}
-        <div className="px-3 sm:px-6 py-3 sm:py-3.5 bg-[#0D111A] border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        <div className="px-3 sm:px-6 py-3 sm:py-3.5 bg-[#101012] border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#6366F1]/10 border border-[#6366F1]/20 flex items-center justify-center text-[#6366F1] shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-[#9BA3E8] shrink-0">
               <Sparkles className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-xs sm:text-sm font-bold text-[#F8FAFC] truncate">
+                <h1 className="text-xs sm:text-sm font-bold text-[#FAFAFA] truncate">
                   Channel Reverse Engineering Analyst
                 </h1>
               </div>
-              <p className="text-[11px] sm:text-xs text-[#94A3B8] truncate">
-                Evidence-grounded intelligence for <span className="text-[#6366F1] font-mono">{analysis.channel.handle}</span> ({analysis.channel.videoCount} videos)
+              <p className="text-xs sm:text-xs text-[#A8A8B0] truncate">
+                Evidence-grounded intelligence for <span className="text-[#9BA3E8] font-mono">{analysis.channel.handle}</span> ({analysis.channel.videoCount} videos)
               </p>
             </div>
           </div>
@@ -498,8 +498,8 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
               }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
                 isDeepAnalysis
-                  ? 'bg-[#6366F1] text-white border-[#6366F1] shadow-lg shadow-[#6366F1]/25'
-                  : 'bg-white/[0.04] text-[#94A3B8] hover:text-[#F8FAFC] border-white/[0.08] hover:bg-white/[0.08]'
+                  ? 'bg-[#5E6AD2] text-white border-[#5E6AD2]'
+                  : 'bg-white/[0.04] text-[#A8A8B0] hover:text-[#FAFAFA] border-white/[0.08] hover:bg-white/[0.08]'
               }`}
               title="Deep Analysis queries all cross-vector metrics and correlates subtle packaging signals"
             >
@@ -508,11 +508,11 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
               ) : !isPaid ? (
                 <Lock className="w-3.5 h-3.5 text-amber-400" />
               ) : (
-                <Zap className="w-3.5 h-3.5 text-[#94A3B8]" />
+                <Zap className="w-3.5 h-3.5 text-[#A8A8B0]" />
               )}
               <span>Deep Analysis</span>
               {!isPaid && (
-                <span className="text-[10px] font-bold text-amber-400 bg-amber-400/10 px-1 rounded">CREATOR</span>
+                <span className="text-xs font-bold text-amber-400 bg-amber-400/10 px-1 rounded">CREATOR</span>
               )}
               {isDeepAnalysis && (
                 <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
@@ -523,12 +523,12 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
             <button
               id="btn-open-saved-insights"
               onClick={() => setIsInsightsModalOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[#F8FAFC] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[#FAFAFA] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] transition-colors cursor-pointer"
             >
               <Bookmark className="w-3.5 h-3.5 text-[#F59E0B]" />
               <span>Saved Insights</span>
               {savedInsights.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[#F59E0B] text-black font-bold">
+                <span className="px-1.5 py-0.2 rounded-full text-xs font-mono bg-[#F59E0B] text-black font-bold">
                   {savedInsights.length}
                 </span>
               )}
@@ -551,7 +551,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
             <button
               id="btn-open-blueprint-export"
               onClick={() => setIsBlueprintModalOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[#F8FAFC] bg-[#6366F1]/15 hover:bg-[#6366F1]/25 text-[#6366F1] border border-[#6366F1]/30 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[#FAFAFA] bg-white/[0.04] hover:bg-white/[0.08] text-[#9BA3E8] border border-white/[0.1] transition-colors cursor-pointer"
               title="Export structured channel blueprint"
             >
               <FileCode2 className="w-3.5 h-3.5" />
@@ -562,7 +562,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
             {messages.length > 0 && (
               <button
                 onClick={handleClearChat}
-                className="p-1.5 text-[#94A3B8] hover:text-[#F43F5E] hover:bg-white/[0.04] rounded-lg transition-colors cursor-pointer"
+                className="p-1.5 text-[#A8A8B0] hover:text-[#F43F5E] hover:bg-white/[0.04] rounded-lg transition-colors cursor-pointer"
                 title="Clear conversation"
               >
                 <Trash2 className="w-4 h-4" />
@@ -574,19 +574,19 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
               onClick={() => setShowDnaInspector(!showDnaInspector)}
               className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
                 showDnaInspector
-                  ? 'bg-white/[0.08] text-[#F8FAFC] border-white/[0.12]'
-                  : 'bg-white/[0.02] text-[#94A3B8] border-white/[0.06]'
+                  ? 'bg-white/[0.08] text-[#FAFAFA] border-white/[0.12]'
+                  : 'bg-white/[0.02] text-[#A8A8B0] border-white/[0.06]'
               }`}
               title="Toggle Channel DNA Live Inspector"
             >
-              <Dna className="w-4 h-4 text-[#6366F1]" />
+              <Dna className="w-4 h-4 text-[#9BA3E8]" />
             </button>
           </div>
         </div>
 
         {/* Quick Command Action Pills */}
-        <div className="px-3 sm:px-6 py-2 bg-[#080B12]/80 border-b border-white/[0.06] flex items-center gap-1.5 overflow-x-auto select-none scrollbar-none shrink-0">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#64748B] shrink-0 mr-1">
+        <div className="px-3 sm:px-6 py-2 bg-[#0A0A0B]/80 border-b border-white/[0.06] flex items-center gap-1.5 overflow-x-auto select-none scrollbar-none shrink-0">
+          <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#8F8F98] shrink-0 mr-1">
             Quick Vector:
           </span>
           {QUICK_COMMANDS.map((cmd) => (
@@ -594,9 +594,9 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
               key={cmd.cmd}
               onClick={() => handleSendMessage(cmd.prompt)}
               disabled={isStreaming}
-              className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-mono font-medium text-[#94A3B8] hover:text-[#F8FAFC] bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.06] hover:border-white/[0.12] transition-all cursor-pointer disabled:opacity-50"
+              className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-mono font-medium text-[#A8A8B0] hover:text-[#FAFAFA] bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.06] hover:border-white/[0.12] transition-all cursor-pointer disabled:opacity-50"
             >
-              <span className="text-[#6366F1]">{cmd.cmd}</span>
+              <span className="text-[#9BA3E8]">{cmd.cmd}</span>
               <span>{cmd.label}</span>
             </button>
           ))}
@@ -607,28 +607,28 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
           {messages.length === 0 ? (
             /* Welcome / Zero State */
             <div className="max-w-2xl mx-auto py-4 sm:py-8 text-center space-y-5 sm:space-y-6 animate-fadeIn">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#6366F1]/20 to-[#4F46E5]/10 border border-[#6366F1]/30 flex items-center justify-center text-[#6366F1] mx-auto shadow-xl">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#5E6AD2]/20 to-[#4C58B8]/10 border border-white/[0.1] flex items-center justify-center text-[#9BA3E8] mx-auto">
                 <Dna className="w-6 h-6 sm:w-7 sm:h-7" />
               </div>
 
               <div className="space-y-2">
-                <h2 className="text-lg sm:text-xl font-bold text-[#F8FAFC] tracking-tight">
-                  Ask me anything about <span className="text-[#6366F1]">{analysis.channel.name}</span>
+                <h2 className="text-lg sm:text-xl font-bold text-[#FAFAFA] tracking-tight">
+                  Ask me anything about <span className="text-[#9BA3E8]">{analysis.channel.name}</span>
                 </h2>
-                <p className="text-xs text-[#94A3B8] max-w-lg mx-auto leading-relaxed">
+                <p className="text-xs text-[#A8A8B0] max-w-lg mx-auto leading-relaxed">
                   I am the Channel Reverse Engineering Analyst. I cross-reference public uploads, title syntax, thumbnail templates, editing cadence, and grounded evidence to decode this channel's observable system.
                 </p>
               </div>
 
               {/* Safety & Grounding Badge */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#10B981]/10 border border-[#10B981]/20 text-[11px] font-mono text-[#10B981]">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#10B981]/10 border border-[#10B981]/20 text-xs font-mono text-[#10B981]">
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>Evidence-Grounded • Cited From Public Channel Uploads</span>
               </div>
 
               {/* Suggested Questions Grid */}
               <div className="text-left pt-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] mb-3 text-center">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#8F8F98] mb-3 text-center">
                   Recommended Reverse-Engineering Queries
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -636,17 +636,17 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
                     <button
                       key={q.id}
                       onClick={() => handleSendMessage(q.prompt)}
-                      className="p-3 rounded-xl bg-[#111827] border border-white/[0.08] hover:border-[#6366F1]/40 hover:bg-[#1F2937] transition-all text-left group cursor-pointer flex items-start gap-2.5 shadow-sm"
+                      className="p-3 rounded-xl bg-[#141416] border border-white/[0.08] hover:border-white/[0.1] hover:bg-[#1F2937] transition-all text-left group cursor-pointer flex items-start gap-2.5 shadow-sm"
                     >
-                      <div className="p-1.5 rounded-lg bg-white/[0.04] group-hover:bg-[#6366F1]/10 transition-colors shrink-0 mt-0.5">
+                      <div className="p-1.5 rounded-lg bg-white/[0.04] group-hover:bg-white/[0.04] transition-colors shrink-0 mt-0.5">
                         {q.icon}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="text-xs font-semibold text-[#F8FAFC] group-hover:text-[#6366F1] transition-colors flex items-center justify-between">
+                        <div className="text-xs font-semibold text-[#FAFAFA] group-hover:text-[#9BA3E8] transition-colors flex items-center justify-between">
                           <span>{q.label}</span>
-                          <ArrowRight className="w-3 h-3 text-[#64748B] group-hover:text-[#6366F1] group-hover:translate-x-0.5 transition-all opacity-0 group-hover:opacity-100" />
+                          <ArrowRight className="w-3 h-3 text-[#8F8F98] group-hover:text-[#9BA3E8] group-hover:translate-x-0.5 transition-all opacity-0 group-hover:opacity-100" />
                         </div>
-                        <p className="text-[11px] text-[#94A3B8] line-clamp-2 mt-0.5 leading-relaxed">
+                        <p className="text-xs text-[#A8A8B0] line-clamp-2 mt-0.5 leading-relaxed">
                           {q.prompt}
                         </p>
                       </div>
@@ -667,7 +667,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
                   } animate-fadeIn`}
                 >
                   {isAssistant && (
-                    <div className="hidden sm:flex w-8 h-8 rounded-xl bg-[#6366F1]/15 border border-[#6366F1]/30 items-center justify-center text-[#6366F1] shrink-0 mt-0.5">
+                    <div className="hidden sm:flex w-8 h-8 rounded-xl bg-white/[0.04] border border-white/[0.1] items-center justify-center text-[#9BA3E8] shrink-0 mt-0.5">
                       <Sparkles className="w-4 h-4" />
                     </div>
                   )}
@@ -675,17 +675,17 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
                   <div
                     className={`max-w-[92%] sm:max-w-[85%] rounded-2xl p-3.5 sm:p-4.5 space-y-3 ${
                       isAssistant
-                        ? 'bg-[#111827] border border-white/[0.1] text-[#F8FAFC] shadow-lg'
-                        : 'bg-[#6366F1] text-white rounded-br-none shadow-md'
+                        ? 'bg-[#141416] border border-white/[0.1] text-[#FAFAFA]'
+                        : 'bg-[#5E6AD2] text-white rounded-br-none shadow-md'
                     }`}
                   >
                     {/* Assistant Metadata / Badges Header */}
                     {isAssistant && (
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/[0.06]">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-xs font-bold text-[#F8FAFC]">Strategy Analyst</span>
+                          <span className="text-xs font-bold text-[#FAFAFA]">Strategy Analyst</span>
                           {msg.isDeepAnalysis && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-amber-500/15 text-amber-300 font-bold border border-amber-500/30 flex items-center gap-1">
+                            <span className="px-2 py-0.5 rounded text-xs font-mono uppercase bg-amber-500/15 text-amber-300 font-bold border border-amber-500/30 flex items-center gap-1">
                               <Zap className="w-2.5 h-2.5" />
                               Deep Mode
                             </span>
@@ -693,7 +693,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
                           {msg.retrievedVectors?.map((vec) => (
                             <span
                               key={vec}
-                              className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.06] text-[#94A3B8] border border-white/[0.08]"
+                              className="px-2 py-0.5 rounded text-xs font-mono bg-white/[0.06] text-[#A8A8B0] border border-white/[0.08]"
                             >
                               {vec}
                             </span>
@@ -705,7 +705,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
                           <div className="flex items-center gap-1">
                             <button
                               onClick={() => handleCopyMessage(msg.id, msg.content)}
-                              className="p-1.5 text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.06] rounded-md transition-colors cursor-pointer"
+                              className="p-1.5 text-[#A8A8B0] hover:text-[#FAFAFA] hover:bg-white/[0.06] rounded-md transition-colors cursor-pointer"
                               title="Copy response"
                             >
                               {copiedMsgId === msg.id ? (
@@ -716,10 +716,10 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
                             </button>
                             <button
                               onClick={() => handleSaveInsight(msg)}
-                              className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                              className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                                 savedInsightSuccessId === msg.id
                                   ? 'bg-[#10B981]/20 text-[#10B981]'
-                                  : 'text-[#94A3B8] hover:text-[#F59E0B] hover:bg-white/[0.06]'
+                                  : 'text-[#A8A8B0] hover:text-[#F59E0B] hover:bg-white/[0.06]'
                               }`}
                               title="Save this analytical insight"
                             >
@@ -741,14 +741,14 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
                     )}
 
                     {/* Markdown Formatted Body */}
-                    <div className="text-xs leading-relaxed overflow-x-auto prose prose-invert max-w-none prose-p:my-1.5 prose-headings:my-2 prose-ul:my-1.5 prose-li:my-0.5 prose-table:my-2 prose-th:p-2 prose-td:p-2 prose-th:bg-[#0D111A] prose-td:border-white/[0.06] prose-th:border-white/[0.08]">
+                    <div className="text-xs leading-relaxed overflow-x-auto prose prose-invert max-w-none prose-p:my-1.5 prose-headings:my-2 prose-ul:my-1.5 prose-li:my-0.5 prose-table:my-2 prose-th:p-2 prose-td:p-2 prose-th:bg-[#101012] prose-td:border-white/[0.06] prose-th:border-white/[0.08]">
                       {msg.content ? (
                         <div className="markdown-body">
                           <Markdown>{msg.content}</Markdown>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-2 py-2 text-[#94A3B8] font-mono text-xs">
-                          <div className="w-2 h-2 rounded-full bg-[#6366F1] animate-ping" />
+                        <div className="flex items-center gap-2 py-2 text-[#A8A8B0] font-mono text-xs">
+                          <div className="w-2 h-2 rounded-full bg-[#5E6AD2] animate-ping" />
                           <span>Cross-referencing channel vectors & grounding evidence...</span>
                         </div>
                       )}
@@ -763,7 +763,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
                               expandedEvidenceId === msg.id ? null : msg.id
                             )
                           }
-                          className="w-full flex items-center justify-between text-[11px] font-mono text-[#94A3B8] hover:text-[#F8FAFC] py-1 cursor-pointer"
+                          className="w-full flex items-center justify-between text-xs font-mono text-[#A8A8B0] hover:text-[#FAFAFA] py-1 cursor-pointer"
                         >
                           <span className="flex items-center gap-1.5">
                             <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
@@ -777,21 +777,21 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
                         </button>
 
                         {expandedEvidenceId === msg.id && (
-                          <div className="mt-2 p-3 rounded-lg bg-[#080B12] border border-white/[0.06] space-y-2 text-[11px] animate-fadeIn">
-                            <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                          <div className="mt-2 p-3 rounded-lg bg-[#0A0A0B] border border-white/[0.06] space-y-2 text-xs animate-fadeIn">
+                            <div className="text-xs font-bold uppercase tracking-wider text-[#8F8F98]">
                               Observational Evidence Slices:
                             </div>
                             <div className="space-y-1.5">
                               {analysis.evidenceEngine.slice(0, 4).map((ev, i) => (
                                 <div
                                   key={i}
-                                  className="p-2 rounded bg-[#111827] border border-white/[0.04] text-[#CBD5E1]"
+                                  className="p-2 rounded bg-[#141416] border border-white/[0.04] text-[#D4D4D8]"
                                 >
-                                  <div className="flex items-center justify-between text-[10px] text-[#6366F1] font-mono mb-0.5">
+                                  <div className="flex items-center justify-between text-xs text-[#9BA3E8] font-mono mb-0.5">
                                     <span>{ev.finding}</span>
                                     <span>Confidence: {ev.confidence}%</span>
                                   </div>
-                                  <div className="text-[10px] text-[#94A3B8]">
+                                  <div className="text-xs text-[#A8A8B0]">
                                     {ev.evidence.join(' • ')}
                                   </div>
                                 </div>
@@ -804,7 +804,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
                   </div>
 
                   {!isAssistant && (
-                    <div className="hidden sm:flex w-8 h-8 rounded-xl bg-white/[0.08] border border-white/[0.12] items-center justify-center text-[#F8FAFC] shrink-0 mt-0.5 font-bold text-xs">
+                    <div className="hidden sm:flex w-8 h-8 rounded-xl bg-white/[0.08] border border-white/[0.12] items-center justify-center text-[#FAFAFA] shrink-0 mt-0.5 font-bold text-xs">
                       U
                     </div>
                   )}
@@ -816,8 +816,8 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
         </div>
 
         {/* Bottom Input Area */}
-        <div className="p-3 sm:p-4 bg-[#0D111A] border-t border-white/[0.08] space-y-2 shrink-0">
-          <div className="relative flex items-end gap-2 bg-[#111827] border border-white/[0.1] focus-within:border-[#6366F1] rounded-xl p-2 transition-all">
+        <div className="p-3 sm:p-4 bg-[#101012] border-t border-white/[0.08] space-y-2 shrink-0">
+          <div className="relative flex items-end gap-2 bg-[#141416] border border-white/[0.1] focus-within:border-[#5E6AD2] rounded-xl p-2 transition-all">
             <textarea
               ref={textareaRef}
               id="input-chat-query"
@@ -830,7 +830,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
               }}
               onKeyDown={handleKeyDown}
               placeholder="Ask anything about this channel (e.g., '/niche')..."
-              className="flex-1 bg-transparent text-xs text-[#F8FAFC] placeholder-[#64748B] resize-none focus:outline-none px-2 py-1 max-h-28 overflow-y-auto"
+              className="flex-1 bg-transparent text-xs text-[#FAFAFA] placeholder-[#8F8F98] resize-none focus:outline-none px-2 py-1 max-h-28 overflow-y-auto"
             />
 
             {isStreaming ? (
@@ -847,7 +847,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
                 id="btn-send-chat"
                 onClick={() => handleSendMessage()}
                 disabled={!input.trim()}
-                className="p-2 bg-[#6366F1] hover:bg-[#4F46E5] disabled:opacity-30 disabled:hover:bg-[#6366F1] text-white rounded-lg transition-colors cursor-pointer shrink-0"
+                className="p-2 bg-[#5E6AD2] hover:bg-[#4C58B8] disabled:opacity-30 disabled:hover:bg-[#5E6AD2] text-white rounded-lg transition-colors cursor-pointer shrink-0"
                 title="Send query"
               >
                 <Send className="w-4 h-4" />
@@ -856,7 +856,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
           </div>
 
           {/* Grounding Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-[#64748B] px-1">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-[#8F8F98] px-1">
             <span className="flex items-center gap-1">
               <ShieldCheck className="w-3 h-3 text-[#10B981] shrink-0" />
               Grounded in verified uploads, visuals & spoken transcripts
@@ -875,22 +875,22 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
           />
           <div
             id="chat-dna-live-inspector"
-            className="fixed inset-y-0 right-0 z-50 w-80 max-w-[88vw] shadow-2xl lg:static lg:z-auto lg:w-80 lg:shadow-none shrink-0 bg-[#0D111A] flex flex-col lg:h-[calc(100dvh-4rem)] overflow-y-auto border-l border-white/[0.08] p-4 space-y-4 select-none"
+            className="fixed inset-y-0 right-0 z-50 w-80 max-w-[88vw] lg:static lg:z-auto lg:w-80 lg:shadow-none shrink-0 bg-[#101012] flex flex-col lg:h-[calc(100dvh-4rem)] overflow-y-auto border-l border-white/[0.08] p-4 space-y-4 select-none"
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-2 border-b border-white/[0.08]">
               <div className="flex items-center gap-2">
-                <Dna className="w-4 h-4 text-[#6366F1]" />
-                <span className="text-xs font-bold text-[#F8FAFC]">Live Channel DNA</span>
+                <Dna className="w-4 h-4 text-[#9BA3E8]" />
+                <span className="text-xs font-bold text-[#FAFAFA]">Live Channel DNA</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono text-[#10B981] bg-[#10B981]/10 font-bold border border-[#10B981]/20">
+                <span className="px-1.5 py-0.5 rounded text-xs font-mono text-[#10B981] bg-[#10B981]/10 font-bold border border-[#10B981]/20">
                   {analysis.channelDNA.confidence.overall}% Match
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowDnaInspector(false)}
-                  className="lg:hidden p-1 text-[#94A3B8] hover:text-white rounded-md hover:bg-white/[0.06] cursor-pointer"
+                  className="lg:hidden p-1 text-[#A8A8B0] hover:text-white rounded-md hover:bg-white/[0.06] cursor-pointer"
                   aria-label="Close Live Channel DNA drawer"
                 >
                   <X className="w-4 h-4" />
@@ -899,66 +899,66 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
             </div>
 
           {/* Niche & Positioning Card */}
-          <div className="p-3 rounded-xl bg-[#111827] border border-white/[0.08] space-y-2">
+          <div className="p-3 rounded-xl bg-[#141416] border border-white/[0.08] space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Niche Matrix</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#8F8F98]">Niche Matrix</span>
               <button
                 onClick={() => handleSendMessage('Explain the exact positioning and audience of this channel in depth.')}
-                className="text-[10px] text-[#6366F1] hover:underline cursor-pointer"
+                className="text-xs text-[#9BA3E8] hover:underline cursor-pointer"
               >
                 Ask AI
               </button>
             </div>
-            <div className="text-xs font-bold text-[#F8FAFC]">{analysis.niche.primaryNiche}</div>
-            <div className="text-[11px] text-[#CBD5E1] font-mono">Sub: {analysis.niche.subNiche}</div>
-            <div className="p-2 rounded bg-[#080B12] text-[10px] text-[#94A3B8] leading-relaxed">
-              <span className="text-[#6366F1] font-semibold">Target:</span> {analysis.niche.targetAudience}
+            <div className="text-xs font-bold text-[#FAFAFA]">{analysis.niche.primaryNiche}</div>
+            <div className="text-xs text-[#D4D4D8] font-mono">Sub: {analysis.niche.subNiche}</div>
+            <div className="p-2 rounded bg-[#0A0A0B] text-xs text-[#A8A8B0] leading-relaxed">
+              <span className="text-[#9BA3E8] font-semibold">Target:</span> {analysis.niche.targetAudience}
             </div>
           </div>
 
           {/* Content Pillars Card */}
-          <div className="p-3 rounded-xl bg-[#111827] border border-white/[0.08] space-y-2">
+          <div className="p-3 rounded-xl bg-[#141416] border border-white/[0.08] space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Top Content Pillars</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#8F8F98]">Top Content Pillars</span>
               <button
                 onClick={() => handleSendMessage('Break down the content pillars and what topics perform best.')}
-                className="text-[10px] text-[#6366F1] hover:underline cursor-pointer"
+                className="text-xs text-[#9BA3E8] hover:underline cursor-pointer"
               >
                 Ask AI
               </button>
             </div>
             <div className="space-y-1.5">
               {analysis.contentPillars.slice(0, 3).map((p) => (
-                <div key={p.id} className="flex items-center justify-between text-[11px]">
-                  <span className="text-[#CBD5E1] truncate pr-2">{p.name}</span>
-                  <span className="font-mono text-[#6366F1] font-bold">{p.percentage}%</span>
+                <div key={p.id} className="flex items-center justify-between text-xs">
+                  <span className="text-[#D4D4D8] truncate pr-2">{p.name}</span>
+                  <span className="font-mono text-[#9BA3E8] font-bold">{p.percentage}%</span>
                 </div>
               ))}
             </div>
           </div>
 
           {/* Thumbnail Templates Card */}
-          <div className="p-3 rounded-xl bg-[#111827] border border-white/[0.08] space-y-2">
+          <div className="p-3 rounded-xl bg-[#141416] border border-white/[0.08] space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Thumbnail System</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#8F8F98]">Thumbnail System</span>
               <button
                 onClick={() => handleSendMessage('Deconstruct the thumbnail system and explain the main template design rules.')}
-                className="text-[10px] text-[#6366F1] hover:underline cursor-pointer"
+                className="text-xs text-[#9BA3E8] hover:underline cursor-pointer"
               >
                 Ask AI
               </button>
             </div>
-            <div className="text-[11px] text-[#CBD5E1]">
-              <span className="text-[#94A3B8]">Composition:</span> {analysis.thumbnailPatterns.composition}
+            <div className="text-xs text-[#D4D4D8]">
+              <span className="text-[#A8A8B0]">Composition:</span> {analysis.thumbnailPatterns.composition}
             </div>
-            <div className="text-[11px] text-[#CBD5E1]">
-              <span className="text-[#94A3B8]">Hierarchy:</span> {analysis.thumbnailPatterns.visualHierarchy}
+            <div className="text-xs text-[#D4D4D8]">
+              <span className="text-[#A8A8B0]">Hierarchy:</span> {analysis.thumbnailPatterns.visualHierarchy}
             </div>
             <div className="flex flex-wrap gap-1 pt-1">
               {analysis.thumbnailPatterns.colorPatterns.slice(0, 3).map((c, i) => (
                 <span
                   key={i}
-                  className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[#080B12] text-[#CBD5E1] border border-white/[0.06]"
+                  className="px-1.5 py-0.5 rounded text-xs font-mono bg-[#0A0A0B] text-[#D4D4D8] border border-white/[0.06]"
                 >
                   {c}
                 </span>
@@ -967,34 +967,34 @@ export const ChatView: React.FC<ChatViewProps> = ({ analysis, onNavigateToTab, o
           </div>
 
           {/* Editing & Pacing Card */}
-          <div className="p-3 rounded-xl bg-[#111827] border border-white/[0.08] space-y-2">
+          <div className="p-3 rounded-xl bg-[#141416] border border-white/[0.08] space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Editing & Pacing</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#8F8F98]">Editing & Pacing</span>
               <button
                 onClick={() => handleSendMessage('Analyze the editing pace, cut frequency, and viewer retention cues.')}
-                className="text-[10px] text-[#6366F1] hover:underline cursor-pointer"
+                className="text-xs text-[#9BA3E8] hover:underline cursor-pointer"
               >
                 Ask AI
               </button>
             </div>
-            <div className="text-[11px] text-[#CBD5E1] flex justify-between">
-              <span className="text-[#94A3B8]">Cadence:</span>
+            <div className="text-xs text-[#D4D4D8] flex justify-between">
+              <span className="text-[#A8A8B0]">Cadence:</span>
               <span className="font-mono text-[#10B981] font-bold">{analysis.pacing.overallCadence}</span>
             </div>
-            <div className="text-[11px] text-[#CBD5E1] flex justify-between">
-              <span className="text-[#94A3B8]">Cut Frequency:</span>
-              <span className="font-mono text-[#CBD5E1]">{analysis.editingPatterns.shotCutFrequency}</span>
+            <div className="text-xs text-[#D4D4D8] flex justify-between">
+              <span className="text-[#A8A8B0]">Cut Frequency:</span>
+              <span className="font-mono text-[#D4D4D8]">{analysis.editingPatterns.shotCutFrequency}</span>
             </div>
-            <div className="text-[11px] text-[#CBD5E1] flex justify-between">
-              <span className="text-[#94A3B8]">B-Roll Mix:</span>
-              <span className="font-mono text-[#6366F1]">~{analysis.editingPatterns.bRollPercent}%</span>
+            <div className="text-xs text-[#D4D4D8] flex justify-between">
+              <span className="text-[#A8A8B0]">B-Roll Mix:</span>
+              <span className="font-mono text-[#9BA3E8]">~{analysis.editingPatterns.bRollPercent}%</span>
             </div>
           </div>
 
           {/* Grounded Evidence Items */}
-          <div className="p-3 rounded-xl bg-[#111827] border border-white/[0.08] space-y-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Sample Grounding</span>
-            <div className="space-y-1 text-[10px] text-[#94A3B8] font-mono">
+          <div className="p-3 rounded-xl bg-[#141416] border border-white/[0.08] space-y-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#8F8F98]">Sample Grounding</span>
+            <div className="space-y-1 text-xs text-[#A8A8B0] font-mono">
               <div>• Total Analyzed: {analysis.channel.videoCount} videos</div>
               <div>• Evidence Points: {analysis.evidenceEngine.length} verified</div>
               <div>• Title Syntaxes: {analysis.titlePatterns.recurringFormulas.length} formulas</div>

@@ -75,40 +75,40 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     <div id="history-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#FAFAFA]">
             Analysis History & Cloud Library
           </h1>
-          <p className="text-sm text-[#94A3B8] mt-1">
+          <p className="text-sm text-[#A8A8B0] mt-1">
             Audit logs, synced channel reverse-engineering snapshots, and saved production skills.
           </p>
         </div>
       </div>
 
       {/* Cross-Device Cloud Sync Banner */}
-      <div className="bg-[#111827] border border-white/[0.08] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start sm:items-center gap-3.5">
           <div
             className={`p-2.5 rounded-xl border shrink-0 ${
               user
                 ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
-                : 'bg-[#6366F1]/10 border-[#6366F1]/25 text-[#818CF8]'
+                : 'bg-white/[0.04] border-white/[0.1] text-[#9BA3E8]'
             }`}
           >
             <Cloud className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-sm font-bold text-[#F8FAFC]">
+              <h2 className="text-sm font-bold text-[#FAFAFA]">
                 {user ? 'Cross-Device Cloud Sync Active' : 'Sync Across Phone & Computer'}
               </h2>
               {isSyncing && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#818CF8]">
+                <span className="inline-flex items-center gap-1 text-xs font-mono text-[#9BA3E8]">
                   <Loader2 className="w-3 h-3 animate-spin" />
                   Syncing...
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#94A3B8] mt-0.5">
+            <p className="text-xs text-[#A8A8B0] mt-0.5">
               {user
                 ? `Signed in as ${user.email} — ${cloudAnalyses.length} channels, ${cloudSkills.length} build skills synced in real time.`
                 : 'Sign in with Google once to back up analyzed channels, blueprints, and extracted Claude Code workflows across all your devices.'}
@@ -121,7 +121,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             type="button"
             onClick={signInWithGoogle}
             disabled={isSigningIn}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#6366F1] hover:bg-[#5558E3] transition-colors cursor-pointer shrink-0 disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#5E6AD2] hover:bg-[#4C58B8] transition-colors cursor-pointer shrink-0 disabled:opacity-60"
           >
             {isSigningIn ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogIn className="w-3.5 h-3.5" />}
             <span>Sign in with Google</span>
@@ -134,45 +134,45 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-[#F8FAFC] flex items-center gap-2">
-                <Code2 className="w-4 h-4 text-[#A78BFA]" />
+              <h2 className="text-base font-bold text-[#FAFAFA] flex items-center gap-2">
+                <Code2 className="w-4 h-4 text-[#9BA3E8]" />
                 <span>Synced Build Skills & Code Workflows</span>
               </h2>
-              <p className="text-xs text-[#94A3B8] mt-0.5">
+              <p className="text-xs text-[#A8A8B0] mt-0.5">
                 Copy any extracted Claude Code / production skill directly on desktop or mobile.
               </p>
             </div>
-            <span className="text-xs font-mono text-[#64748B]">{cloudSkills.length} saved</span>
+            <span className="text-xs font-mono text-[#8F8F98]">{cloudSkills.length} saved</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {cloudSkills.map((skill) => (
               <div
                 key={skill.id}
-                className="bg-[#111827] border border-white/[0.08] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4"
+                className="bg-[#141416] border border-white/[0.08] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4"
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm font-bold text-[#F8FAFC] truncate">
+                        <h3 className="text-sm font-bold text-[#FAFAFA] truncate">
                           {skill.channelName}
                         </h3>
                         {skill.isCodeDriven && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-mono font-bold bg-white/[0.04] text-[#9BA3E8] border border-white/[0.1]">
                             <Code2 className="w-2.5 h-2.5" />
                             Code-Driven
                           </span>
                         )}
                       </div>
-                      <span className="text-xs font-mono text-[#64748B]">{skill.channelHandle}</span>
+                      <span className="text-xs font-mono text-[#8F8F98]">{skill.channelHandle}</span>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => handleDeleteSkill(skill.id)}
                       disabled={deletingId === skill.id}
-                      className="p-1.5 rounded-lg text-[#64748B] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-50"
+                      className="p-1.5 rounded-lg text-[#8F8F98] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-50"
                       title="Delete saved skill from cloud"
                     >
                       {deletingId === skill.id ? (
@@ -183,7 +183,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     </button>
                   </div>
 
-                  <p className="text-xs text-[#CBD5E1] leading-relaxed line-clamp-2">
+                  <p className="text-xs text-[#D4D4D8] leading-relaxed line-clamp-2">
                     {skill.creationMethodSummary}
                   </p>
 
@@ -192,7 +192,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       {skill.detectedStack.slice(0, 6).map((tech, idx) => (
                         <span
                           key={`${tech}-${idx}`}
-                          className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#0D111A] text-[#CBD5E1] border border-white/[0.06]"
+                          className="px-2 py-0.5 rounded-md text-xs font-medium bg-[#101012] text-[#D4D4D8] border border-white/[0.06]"
                         >
                           {tech}
                         </span>
@@ -202,7 +202,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 </div>
 
                 <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-mono text-[#64748B]">
+                  <span className="text-xs font-mono text-[#8F8F98]">
                     {skill.tutorialsCount} source tutorials
                   </span>
                   <button
@@ -211,7 +211,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                       copiedSkillId === skill.id
                         ? 'bg-emerald-500 text-black'
-                        : 'bg-[#6366F1]/15 hover:bg-[#6366F1]/25 text-[#818CF8] border border-[#6366F1]/30'
+                        : 'bg-white/[0.04] hover:bg-white/[0.08] text-[#9BA3E8] border border-white/[0.1]'
                     }`}
                   >
                     {copiedSkillId === skill.id ? (
@@ -236,29 +236,29 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       {/* Analyzed Channels List */}
       {savedAnalyses.length === 0 ? (
         /* Empty State */
-        <div className="bg-[#111827] border border-white/[0.08] border-dashed rounded-2xl p-12 text-center flex flex-col items-center justify-center">
-          <div className="p-4 rounded-2xl bg-[#0D111A] border border-white/[0.08] mb-4">
-            <History className="w-8 h-8 text-[#94A3B8]" />
+        <div className="bg-[#141416] border border-white/[0.08] border-dashed rounded-2xl p-12 text-center flex flex-col items-center justify-center">
+          <div className="p-4 rounded-2xl bg-[#101012] border border-white/[0.08] mb-4">
+            <History className="w-8 h-8 text-[#A8A8B0]" />
           </div>
-          <h3 className="text-lg font-bold text-[#F8FAFC] mb-1">
+          <h3 className="text-lg font-bold text-[#FAFAFA] mb-1">
             No analysis runs recorded
           </h3>
-          <p className="text-sm text-[#94A3B8] max-w-sm mb-6">
+          <p className="text-sm text-[#A8A8B0] max-w-sm mb-6">
             Every channel you inspect will be timestamped with versioned pattern snapshots.
           </p>
           <button
             onClick={onAnalyzeNew}
-            className="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#151C2A] hover:bg-[#1E293B] border border-white/10 transition-all flex items-center gap-2 cursor-pointer"
+            className="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#1B1B1E] hover:bg-[#26262A] border border-white/10 transition-all flex items-center gap-2 cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#6366F1]" />
+            <Sparkles className="w-3.5 h-3.5 text-[#9BA3E8]" />
             <span>Start an Analysis</span>
-            <ArrowRight className="w-3.5 h-3.5 text-[#94A3B8]" />
+            <ArrowRight className="w-3.5 h-3.5 text-[#A8A8B0]" />
           </button>
         </div>
       ) : (
         /* Saved List */
         <div className="space-y-4">
-          <h2 className="text-base font-bold text-[#F8FAFC]">
+          <h2 className="text-base font-bold text-[#FAFAFA]">
             Analyzed Channels ({savedAnalyses.length})
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -269,23 +269,23 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 <div
                   key={item.channel.id}
                   onClick={() => onSelectAnalysis?.(item)}
-                  className="bg-[#111827] border border-white/[0.08] hover:border-white/20 rounded-2xl p-5 cursor-pointer transition-all flex flex-col justify-between group"
+                  className="bg-[#141416] border border-white/[0.08] hover:border-white/20 rounded-2xl p-5 cursor-pointer transition-all flex flex-col justify-between group"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3 gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <YouTubePlayIcon size="sm" />
                         <div className="min-w-0">
-                          <h4 className="text-sm font-bold text-[#F8FAFC] group-hover:text-[#6366F1] transition-colors truncate">
+                          <h4 className="text-sm font-bold text-[#FAFAFA] group-hover:text-[#9BA3E8] transition-colors truncate">
                             {item.channel.name}
                           </h4>
-                          <span className="text-xs font-mono text-[#64748B] truncate block">
+                          <span className="text-xs font-mono text-[#8F8F98] truncate block">
                             {item.channel.handle}
                           </span>
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/20">
+                        <span className="px-2 py-0.5 rounded text-xs font-mono bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/20">
                           {item.niche.confidence}%
                         </span>
                         {isCloudItem && (
@@ -293,7 +293,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                             type="button"
                             onClick={(e) => handleDeleteCloudAnalysis(e, item.channel.id || item.channel.handle)}
                             disabled={deletingId === (item.channel.id || item.channel.handle)}
-                            className="p-1 rounded-md text-[#64748B] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                            className="p-1 rounded-md text-[#8F8F98] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
                             title="Remove from cloud sync"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -302,16 +302,16 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="p-3 bg-[#0D111A] rounded-xl border border-white/[0.04] space-y-1 my-3 text-xs">
-                      <div className="text-[10px] font-mono text-[#64748B] uppercase">PRIMARY NICHE</div>
-                      <div className="font-semibold text-[#F8FAFC] truncate">{item.niche.primaryNiche}</div>
-                      <div className="text-[11px] text-[#94A3B8] truncate">{item.niche.subNiche}</div>
+                    <div className="p-3 bg-[#101012] rounded-xl border border-white/[0.04] space-y-1 my-3 text-xs">
+                      <div className="text-xs font-mono text-[#8F8F98] uppercase">PRIMARY NICHE</div>
+                      <div className="font-semibold text-[#FAFAFA] truncate">{item.niche.primaryNiche}</div>
+                      <div className="text-xs text-[#A8A8B0] truncate">{item.niche.subNiche}</div>
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-white/[0.04] flex items-center justify-between text-[11px] font-mono text-[#64748B]">
+                  <div className="pt-3 border-t border-white/[0.04] flex items-center justify-between text-xs font-mono text-[#8F8F98]">
                     <span>{item.channel.videoCount} videos analyzed</span>
-                    <span className="text-[#6366F1] flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                    <span className="text-[#9BA3E8] flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
                       Open Workspace <ChevronRight className="w-3 h-3" />
                     </span>
                   </div>

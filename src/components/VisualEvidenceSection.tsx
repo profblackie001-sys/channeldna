@@ -265,23 +265,23 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
     <div id="visual-evidence-root" className="space-y-6">
       {/* 1. STATE: NO VISUAL EVIDENCE (Initial Upload & Guidance State) */}
       {!visualResult && (
-        <div className="bg-[#111827] border border-white/[0.08] rounded-2xl p-6 sm:p-8 space-y-6">
+        <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-6 sm:p-8 space-y-6">
           {/* Header Banner */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/[0.06]">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold uppercase bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/20 flex items-center gap-1.5">
+                <span className="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold uppercase bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/20 flex items-center gap-1.5">
                   <AlertCircle className="w-3 h-3" />
                   More visual evidence needed
                 </span>
-                <span className="text-xs font-mono text-[#64748B]">
+                <span className="text-xs font-mono text-[#8F8F98]">
                   Vision V2 Precision
                 </span>
               </div>
-              <h3 className="text-base font-bold text-[#F8FAFC]">
+              <h3 className="text-base font-bold text-[#FAFAFA]">
                 Enhance Visual & Editing Style Accuracy
               </h3>
-              <p className="text-xs text-[#94A3B8] leading-relaxed max-w-2xl">
+              <p className="text-xs text-[#A8A8B0] leading-relaxed max-w-2xl">
                 We need a few clear frames from the video to analyze its visual style accurately.
                 Screenshots allow TubeReverse to inspect typography, subject framing, lighting, and graphic hierarchy without guessing.
               </p>
@@ -289,43 +289,43 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
 
             <button
               onClick={() => setIsGuidanceOpen(!isGuidanceOpen)}
-              className="self-start sm:self-center px-3 py-1.5 rounded-xl text-xs font-mono bg-[#0D111A] text-[#94A3B8] hover:text-[#F8FAFC] border border-white/[0.08] transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="self-start sm:self-center px-3 py-1.5 rounded-xl text-xs font-mono bg-[#101012] text-[#A8A8B0] hover:text-[#FAFAFA] border border-white/[0.08] transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
             >
-              <HelpCircle className="w-3.5 h-3.5 text-[#6366F1]" />
+              <HelpCircle className="w-3.5 h-3.5 text-[#9BA3E8]" />
               <span>{isGuidanceOpen ? 'Hide Tips' : 'Screenshot Tips'}</span>
             </button>
           </div>
 
           {/* Screenshot Guidance Box */}
           {isGuidanceOpen && (
-            <div className="bg-[#0D111A] border border-[#6366F1]/20 rounded-xl p-4 space-y-3 animate-fadeIn">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#F8FAFC]">
-                <Camera className="w-4 h-4 text-[#6366F1]" />
+            <div className="bg-[#101012] border border-white/[0.1] rounded-xl p-4 space-y-3 animate-fadeIn">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#FAFAFA]">
+                <Camera className="w-4 h-4 text-[#9BA3E8]" />
                 <span>Recommended Screenshot Moments (1–5 Frames):</span>
               </div>
-              <p className="text-xs text-[#94A3B8]">
+              <p className="text-xs text-[#A8A8B0]">
                 For the best analysis, choose screenshots from different moments of the video:
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
-                <div className="p-2.5 rounded-lg bg-[#111827] border border-white/[0.04] text-xs">
-                  <span className="font-bold text-[#F8FAFC] block mb-0.5">1. Opening shot</span>
-                  <span className="text-[11px] text-[#64748B]">Hook framing, visual hook stakes</span>
+                <div className="p-2.5 rounded-lg bg-[#141416] border border-white/[0.04] text-xs">
+                  <span className="font-bold text-[#FAFAFA] block mb-0.5">1. Opening shot</span>
+                  <span className="text-xs text-[#8F8F98]">Hook framing, visual hook stakes</span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-[#111827] border border-white/[0.04] text-xs">
-                  <span className="font-bold text-[#F8FAFC] block mb-0.5">2. Normal / middle section</span>
-                  <span className="text-[11px] text-[#64748B]">Baseline lighting, background layout</span>
+                <div className="p-2.5 rounded-lg bg-[#141416] border border-white/[0.04] text-xs">
+                  <span className="font-bold text-[#FAFAFA] block mb-0.5">2. Normal / middle section</span>
+                  <span className="text-xs text-[#8F8F98]">Baseline lighting, background layout</span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-[#111827] border border-white/[0.04] text-xs">
-                  <span className="font-bold text-[#F8FAFC] block mb-0.5">3. Talking-head section</span>
-                  <span className="text-[11px] text-[#64748B]">Subject placement, camera focal length</span>
+                <div className="p-2.5 rounded-lg bg-[#141416] border border-white/[0.04] text-xs">
+                  <span className="font-bold text-[#FAFAFA] block mb-0.5">3. Talking-head section</span>
+                  <span className="text-xs text-[#8F8F98]">Subject placement, camera focal length</span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-[#111827] border border-white/[0.04] text-xs">
-                  <span className="font-bold text-[#F8FAFC] block mb-0.5">4. B-roll section</span>
-                  <span className="text-[11px] text-[#64748B]">Demonstration footage, overlays</span>
+                <div className="p-2.5 rounded-lg bg-[#141416] border border-white/[0.04] text-xs">
+                  <span className="font-bold text-[#FAFAFA] block mb-0.5">4. B-roll section</span>
+                  <span className="text-xs text-[#8F8F98]">Demonstration footage, overlays</span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-[#111827] border border-white/[0.04] text-xs">
-                  <span className="font-bold text-[#F8FAFC] block mb-0.5">5. Graphics / caption section</span>
-                  <span className="text-[11px] text-[#64748B]">Typography styling, lower thirds, UI</span>
+                <div className="p-2.5 rounded-lg bg-[#141416] border border-white/[0.04] text-xs">
+                  <span className="font-bold text-[#FAFAFA] block mb-0.5">5. Graphics / caption section</span>
+                  <span className="text-xs text-[#8F8F98]">Typography styling, lower thirds, UI</span>
                 </div>
               </div>
             </div>
@@ -338,7 +338,7 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                 <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
                 <span>Upload Validation Error:</span>
               </div>
-              <ul className="list-disc list-inside space-y-0.5 pl-1 text-[11px] text-red-300">
+              <ul className="list-disc list-inside space-y-0.5 pl-1 text-xs text-red-300">
                 {validationErrors.map((err, idx) => (
                   <li key={idx}>{err}</li>
                 ))}
@@ -358,7 +358,7 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
             onDragOver={handleDragOver}
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-white/15 hover:border-[#6366F1]/60 bg-[#0D111A]/80 hover:bg-[#0D111A] rounded-2xl p-8 text-center transition-all cursor-pointer space-y-3 group"
+            className="border-2 border-dashed border-white/15 hover:border-white/[0.1] bg-[#101012]/80 hover:bg-[#101012] rounded-2xl p-8 text-center transition-all cursor-pointer space-y-3 group"
           >
             <input
               ref={fileInputRef}
@@ -369,20 +369,20 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
               onChange={handleFileSelect}
             />
 
-            <div className="w-12 h-12 rounded-2xl bg-[#6366F1]/10 group-hover:bg-[#6366F1]/20 border border-[#6366F1]/30 flex items-center justify-center mx-auto text-[#6366F1] transition-all">
+            <div className="w-12 h-12 rounded-2xl bg-white/[0.04] group-hover:bg-white/[0.04] border border-white/[0.1] flex items-center justify-center mx-auto text-[#9BA3E8] transition-all">
               <Upload className="w-6 h-6" />
             </div>
 
             <div className="space-y-1">
-              <p className="text-sm font-bold text-[#F8FAFC]">
+              <p className="text-sm font-bold text-[#FAFAFA]">
                 Upload screenshots from the video
               </p>
-              <p className="text-xs text-[#94A3B8]">
-                Drag & drop 1–5 frames here, or <span className="text-[#6366F1] font-semibold underline">browse files</span>
+              <p className="text-xs text-[#A8A8B0]">
+                Drag & drop 1–5 frames here, or <span className="text-[#9BA3E8] font-semibold underline">browse files</span>
               </p>
             </div>
 
-            <div className="flex items-center justify-center gap-4 text-[11px] font-mono text-[#64748B] pt-2">
+            <div className="flex items-center justify-center gap-4 text-xs font-mono text-[#8F8F98] pt-2">
               <span>JPG, PNG, WEBP, GIF</span>
               <span>•</span>
               <span>1 to 5 screenshots</span>
@@ -395,10 +395,10 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
           {selectedFiles.length > 0 && (
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold uppercase text-[#94A3B8]">
+                <span className="text-xs font-mono font-bold uppercase text-[#A8A8B0]">
                   Selected Frames ({selectedFiles.length}/5):
                 </span>
-                <span className="text-[11px] font-mono text-[#64748B]">
+                <span className="text-xs font-mono text-[#8F8F98]">
                   Ready to analyze with multimodal vision
                 </span>
               </div>
@@ -407,7 +407,7 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                 {selectedFiles.map((file, idx) => (
                   <div
                     key={file.id}
-                    className="relative group bg-[#0D111A] border border-white/[0.08] rounded-xl overflow-hidden flex flex-col"
+                    className="relative group bg-[#101012] border border-white/[0.08] rounded-xl overflow-hidden flex flex-col"
                   >
                     <div className="relative aspect-video bg-black/40 overflow-hidden">
                       <img
@@ -415,7 +415,7 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                         alt={file.name}
                         className="w-full h-full object-cover"
                       />
-                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-mono text-white">
+                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/80 text-xs font-mono text-white">
                         Frame #{idx + 1}
                       </span>
                       <button
@@ -430,7 +430,7 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                       </button>
                     </div>
 
-                    <div className="p-2 text-[10px] font-mono text-[#94A3B8] truncate">
+                    <div className="p-2 text-xs font-mono text-[#A8A8B0] truncate">
                       {file.name} ({(file.size / 1024).toFixed(0)}KB)
                     </div>
                   </div>
@@ -439,10 +439,10 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                 {selectedFiles.length < 5 && (
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className="border border-dashed border-white/10 hover:border-white/20 bg-[#0D111A]/40 hover:bg-[#0D111A] rounded-xl aspect-video flex flex-col items-center justify-center gap-1 text-[#64748B] hover:text-[#94A3B8] transition-all cursor-pointer"
+                    className="border border-dashed border-white/10 hover:border-white/20 bg-[#101012]/40 hover:bg-[#101012] rounded-xl aspect-video flex flex-col items-center justify-center gap-1 text-[#8F8F98] hover:text-[#A8A8B0] transition-all cursor-pointer"
                   >
                     <Upload className="w-4 h-4" />
-                    <span className="text-[10px] font-mono">+ Add Frame ({5 - selectedFiles.length} left)</span>
+                    <span className="text-xs font-mono">+ Add Frame ({5 - selectedFiles.length} left)</span>
                   </button>
                 )}
               </div>
@@ -452,7 +452,7 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                 <button
                   onClick={() => setSelectedFiles([])}
                   disabled={isUploading}
-                  className="px-3.5 py-2 rounded-xl text-xs font-mono text-[#64748B] hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl text-xs font-mono text-[#8F8F98] hover:text-[#FAFAFA] transition-colors cursor-pointer"
                 >
                   Clear Selection
                 </button>
@@ -460,7 +460,7 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                 <button
                   onClick={handleAnalyzeVisualEvidence}
                   disabled={isUploading || selectedFiles.length === 0}
-                  className="w-full sm:w-auto px-6 py-2.5 bg-[#6366F1] hover:bg-[#4F46E5] disabled:opacity-50 text-white text-xs font-bold font-mono rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-[#6366F1]/20"
+                  className="w-full sm:w-auto px-6 py-2.5 bg-[#5E6AD2] hover:bg-[#4C58B8] disabled:opacity-50 text-white text-xs font-bold font-mono rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
                   {isUploading ? (
                     <>
@@ -484,7 +484,7 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
       {visualResult && (
         <div className="space-y-6">
           {/* Main Feedback Banner */}
-          <div className="bg-[#111827] border border-white/[0.08] rounded-2xl p-6 space-y-4">
+          <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#10B981]/10 border border-[#10B981]/20 flex items-center justify-center text-[#10B981]">
@@ -492,17 +492,17 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-base font-bold text-[#F8FAFC]">
+                    <h3 className="text-base font-bold text-[#FAFAFA]">
                       Visual analysis updated
                     </h3>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/20 font-bold">
+                    <span className="px-2 py-0.5 rounded text-xs font-mono bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/20 font-bold">
                       {visualResult.framesAnalyzed} Frames Grounded
                     </span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#6366F1]/10 text-[#6366F1] border border-[#6366F1]/20">
+                    <span className="px-2 py-0.5 rounded text-xs font-mono bg-white/[0.04] text-[#9BA3E8] border border-white/[0.1]">
                       v{visualResult.version}
                     </span>
                   </div>
-                  <p className="text-xs text-[#94A3B8] mt-0.5">
+                  <p className="text-xs text-[#A8A8B0] mt-0.5">
                     Grounded observations, inferences, and explicit limitations extracted from {visualResult.framesAnalyzed} uploaded screenshots.
                   </p>
                 </div>
@@ -510,13 +510,13 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
 
               {/* Version & Toggle Controls */}
               <div className="flex items-center gap-2">
-                <div className="bg-[#0D111A] p-1 rounded-xl border border-white/[0.08] flex items-center text-xs font-mono">
+                <div className="bg-[#101012] p-1 rounded-xl border border-white/[0.08] flex items-center text-xs font-mono">
                   <button
                     onClick={() => setViewMode('updated')}
                     className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
                       viewMode === 'updated'
-                        ? 'bg-[#6366F1] text-white font-bold'
-                        : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                        ? 'bg-[#5E6AD2] text-white font-bold'
+                        : 'text-[#A8A8B0] hover:text-[#FAFAFA]'
                     }`}
                   >
                     Vision Grounded
@@ -525,8 +525,8 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                     onClick={() => setViewMode('baseline')}
                     className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
                       viewMode === 'baseline'
-                        ? 'bg-[#151C2A] text-white font-bold'
-                        : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                        ? 'bg-[#1B1B1E] text-white font-bold'
+                        : 'text-[#A8A8B0] hover:text-[#FAFAFA]'
                     }`}
                   >
                     Original Baseline
@@ -535,7 +535,7 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
 
                 <button
                   onClick={handleResetVisualEvidence}
-                  className="p-2 rounded-xl bg-[#0D111A] text-[#64748B] hover:text-red-400 border border-white/[0.08] transition-colors cursor-pointer"
+                  className="p-2 rounded-xl bg-[#101012] text-[#8F8F98] hover:text-red-400 border border-white/[0.08] transition-colors cursor-pointer"
                   title="Clear Visual Evidence"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -545,14 +545,14 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
 
             {/* Transparent Key Findings Summary Checklist */}
             <div className="space-y-2">
-              <span className="text-[10px] font-mono uppercase text-[#64748B] font-bold">
+              <span className="text-xs font-mono uppercase text-[#8F8F98] font-bold">
                 EVIDENCE FINDINGS SUMMARY:
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {visualResult.summaryFeedback.map((feedback, idx) => (
                   <div
                     key={idx}
-                    className="p-3 rounded-xl bg-[#0D111A] border border-white/[0.04] flex items-start gap-2.5 text-xs text-[#F8FAFC]"
+                    className="p-3 rounded-xl bg-[#101012] border border-white/[0.04] flex items-start gap-2.5 text-xs text-[#FAFAFA]"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] mt-1.5 shrink-0" />
                     <span>{feedback}</span>
@@ -563,17 +563,17 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
 
             {/* Visual & Art Production Style Card (Phase 5.1B) */}
             {visualResult.visualStyle && (
-              <div className="p-4 rounded-xl bg-[#0D111A] border border-[#6366F1]/20 space-y-3">
+              <div className="p-4 rounded-xl bg-[#101012] border border-white/[0.1] space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-[#6366F1]/10 text-[#6366F1] border border-[#6366F1]/30">
+                    <span className="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold uppercase bg-white/[0.04] text-[#9BA3E8] border border-white/[0.1]">
                       Visual Style Analysis
                     </span>
-                    <h4 className="text-sm font-bold text-[#F8FAFC]">
+                    <h4 className="text-sm font-bold text-[#FAFAFA]">
                       {visualResult.visualStyle.primaryStyle}
                     </h4>
                   </div>
-                  <div className="flex items-center gap-2 text-[11px] font-mono text-[#94A3B8]">
+                  <div className="flex items-center gap-2 text-xs font-mono text-[#A8A8B0]">
                     <span>Basis: {visualResult.visualStyle.evidenceBasis}</span>
                     <span>•</span>
                     <span className="text-[#10B981]">
@@ -582,20 +582,20 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                   </div>
                 </div>
 
-                <p className="text-xs text-[#94A3B8] leading-relaxed">
+                <p className="text-xs text-[#A8A8B0] leading-relaxed">
                   {visualResult.visualStyle.description}
                 </p>
 
                 {visualResult.visualStyle.characteristics?.length > 0 && (
                   <div className="space-y-1.5 pt-1">
-                    <span className="text-[10px] font-mono uppercase text-[#64748B] block font-bold">
+                    <span className="text-xs font-mono uppercase text-[#8F8F98] block font-bold">
                       Observable Art & Production Characteristics:
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {visualResult.visualStyle.characteristics.map((char, i) => (
                         <span
                           key={i}
-                          className="px-2.5 py-1 rounded-lg text-xs font-mono bg-[#111827] border border-white/[0.08] text-[#F8FAFC]"
+                          className="px-2.5 py-1 rounded-lg text-xs font-mono bg-[#141416] border border-white/[0.08] text-[#FAFAFA]"
                         >
                           {char}
                         </span>
@@ -608,13 +608,13 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
           </div>
 
           {/* 3. INTERACTIVE FRAME GALLERY INSPECTOR */}
-          <div className="bg-[#111827] border border-white/[0.08] rounded-2xl p-6 space-y-6">
+          <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-6 space-y-6">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-sm font-bold text-[#F8FAFC]">
+                <h4 className="text-sm font-bold text-[#FAFAFA]">
                   Frame-by-Frame Visual Inspector
                 </h4>
-                <p className="text-xs text-[#94A3B8]">
+                <p className="text-xs text-[#A8A8B0]">
                   Select a frame to inspect shot composition, caption styling, lighting, and palette.
                 </p>
               </div>
@@ -631,8 +631,8 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                   onClick={() => setActiveFrameIndex(fb.frameIndex)}
                   className={`p-2 rounded-xl text-left transition-all border cursor-pointer relative overflow-hidden flex flex-col gap-2 ${
                     activeFrameIndex === fb.frameIndex
-                      ? 'bg-[#151C2A] border-[#6366F1] ring-1 ring-[#6366F1] shadow-lg'
-                      : 'bg-[#0D111A] border-white/[0.06] hover:border-white/20'
+                      ? 'bg-[#1B1B1E] border-[#5E6AD2] ring-1 ring-[#5E6AD2]'
+                      : 'bg-[#101012] border-white/[0.06] hover:border-white/20'
                   }`}
                 >
                   <div className="aspect-video bg-black/50 rounded-lg overflow-hidden relative">
@@ -643,20 +643,20 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-[#64748B]">
+                      <div className="w-full h-full flex items-center justify-center text-[#8F8F98]">
                         <ImageIcon className="w-6 h-6" />
                       </div>
                     )}
-                    <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-mono text-white">
+                    <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-xs font-mono text-white">
                       #{fb.frameIndex}
                     </span>
                   </div>
 
                   <div className="space-y-0.5">
-                    <span className="text-xs font-bold text-[#F8FAFC] block truncate">
+                    <span className="text-xs font-bold text-[#FAFAFA] block truncate">
                       {fb.shotType}
                     </span>
-                    <span className="text-[10px] font-mono text-[#64748B] block truncate">
+                    <span className="text-xs font-mono text-[#8F8F98] block truncate">
                       {fb.captionsVisible ? 'Captions Active' : 'No Text'}
                     </span>
                   </div>
@@ -666,18 +666,18 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
 
             {/* Active Frame Detail Card */}
             {currentFrameBreakdown && (
-              <div className="bg-[#0D111A] border border-white/[0.06] rounded-xl p-5 space-y-4">
+              <div className="bg-[#101012] border border-white/[0.06] rounded-xl p-5 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/[0.04]">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-[#6366F1]/10 text-[#6366F1] border border-[#6366F1]/20 text-xs font-mono font-bold">
+                    <span className="px-2 py-0.5 rounded bg-white/[0.04] text-[#9BA3E8] border border-white/[0.1] text-xs font-mono font-bold">
                       FRAME #{currentFrameBreakdown.frameIndex} INSPECTOR
                     </span>
-                    <span className="text-xs font-bold text-[#F8FAFC]">
+                    <span className="text-xs font-bold text-[#FAFAFA]">
                       {currentFrameBreakdown.shotType}
                     </span>
                   </div>
                   {currentFrameBreakdown.fileName && (
-                    <span className="text-[11px] font-mono text-[#64748B]">
+                    <span className="text-xs font-mono text-[#8F8F98]">
                       File: {currentFrameBreakdown.fileName}
                     </span>
                   )}
@@ -685,58 +685,58 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {/* Composition & Subject */}
-                  <div className="space-y-2 bg-[#111827] p-3.5 rounded-xl border border-white/[0.04]">
-                    <span className="text-[10px] font-mono uppercase text-[#64748B] block">
+                  <div className="space-y-2 bg-[#141416] p-3.5 rounded-xl border border-white/[0.04]">
+                    <span className="text-xs font-mono uppercase text-[#8F8F98] block">
                       COMPOSITION & SUBJECT
                     </span>
-                    <p className="text-xs font-semibold text-[#F8FAFC]">
+                    <p className="text-xs font-semibold text-[#FAFAFA]">
                       {currentFrameBreakdown.composition}
                     </p>
-                    <p className="text-[11px] text-[#94A3B8]">
+                    <p className="text-xs text-[#A8A8B0]">
                       Subject Placement: <span className="text-white font-mono">{currentFrameBreakdown.subjectPlacement}</span>
                     </p>
                   </div>
 
                   {/* Captions & Text Overlays */}
-                  <div className="space-y-2 bg-[#111827] p-3.5 rounded-xl border border-white/[0.04]">
-                    <span className="text-[10px] font-mono uppercase text-[#64748B] block">
+                  <div className="space-y-2 bg-[#141416] p-3.5 rounded-xl border border-white/[0.04]">
+                    <span className="text-xs font-mono uppercase text-[#8F8F98] block">
                       CAPTIONS & OVERLAYS
                     </span>
                     <div className="flex items-center gap-2">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
+                        className={`px-2 py-0.5 rounded text-xs font-mono font-bold ${
                           currentFrameBreakdown.captionsVisible
                             ? 'bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/20'
-                            : 'bg-[#64748B]/10 text-[#64748B]'
+                            : 'bg-[#8F8F98]/10 text-[#8F8F98]'
                         }`}
                       >
                         {currentFrameBreakdown.captionsVisible ? 'Captions Present' : 'No Captions'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#94A3B8] leading-relaxed">
+                    <p className="text-xs text-[#A8A8B0] leading-relaxed">
                       {currentFrameBreakdown.captionDetails || currentFrameBreakdown.graphicsOrOverlay}
                     </p>
                   </div>
 
                   {/* Lighting, Background & Palette */}
-                  <div className="space-y-2 bg-[#111827] p-3.5 rounded-xl border border-white/[0.04]">
-                    <span className="text-[10px] font-mono uppercase text-[#64748B] block">
+                  <div className="space-y-2 bg-[#141416] p-3.5 rounded-xl border border-white/[0.04]">
+                    <span className="text-xs font-mono uppercase text-[#8F8F98] block">
                       LIGHTING & COLOR PALETTE
                     </span>
-                    <p className="text-xs text-[#94A3B8]">
+                    <p className="text-xs text-[#A8A8B0]">
                       {currentFrameBreakdown.backgroundStyle}
                     </p>
                     <div className="flex items-center gap-1.5 pt-1">
                       {currentFrameBreakdown.dominantColors.map((col, i) => (
                         <div
                           key={i}
-                          className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#0D111A] border border-white/[0.08]"
+                          className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#101012] border border-white/[0.08]"
                         >
                           <div
                             className="w-2.5 h-2.5 rounded-full border border-white/20"
                             style={{ backgroundColor: col }}
                           />
-                          <span className="text-[9px] font-mono text-[#94A3B8]">{col}</span>
+                          <span className="text-xs font-mono text-[#A8A8B0]">{col}</span>
                         </div>
                       ))}
                     </div>
@@ -746,14 +746,14 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                 {/* Key Observations */}
                 {currentFrameBreakdown.keyObservations.length > 0 && (
                   <div className="pt-2">
-                    <span className="text-[10px] font-mono uppercase text-[#64748B] block mb-1.5">
+                    <span className="text-xs font-mono uppercase text-[#8F8F98] block mb-1.5">
                       DIRECT FRAME OBSERVATIONS:
                     </span>
                     <div className="flex flex-wrap gap-2">
                       {currentFrameBreakdown.keyObservations.map((obs, i) => (
                         <span
                           key={i}
-                          className="px-2.5 py-1 rounded-lg text-xs font-mono bg-[#111827] text-[#F8FAFC] border border-white/[0.06]"
+                          className="px-2.5 py-1 rounded-lg text-xs font-mono bg-[#141416] text-[#FAFAFA] border border-white/[0.06]"
                         >
                           • {obs}
                         </span>
@@ -766,25 +766,25 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
           </div>
 
           {/* 4. CLASSIFIED EVIDENCE MATRIX (OBSERVATION vs INFERENCE vs UNKNOWN) */}
-          <div className="bg-[#111827] border border-white/[0.08] rounded-2xl p-6 space-y-6">
+          <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-6 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h4 className="text-sm font-bold text-[#F8FAFC]">
+                <h4 className="text-sm font-bold text-[#FAFAFA]">
                   Evidence Classification Matrix
                 </h4>
-                <p className="text-xs text-[#94A3B8]">
+                <p className="text-xs text-[#A8A8B0]">
                   Strictly separating direct visual observations from inferences and temporal unknowns.
                 </p>
               </div>
 
               {/* Classification Filter Tabs */}
-              <div className="flex items-center gap-1 bg-[#0D111A] p-1 rounded-xl border border-white/[0.06] text-xs font-mono">
+              <div className="flex items-center gap-1 bg-[#101012] p-1 rounded-xl border border-white/[0.06] text-xs font-mono">
                 <button
                   onClick={() => setActiveFilter('ALL')}
                   className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                     activeFilter === 'ALL'
-                      ? 'bg-[#151C2A] text-white font-bold border border-white/[0.08]'
-                      : 'text-[#64748B] hover:text-[#94A3B8]'
+                      ? 'bg-[#1B1B1E] text-white font-bold border border-white/[0.08]'
+                      : 'text-[#8F8F98] hover:text-[#A8A8B0]'
                   }`}
                 >
                   All
@@ -794,7 +794,7 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                   className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                     activeFilter === 'OBSERVATION'
                       ? 'bg-[#10B981]/20 text-[#10B981] font-bold border border-[#10B981]/30'
-                      : 'text-[#64748B] hover:text-[#94A3B8]'
+                      : 'text-[#8F8F98] hover:text-[#A8A8B0]'
                   }`}
                 >
                   Observations ({visualResult.observations.length})
@@ -803,8 +803,8 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                   onClick={() => setActiveFilter('INFERENCE')}
                   className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                     activeFilter === 'INFERENCE'
-                      ? 'bg-[#6366F1]/20 text-[#6366F1] font-bold border border-[#6366F1]/30'
-                      : 'text-[#64748B] hover:text-[#94A3B8]'
+                      ? 'bg-white/[0.04] text-[#9BA3E8] font-bold border border-white/[0.1]'
+                      : 'text-[#8F8F98] hover:text-[#A8A8B0]'
                   }`}
                 >
                   Inferences ({visualResult.inferences.length})
@@ -814,7 +814,7 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                   className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                     activeFilter === 'UNKNOWN'
                       ? 'bg-[#F59E0B]/20 text-[#F59E0B] font-bold border border-[#F59E0B]/30'
-                      : 'text-[#64748B] hover:text-[#94A3B8]'
+                      : 'text-[#8F8F98] hover:text-[#A8A8B0]'
                   }`}
                 >
                   Unknowns ({visualResult.unknowns.length})
@@ -829,18 +829,18 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                 visualResult.inferences.map((inf) => (
                   <div
                     key={inf.id}
-                    className="p-4 rounded-xl bg-[#0D111A] border border-[#6366F1]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-4 rounded-xl bg-[#101012] border border-white/[0.1] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-[#6366F1]/10 text-[#6366F1] border border-[#6366F1]/30">
+                        <span className="px-2 py-0.5 rounded text-xs font-mono font-bold uppercase bg-white/[0.04] text-[#9BA3E8] border border-white/[0.1]">
                           INFERENCE • {inf.isRecurringPattern ? 'RECURRING PATTERN' : 'ONE-OFF OBSERVATION'}
                         </span>
-                        <span className="text-[11px] font-mono text-[#94A3B8]">
+                        <span className="text-xs font-mono text-[#A8A8B0]">
                           Supported by {inf.supportingFramesCount} of {inf.totalFramesCount} frames
                         </span>
                       </div>
-                      <p className="text-xs font-semibold text-[#F8FAFC]">
+                      <p className="text-xs font-semibold text-[#FAFAFA]">
                         {inf.inference}
                       </p>
                     </div>
@@ -858,18 +858,18 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                 visualResult.observations.map((obs) => (
                   <div
                     key={obs.id}
-                    className="p-4 rounded-xl bg-[#0D111A] border border-[#10B981]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-4 rounded-xl bg-[#101012] border border-[#10B981]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/30">
+                        <span className="px-2 py-0.5 rounded text-xs font-mono font-bold uppercase bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/30">
                           OBSERVATION (FRAME #{obs.frameIndex})
                         </span>
-                        <span className="text-[10px] font-mono text-[#64748B] uppercase">
+                        <span className="text-xs font-mono text-[#8F8F98] uppercase">
                           Category: {obs.category}
                         </span>
                       </div>
-                      <p className="text-xs text-[#F8FAFC]">
+                      <p className="text-xs text-[#FAFAFA]">
                         {obs.observation}
                       </p>
                     </div>
@@ -887,28 +887,28 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
                 visualResult.unknowns.map((unk) => (
                   <div
                     key={unk.id}
-                    className="p-4 rounded-xl bg-[#0D111A] border border-[#F59E0B]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-4 rounded-xl bg-[#101012] border border-[#F59E0B]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/30 flex items-center gap-1">
+                        <span className="px-2 py-0.5 rounded text-xs font-mono font-bold uppercase bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/30 flex items-center gap-1">
                           <VolumeX className="w-3 h-3" />
                           UNKNOWN • LIMITATION
                         </span>
-                        <span className="text-xs font-bold text-[#F8FAFC]">
+                        <span className="text-xs font-bold text-[#FAFAFA]">
                           {unk.aspect}
                         </span>
                       </div>
-                      <p className="text-xs text-[#94A3B8]">
+                      <p className="text-xs text-[#A8A8B0]">
                         Reason: {unk.reason}
                       </p>
-                      <p className="text-[11px] text-[#F59E0B] font-mono">
+                      <p className="text-xs text-[#F59E0B] font-mono">
                         {unk.explanation}
                       </p>
                     </div>
 
                     <div className="shrink-0">
-                      <span className="px-2.5 py-1 rounded text-[10px] font-mono bg-white/[0.04] text-[#64748B]">
+                      <span className="px-2.5 py-1 rounded text-xs font-mono bg-white/[0.04] text-[#8F8F98]">
                         Insufficient Evidence
                       </span>
                     </div>

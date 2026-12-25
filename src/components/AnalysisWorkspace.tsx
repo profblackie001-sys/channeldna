@@ -58,7 +58,7 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
   };
 
   return (
-    <div id="analysis-workspace-root" className="min-h-[calc(100vh-4rem)] flex flex-col bg-[#080B12]">
+    <div id="analysis-workspace-root" className="min-h-[calc(100vh-4rem)] flex flex-col bg-[#0A0A0B]">
       {/* 3-Column Layout: Left Sidebar, Center Main Content, Right Insights Panel */}
       <div className="flex-1 flex flex-col md:flex-row w-full max-w-[1600px] mx-auto">
         {/* Left Sidebar */}
@@ -86,7 +86,7 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
           <>
             <main
               id="workspace-center-content"
-              className="flex-1 min-w-0 flex flex-col overflow-y-auto bg-[#080B12]"
+              className="flex-1 min-w-0 flex flex-col overflow-y-auto bg-[#0A0A0B]"
             >
               {/* Header at the top of the workspace */}
               <WorkspaceHeader
@@ -187,17 +187,17 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                       <div className="space-y-6">
                         <div className="flex items-center justify-between">
                           <div>
-                            <h2 className="text-lg font-bold tracking-tight text-[#F8FAFC]">
+                            <h2 className="text-lg font-bold tracking-tight text-[#FAFAFA]">
                               Video Pattern Comparison Matrix
                             </h2>
-                            <p className="text-xs text-[#94A3B8]">
+                            <p className="text-xs text-[#A8A8B0]">
                               Select 2 or 3 videos from the grid below to inspect side-by-side.
                             </p>
                           </div>
                           {selectedVideoIds.length >= 2 && (
                             <button
                               onClick={() => setIsComparisonOpen(true)}
-                              className="px-4 py-2 bg-[#6366F1] hover:bg-[#4F46E5] text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
+                              className="px-4 py-2 bg-[#5E6AD2] hover:bg-[#4C58B8] text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
                             >
                               Launch Modal Comparison ({selectedVideoIds.length})
                             </button>
@@ -228,12 +228,12 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                 ) : (
                   /* Fallback if not loaded yet */
                   <div className="text-center py-16 space-y-4">
-                    <p className="text-xs text-[#94A3B8]">
+                    <p className="text-xs text-[#A8A8B0]">
                       Ready to reverse-engineer {channelHandle}.
                     </p>
                     <button
                       onClick={onReanalyze}
-                      className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#FF0000] hover:bg-[#E60000] transition-all cursor-pointer"
+                      className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#E03131] hover:bg-[#C92A2A] transition-all cursor-pointer"
                     >
                       Start Channel Analysis
                     </button>

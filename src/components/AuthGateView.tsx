@@ -113,8 +113,6 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
       className="relative flex-1 flex flex-col justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8 overflow-hidden"
     >
       {/* Ambient Background Glows */}
-      <div className="glow-bg" />
-      <div className="glow-bg-red" />
 
       <div className="relative z-10 max-w-5xl mx-auto w-full space-y-6">
         {/* Top Back Navigation */}
@@ -122,7 +120,7 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#94A3B8] hover:text-white bg-[#111827]/80 hover:bg-[#151C2A] border border-white/[0.08] transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#A8A8B0] hover:text-white bg-[#141416]/80 hover:bg-[#1B1B1E] border border-white/[0.08] transition-all cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Analyze</span>
@@ -132,62 +130,62 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
         {/* Main 2-Column Onboarding & Auth Layout (Auth card first on mobile, side-by-side on desktop) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
           {/* LEFT COLUMN (Desktop) / BOTTOM (Mobile): Queued Channel + Studio Value */}
-          <div className="order-2 lg:order-1 lg:col-span-6 bg-[#111827]/90 border border-white/[0.08] rounded-2xl p-6 sm:p-8 flex flex-col justify-between space-y-6 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
+          <div className="order-2 lg:order-1 lg:col-span-6 bg-[#141416]/90 border border-white/[0.08] rounded-2xl p-6 sm:p-8 flex flex-col justify-between space-y-6 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
             <div className="space-y-6">
               {/* Brand Header */}
-              <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[#0D111A] border border-white/[0.08]">
+              <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[#101012] border border-white/[0.08]">
                 <YouTubePlayIcon size="sm" />
-                <span className="text-xs font-semibold text-[#E2E8F0]">
-                  Channel<span className="text-[#6366F1]">DNA</span> Studio Account
+                <span className="text-xs font-semibold text-[#E4E4E7]">
+                  Channel<span className="text-[#9BA3E8]">DNA</span> Studio Account
                 </span>
               </div>
 
               <div className="space-y-2">
-                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F8FAFC] leading-tight">
+                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#FAFAFA] leading-tight">
                   {pendingAnalysis
                     ? `Sign in to reverse-engineer ${pendingAnalysis.handle}`
                     : pendingDestinationLabel
                       ? `Sign in to open ${pendingDestinationLabel}`
                       : 'Sign in or create your ChannelDNA account'}
                 </h1>
-                <p className="text-sm text-[#94A3B8] leading-relaxed">
+                <p className="text-sm text-[#A8A8B0] leading-relaxed">
                   Create your free workspace account to run deep channel intelligence, extract behind-the-scenes build skills, and sync every analysis across your phone and computer.
                 </p>
               </div>
 
               {/* Queued Channel Preview Card */}
               {pendingAnalysis && (
-                <div className="bg-[#0D111A] border border-[#6366F1]/35 rounded-2xl p-4 space-y-3">
+                <div className="bg-[#101012] border border-white/[0.1] rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#818CF8] font-bold">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#9BA3E8] font-bold">
                       <Sparkles className="w-3 h-3" />
                       Channel Queued for Reverse Engineering
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
                       Ready to Launch
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between gap-3 pt-1">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF0000]/20 to-[#6366F1]/25 border border-white/10 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#E03131]/20 to-[#5E6AD2]/25 border border-white/10 flex items-center justify-center shrink-0">
                         <YouTubePlayIcon size="sm" />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-sm font-bold text-[#F8FAFC] truncate">
+                        <div className="text-sm font-bold text-[#FAFAFA] truncate">
                           {pendingAnalysis.name}
                         </div>
-                        <div className="text-xs font-mono text-[#94A3B8] truncate">
+                        <div className="text-xs font-mono text-[#A8A8B0] truncate">
                           {pendingAnalysis.handle}
                         </div>
                       </div>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <div className="text-xs font-mono font-bold text-[#F8FAFC]">
+                      <div className="text-xs font-mono font-bold text-[#FAFAFA]">
                         {pendingAnalysis.settings.videoCount} Videos
                       </div>
-                      <div className="text-[11px] font-mono text-[#64748B]">
+                      <div className="text-xs font-mono text-[#8F8F98]">
                         {pendingAnalysis.settings.depth} Depth
                       </div>
                     </div>
@@ -198,28 +196,28 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
               {/* Feature Pillars */}
               <div className="space-y-3.5 pt-1">
                 <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-[#6366F1]/15 border border-[#6366F1]/30 text-[#818CF8] shrink-0 mt-0.5">
+                  <div className="p-2 rounded-lg bg-white/[0.04] border border-white/[0.1] text-[#9BA3E8] shrink-0 mt-0.5">
                     <Cloud className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-xs font-bold text-[#F8FAFC]">
+                    <h3 className="text-xs font-bold text-[#FAFAFA]">
                       Automatic Phone &amp; Desktop Cloud Sync
                     </h3>
-                    <p className="text-xs text-[#94A3B8] mt-0.5 leading-relaxed">
+                    <p className="text-xs text-[#A8A8B0] mt-0.5 leading-relaxed">
                       Every channel you inspect on your laptop appears immediately on your mobile phone under History &amp; Channels.
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-[#A78BFA] shrink-0 mt-0.5">
+                  <div className="p-2 rounded-lg bg-white/[0.04] border border-white/[0.1] text-[#9BA3E8] shrink-0 mt-0.5">
                     <Code2 className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-xs font-bold text-[#F8FAFC]">
+                    <h3 className="text-xs font-bold text-[#FAFAFA]">
                       Behind-the-Scenes Build Stack &amp; Claude Skills
                     </h3>
-                    <p className="text-xs text-[#94A3B8] mt-0.5 leading-relaxed">
+                    <p className="text-xs text-[#A8A8B0] mt-0.5 leading-relaxed">
                       Uncover real breakdown tutorials, animation frameworks, and copy-ready AI build prompts.
                     </p>
                   </div>
@@ -230,10 +228,10 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                     <Layers className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-xs font-bold text-[#F8FAFC]">
+                    <h3 className="text-xs font-bold text-[#FAFAFA]">
                       Editable Channel Blueprints
                     </h3>
-                    <p className="text-xs text-[#94A3B8] mt-0.5 leading-relaxed">
+                    <p className="text-xs text-[#A8A8B0] mt-0.5 leading-relaxed">
                       Generate and customize full production playbooks grounded in observable video performance.
                     </p>
                   </div>
@@ -241,7 +239,7 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
               </div>
             </div>
 
-            <div className="pt-4 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
+            <div className="pt-4 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs text-[#8F8F98]">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span>Private per-user cloud workspace</span>
@@ -251,13 +249,13 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
           </div>
 
           {/* RIGHT COLUMN (Desktop) / TOP (Mobile): Sign Up / Sign In Card */}
-          <div className="order-1 lg:order-2 lg:col-span-6 bg-[#111827] border border-white/[0.1] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-[0_20px_50px_rgba(0,0,0,0.55)] relative overflow-hidden">
+          <div className="order-1 lg:order-2 lg:col-span-6 bg-[#141416] border border-white/[0.1] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-[0_20px_50px_rgba(0,0,0,0.55)] relative overflow-hidden">
             {/* Top Accent Line */}
-            <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#6366F1] via-[#FF0000] to-[#8B5CF6]" />
+            <div className="absolute top-0 left-0 right-0 h-[2px] bg-white/[0.08]" />
 
             <div className="space-y-5">
               {/* Mode Switcher Tabs: Create Account vs Sign In */}
-              <div className="grid grid-cols-2 p-1 rounded-xl bg-[#080B12] border border-white/[0.08]">
+              <div className="grid grid-cols-2 p-1 rounded-xl bg-[#0A0A0B] border border-white/[0.08]">
                 <button
                   id="auth-tab-signup"
                   type="button"
@@ -267,8 +265,8 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                   }}
                   className={`py-2.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     mode === 'signup'
-                      ? 'bg-[#151C2A] text-white border border-white/[0.1] shadow-sm'
-                      : 'text-[#94A3B8] hover:text-white'
+                      ? 'bg-[#1B1B1E] text-white border border-white/[0.1] shadow-sm'
+                      : 'text-[#A8A8B0] hover:text-white'
                   }`}
                 >
                   Create Account
@@ -282,8 +280,8 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                   }}
                   className={`py-2.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     mode === 'signin'
-                      ? 'bg-[#151C2A] text-white border border-white/[0.1] shadow-sm'
-                      : 'text-[#94A3B8] hover:text-white'
+                      ? 'bg-[#1B1B1E] text-white border border-white/[0.1] shadow-sm'
+                      : 'text-[#A8A8B0] hover:text-white'
                   }`}
                 >
                   Sign In
@@ -291,10 +289,10 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
               </div>
 
               <div>
-                <h2 className="text-lg font-bold text-[#F8FAFC]">
+                <h2 className="text-lg font-bold text-[#FAFAFA]">
                   {mode === 'signup' ? 'Create your free account' : 'Welcome back to ChannelDNA'}
                 </h2>
-                <p className="text-xs text-[#94A3B8] mt-0.5">
+                <p className="text-xs text-[#A8A8B0] mt-0.5">
                   {mode === 'signup'
                     ? 'Start analyzing channels and syncing your workspace across devices.'
                     : 'Sign in to access your saved channel analyses, skills, and blueprints.'}
@@ -343,7 +341,7 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
               {/* Divider */}
               <div className="relative flex items-center py-1">
                 <div className="flex-grow border-t border-white/[0.08]" />
-                <span className="shrink-0 px-3 text-[10px] font-mono uppercase tracking-wider text-[#64748B]">
+                <span className="shrink-0 px-3 text-xs font-mono uppercase tracking-wider text-[#8F8F98]">
                   or continue with email
                 </span>
                 <div className="flex-grow border-t border-white/[0.08]" />
@@ -353,45 +351,45 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
               <form onSubmit={handleEmailSubmit} className="space-y-3.5">
                 {mode === 'signup' && (
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#CBD5E1] mb-1.5">
+                    <label className="block text-xs font-semibold text-[#D4D4D8] mb-1.5">
                       Full Name
                     </label>
                     <div className="relative">
-                      <UserIcon className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <UserIcon className="w-4 h-4 text-[#8F8F98] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="Creator Name"
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#080B12] border border-white/[0.1] focus:border-[#6366F1] focus:outline-none text-xs text-[#F8FAFC] placeholder-[#64748B]"
+                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#0A0A0B] border border-white/[0.1] focus:border-[#5E6AD2] focus:outline-none text-xs text-[#FAFAFA] placeholder-[#8F8F98]"
                       />
                     </div>
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#CBD5E1] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#D4D4D8] mb-1.5">
                     Email Address
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Mail className="w-4 h-4 text-[#8F8F98] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#080B12] border border-white/[0.1] focus:border-[#6366F1] focus:outline-none text-xs text-[#F8FAFC] placeholder-[#64748B]"
+                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#0A0A0B] border border-white/[0.1] focus:border-[#5E6AD2] focus:outline-none text-xs text-[#FAFAFA] placeholder-[#8F8F98]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#CBD5E1] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#D4D4D8] mb-1.5">
                     Password
                   </label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Lock className="w-4 h-4 text-[#8F8F98] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="password"
                       required
@@ -399,7 +397,7 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#080B12] border border-white/[0.1] focus:border-[#6366F1] focus:outline-none text-xs text-[#F8FAFC] placeholder-[#64748B]"
+                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#0A0A0B] border border-white/[0.1] focus:border-[#5E6AD2] focus:outline-none text-xs text-[#FAFAFA] placeholder-[#8F8F98]"
                     />
                   </div>
                 </div>
@@ -414,7 +412,7 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                 <button
                   type="submit"
                   disabled={isSubmittingEmail || isSigningIn}
-                  className="w-full py-3 px-4 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#FF0000] to-[#D90000] hover:from-[#E60000] hover:to-[#C00000] shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="w-full py-3 px-4 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#E03131] to-[#D90000] hover:from-[#C92A2A] hover:to-[#C00000] shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 >
                   {isSubmittingEmail ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -444,15 +442,15 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                   setMode(mode === 'signup' ? 'signin' : 'signup');
                   setFormNotice(null);
                 }}
-                className="text-[#94A3B8] hover:text-white transition-colors cursor-pointer"
+                className="text-[#A8A8B0] hover:text-white transition-colors cursor-pointer"
               >
                 {mode === 'signup' ? (
                   <>
-                    Already have an account? <span className="text-[#818CF8] font-semibold">Sign In</span>
+                    Already have an account? <span className="text-[#9BA3E8] font-semibold">Sign In</span>
                   </>
                 ) : (
                   <>
-                    New to ChannelDNA? <span className="text-[#818CF8] font-semibold">Create Account</span>
+                    New to ChannelDNA? <span className="text-[#9BA3E8] font-semibold">Create Account</span>
                   </>
                 )}
               </button>

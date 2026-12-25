@@ -194,9 +194,9 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
   const activePreset = presets.find((p) => p.id === selectedPresetId);
 
   return (
-    <div className="flex-1 bg-[#080B12] text-[#F8FAFC] pb-16">
+    <div className="flex-1 bg-[#0A0A0B] text-[#FAFAFA] pb-16">
       {/* Top Command Header */}
-      <section className="border-b border-white/[0.08] bg-[#0B0F19]">
+      <section className="border-b border-white/[0.08] bg-[#0E0E10]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-2xl">
@@ -204,37 +204,37 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                 <Flame className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>Live YouTube Breakout Intelligence</span>
                 <span aria-hidden="true" className="hidden sm:inline">·</span>
-                <span className="text-[#94A3B8]">Real-Time Outlier Multiplier Engine</span>
+                <span className="text-[#A8A8B0]">Real-Time Outlier Multiplier Engine</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
                 Outlier Radar & Viral Niche Finder
               </h1>
-              <p className="mt-2 text-sm text-[#94A3B8] leading-relaxed">
+              <p className="mt-2 text-sm text-[#A8A8B0] leading-relaxed">
                 Spot emerging YouTube channels with low subscriber counts generating disproportionate viral views. Filter by subscriber ceiling, upload recency, and views-to-subscriber multiplier, then reverse-engineer their full Channel DNA in one click.
               </p>
             </div>
 
             {/* Custom Seed Keyword Search Form */}
             <form onSubmit={handleCustomSearchSubmit} className="w-full lg:w-[440px]">
-              <label htmlFor="outlier-custom-query" className="block text-xs font-medium text-[#94A3B8] mb-1.5">
+              <label htmlFor="outlier-custom-query" className="block text-xs font-medium text-[#A8A8B0] mb-1.5">
                 Scan Any Custom Topic, Seed Keyword, or Micro-Niche
               </label>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <div className="relative flex-1 min-w-0">
-                  <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-4 h-4 text-[#8F8F98] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="outlier-custom-query"
                     type="text"
                     value={customQuery}
                     onChange={(e) => setCustomQuery(e.target.value)}
                     placeholder="e.g. ancient survival, stoic philosophy, quantum paradox..."
-                    className="w-full pl-10 pr-3.5 py-2.5 bg-[#080B12] border border-white/[0.12] focus:border-[#6366F1] rounded-lg text-xs text-white placeholder-[#64748B] outline-none transition-colors"
+                    className="w-full pl-10 pr-3.5 py-2.5 bg-[#0A0A0B] border border-white/[0.12] focus:border-[#5E6AD2] rounded-lg text-xs text-white placeholder-[#8F8F98] outline-none transition-colors"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={isScanning}
-                  className="px-4 py-2.5 bg-[#6366F1] hover:bg-[#4F46E5] disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer shrink-0 flex items-center justify-center gap-1.5"
+                  className="px-4 py-2.5 bg-[#5E6AD2] hover:bg-[#4C58B8] disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer shrink-0 flex items-center justify-center gap-1.5"
                 >
                   {isScanning ? (
                     <>
@@ -255,11 +255,11 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
           {/* Curated High-RPM Breakout Radar Presets */}
           <div className="mt-6">
             <div className="flex items-center justify-between mb-2.5">
-              <span className="text-xs font-semibold text-[#94A3B8]">
+              <span className="text-xs font-semibold text-[#A8A8B0]">
                 High-RPM Faceless & Creator Breakout Radars (1-Click Scan)
               </span>
               {activePreset && !customQuery && (
-                <div className="hidden sm:flex items-center gap-2 text-xs text-[#94A3B8]">
+                <div className="hidden sm:flex items-center gap-2 text-xs text-[#A8A8B0]">
                   <span>Est. Monetization: <strong className="text-emerald-400 font-mono">{activePreset.estimatedRpmRange}</strong></span>
                   <span aria-hidden="true">·</span>
                   <span>Format: <strong className="text-white">{activePreset.typicalFormat}</strong></span>
@@ -277,19 +277,19 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                     onClick={() => handleSelectPreset(preset.id)}
                     className={`text-left p-3.5 rounded-lg border transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-[#151C2A] border-[#6366F1] shadow-sm'
-                        : 'bg-[#080B12]/70 border-white/[0.08] hover:border-white/20 hover:bg-[#111726]'
+                        ? 'bg-[#1B1B1E] border-[#5E6AD2] shadow-sm'
+                        : 'bg-[#0A0A0B]/70 border-white/[0.08] hover:border-white/20 hover:bg-[#111726]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-white truncate">
                         {preset.label}
                       </span>
-                      <span className="text-[11px] font-mono text-emerald-400 shrink-0">
+                      <span className="text-xs font-mono text-emerald-400 shrink-0">
                         {preset.estimatedRpmRange.split(' ')[0]} RPM
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] text-[#94A3B8] line-clamp-1">
+                    <p className="mt-1 text-xs text-[#A8A8B0] line-clamp-1">
                       {preset.tagline}
                     </p>
                   </button>
@@ -303,8 +303,8 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
             <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               {/* Filter 1: Max Subscribers */}
               <div className="flex flex-wrap items-center gap-2 max-w-full">
-                <span className="text-xs text-[#94A3B8] font-medium">Channel Size:</span>
-                <div className="flex items-center bg-[#080B12] p-0.5 rounded-lg border border-white/[0.08] overflow-x-auto max-w-full">
+                <span className="text-xs text-[#A8A8B0] font-medium">Channel Size:</span>
+                <div className="flex items-center bg-[#0A0A0B] p-0.5 rounded-lg border border-white/[0.08] overflow-x-auto max-w-full">
                   {[
                     { label: '< 25K', val: 25000 },
                     { label: '< 100K', val: 100000 },
@@ -320,8 +320,8 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                       }}
                       className={`shrink-0 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                         maxSubscribers === opt.val
-                          ? 'bg-[#1E293B] text-white'
-                          : 'text-[#94A3B8] hover:text-white'
+                          ? 'bg-[#26262A] text-white'
+                          : 'text-[#A8A8B0] hover:text-white'
                       }`}
                     >
                       {opt.label}
@@ -332,8 +332,8 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
 
               {/* Filter 2: Upload Recency */}
               <div className="flex flex-wrap items-center gap-2 max-w-full">
-                <span className="text-xs text-[#94A3B8] font-medium">Published:</span>
-                <div className="flex items-center bg-[#080B12] p-0.5 rounded-lg border border-white/[0.08] overflow-x-auto max-w-full">
+                <span className="text-xs text-[#A8A8B0] font-medium">Published:</span>
+                <div className="flex items-center bg-[#0A0A0B] p-0.5 rounded-lg border border-white/[0.08] overflow-x-auto max-w-full">
                   {[
                     { label: '14d', val: 14 },
                     { label: '30d', val: 30 },
@@ -349,8 +349,8 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                       }}
                       className={`shrink-0 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                         daysAgo === opt.val
-                          ? 'bg-[#1E293B] text-white'
-                          : 'text-[#94A3B8] hover:text-white'
+                          ? 'bg-[#26262A] text-white'
+                          : 'text-[#A8A8B0] hover:text-white'
                       }`}
                     >
                       {opt.label}
@@ -361,8 +361,8 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
 
               {/* Filter 3: Min Multiplier */}
               <div className="flex flex-wrap items-center gap-2 max-w-full">
-                <span className="text-xs text-[#94A3B8] font-medium">Min Outlier:</span>
-                <div className="flex items-center bg-[#080B12] p-0.5 rounded-lg border border-white/[0.08] overflow-x-auto max-w-full">
+                <span className="text-xs text-[#A8A8B0] font-medium">Min Outlier:</span>
+                <div className="flex items-center bg-[#0A0A0B] p-0.5 rounded-lg border border-white/[0.08] overflow-x-auto max-w-full">
                   {[
                     { label: '2x+', val: 2 },
                     { label: '5x+', val: 5 },
@@ -377,8 +377,8 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                       }}
                       className={`shrink-0 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                         minMultiplier === opt.val
-                          ? 'bg-[#1E293B] text-white'
-                          : 'text-[#94A3B8] hover:text-white'
+                          ? 'bg-[#26262A] text-white'
+                          : 'text-[#A8A8B0] hover:text-white'
                       }`}
                     >
                       {opt.label}
@@ -389,8 +389,8 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
 
               {/* Filter 4: Format */}
               <div className="flex flex-wrap items-center gap-2 max-w-full">
-                <span className="text-xs text-[#94A3B8] font-medium">Format:</span>
-                <div className="flex items-center bg-[#080B12] p-0.5 rounded-lg border border-white/[0.08] overflow-x-auto max-w-full">
+                <span className="text-xs text-[#A8A8B0] font-medium">Format:</span>
+                <div className="flex items-center bg-[#0A0A0B] p-0.5 rounded-lg border border-white/[0.08] overflow-x-auto max-w-full">
                   {[
                     { label: 'Long-Form', val: 'longform' as const },
                     { label: 'Shorts', val: 'shorts' as const },
@@ -405,8 +405,8 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                       }}
                       className={`shrink-0 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                         videoFormat === opt.val
-                          ? 'bg-[#1E293B] text-white'
-                          : 'text-[#94A3B8] hover:text-white'
+                          ? 'bg-[#26262A] text-white'
+                          : 'text-[#A8A8B0] hover:text-white'
                       }`}
                     >
                       {opt.label}
@@ -418,12 +418,12 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
 
             {/* Sort Order Selector */}
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
-              <span className="text-xs text-[#94A3B8] font-medium shrink-0">Sort by:</span>
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#8F8F98] shrink-0" />
+              <span className="text-xs text-[#A8A8B0] font-medium shrink-0">Sort by:</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortCriterion)}
-                className="flex-1 sm:flex-none min-w-0 max-w-full bg-[#080B12] border border-white/[0.1] rounded-lg px-2.5 py-1.5 text-xs text-white outline-none cursor-pointer"
+                className="flex-1 sm:flex-none min-w-0 max-w-full bg-[#0A0A0B] border border-white/[0.1] rounded-lg px-2.5 py-1.5 text-xs text-white outline-none cursor-pointer"
               >
                 <option value="multiplier">Outlier Multiplier (Views ÷ Subs)</option>
                 <option value="score">Breakout Opportunity Score (0–99)</option>
@@ -439,43 +439,43 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         {/* Market Telemetry Summary Bar */}
         {scanResult && !isScanning && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl bg-[#0D111A] border border-white/[0.08] mb-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl bg-[#101012] border border-white/[0.08] mb-6">
             <div>
-              <div className="text-xs text-[#94A3B8]">Peak Viral Outlier</div>
+              <div className="text-xs text-[#A8A8B0]">Peak Viral Outlier</div>
               <div className="mt-1 text-lg sm:text-xl font-bold font-mono text-emerald-400 tabular-nums">
                 {scanResult.marketSummary.highestMultiplier}x Subs
               </div>
-              <div className="text-[11px] text-[#64748B] mt-0.5">
+              <div className="text-xs text-[#8F8F98] mt-0.5">
                 Views-to-subscriber ratio
               </div>
             </div>
 
             <div>
-              <div className="text-xs text-[#94A3B8]">Fastest Daily Velocity</div>
+              <div className="text-xs text-[#A8A8B0]">Fastest Daily Velocity</div>
               <div className="mt-1 text-lg sm:text-xl font-bold font-mono text-white tabular-nums">
                 {scanResult.marketSummary.fastestVelocityPerDay.toLocaleString()}/day
               </div>
-              <div className="text-[11px] text-[#64748B] mt-0.5">
+              <div className="text-xs text-[#8F8F98] mt-0.5">
                 Sustained daily view momentum
               </div>
             </div>
 
             <div>
-              <div className="text-xs text-[#94A3B8]">Repeatable Niche Channels</div>
-              <div className="mt-1 text-lg sm:text-xl font-bold font-mono text-[#818CF8] tabular-nums">
+              <div className="text-xs text-[#A8A8B0]">Repeatable Niche Channels</div>
+              <div className="mt-1 text-lg sm:text-xl font-bold font-mono text-[#9BA3E8] tabular-nums">
                 {scanResult.marketSummary.repeatableChannelsCount} of {sortedOutliers.length}
               </div>
-              <div className="text-[11px] text-[#64748B] mt-0.5">
+              <div className="text-xs text-[#8F8F98] mt-0.5">
                 Channels with multi-video traction
               </div>
             </div>
 
             <div>
-              <div className="text-xs text-[#94A3B8]">Fresh Breakout Channels</div>
+              <div className="text-xs text-[#A8A8B0]">Fresh Breakout Channels</div>
               <div className="mt-1 text-lg sm:text-xl font-bold font-mono text-amber-400 tabular-nums">
                 {scanResult.marketSummary.freshChannelsCount} channels
               </div>
-              <div className="text-[11px] text-[#64748B] mt-0.5">
+              <div className="text-xs text-[#8F8F98] mt-0.5">
                 Under 35 total lifetime uploads
               </div>
             </div>
@@ -484,12 +484,12 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
 
         {/* Loading State */}
         {isScanning && (
-          <div className="py-20 text-center bg-[#0D111A] rounded-xl border border-white/[0.08]">
-            <RefreshCw className="w-8 h-8 text-[#6366F1] animate-spin mx-auto mb-3" />
+          <div className="py-20 text-center bg-[#101012] rounded-xl border border-white/[0.08]">
+            <RefreshCw className="w-8 h-8 text-[#9BA3E8] animate-spin mx-auto mb-3" />
             <h3 className="text-base font-bold text-white">
               Scanning YouTube for Breakout Channels...
             </h3>
-            <p className="text-xs text-[#94A3B8] mt-1 max-w-md mx-auto">
+            <p className="text-xs text-[#A8A8B0] mt-1 max-w-md mx-auto">
               Comparing view velocity, subscriber ratios, and repeatable viral topics across recent uploads.
             </p>
           </div>
@@ -519,28 +519,28 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
               return (
                 <article
                   key={item.videoId}
-                  className="bg-[#0D111A] border border-white/[0.08] hover:border-white/20 rounded-xl overflow-hidden flex flex-col justify-between transition-all"
+                  className="bg-[#101012] border border-white/[0.08] hover:border-white/20 rounded-xl overflow-hidden flex flex-col justify-between transition-all"
                 >
                   <div>
                     {/* 16:9 Video Thumbnail & Outlier Multiplier Overlay */}
-                    <div className="relative aspect-video bg-[#080B12] overflow-hidden group">
+                    <div className="relative aspect-video bg-[#0A0A0B] overflow-hidden group">
                       <img
                         src={item.thumbnailUrl}
                         alt={item.title}
                         loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#080B12] via-transparent to-black/40" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B] via-transparent to-black/40" />
 
                       {/* Top-Left Outlier Multiplier */}
-                      <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#080B12]/90 backdrop-blur-md border border-white/15">
+                      <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0A0A0B]/90 backdrop-blur-md border border-white/15">
                         <TrendingUp
                           className={`w-3.5 h-3.5 ${
                             isHighOutlier
                               ? 'text-emerald-400'
                               : isMediumOutlier
                               ? 'text-amber-400'
-                              : 'text-[#818CF8]'
+                              : 'text-[#9BA3E8]'
                           }`}
                         />
                         <span
@@ -557,12 +557,12 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                       </div>
 
                       {/* Top-Right Breakout Opportunity Score */}
-                      <div className="absolute top-3 right-3 px-2 py-1 rounded-md bg-[#080B12]/90 backdrop-blur-md border border-white/10 text-[11px] font-mono text-[#F8FAFC] tabular-nums">
+                      <div className="absolute top-3 right-3 px-2 py-1 rounded-md bg-[#0A0A0B]/90 backdrop-blur-md border border-white/10 text-xs font-mono text-[#FAFAFA] tabular-nums">
                         Score <strong className="text-emerald-400">{item.breakoutScore}</strong>/99
                       </div>
 
                       {/* Bottom Metadata Bar on Thumbnail */}
-                      <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] font-mono text-white">
+                      <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-xs font-mono text-white">
                         <span className="bg-black/75 px-2 py-0.5 rounded">
                           {item.viewsFormatted} · {item.viewsPerDayFormatted}
                         </span>
@@ -575,7 +575,7 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                     {/* Card Body */}
                     <div className="p-4">
                       {/* Unboxed Kicker Metadata Line */}
-                      <div className="flex items-center gap-1.5 text-[11px] text-[#94A3B8] mb-1.5">
+                      <div className="flex items-center gap-1.5 text-xs text-[#A8A8B0] mb-1.5">
                         <span className="text-emerald-400 font-medium">
                           {item.repeatabilityStatus}
                         </span>
@@ -596,7 +596,7 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                         href={item.videoUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm font-bold text-white hover:text-[#818CF8] transition-colors line-clamp-2 leading-snug"
+                        className="text-sm font-bold text-white hover:text-[#9BA3E8] transition-colors line-clamp-2 leading-snug"
                       >
                         {item.title}
                       </a>
@@ -611,7 +611,7 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                               className="w-7 h-7 rounded-full object-cover border border-white/10 shrink-0"
                             />
                           ) : (
-                            <div className="w-7 h-7 rounded-full bg-[#1E293B] flex items-center justify-center text-xs font-bold text-white shrink-0">
+                            <div className="w-7 h-7 rounded-full bg-[#26262A] flex items-center justify-center text-xs font-bold text-white shrink-0">
                               {item.channelName.charAt(0)}
                             </div>
                           )}
@@ -619,7 +619,7 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                             <div className="text-xs font-semibold text-white truncate">
                               {item.channelName}
                             </div>
-                            <div className="text-[11px] text-[#64748B] truncate">
+                            <div className="text-xs text-[#8F8F98] truncate">
                               {item.channelHandle}
                             </div>
                           </div>
@@ -629,16 +629,16 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                           <div className="text-xs font-bold text-white">
                             {item.subscriberFormatted} subs
                           </div>
-                          <div className="text-[10px] text-[#94A3B8]">
+                          <div className="text-xs text-[#A8A8B0]">
                             Avg {item.channelAvgViewsFormatted}/vid
                           </div>
                         </div>
                       </div>
 
                       {/* AI Strategic Breakdown */}
-                      <div className="mt-3.5 p-3 rounded-lg bg-[#080B12] border border-white/[0.06] space-y-2">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="text-[#94A3B8] truncate">
+                      <div className="mt-3.5 p-3 rounded-lg bg-[#0A0A0B] border border-white/[0.06] space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-[#A8A8B0] truncate">
                             Style: <strong className="text-white">{item.aiInsight.productionStyle}</strong>
                           </span>
                           <span
@@ -654,15 +654,15 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                           </span>
                         </div>
 
-                        <p className="text-[11px] text-[#94A3B8] leading-relaxed">
-                          <strong className="text-[#CBD5E1]">Why it blew up:</strong>{' '}
+                        <p className="text-xs text-[#A8A8B0] leading-relaxed">
+                          <strong className="text-[#D4D4D8]">Why it blew up:</strong>{' '}
                           {item.aiInsight.whyItWentViral}
                         </p>
 
                         {/* Spin-Off Video Idea */}
                         <div className="pt-2 border-t border-white/[0.06] flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <span className="block text-[10px] uppercase tracking-wider text-[#6366F1] font-semibold">
+                            <span className="block text-xs uppercase tracking-wider text-[#9BA3E8] font-semibold">
                               Spin-Off Video Title to Film Next
                             </span>
                             <p className="text-xs font-medium text-white mt-0.5 leading-snug">
@@ -672,7 +672,7 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleCopyIdea(item.videoId, item.aiInsight.spinOffIdea)}
-                            className="p-1.5 text-[#94A3B8] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] rounded transition-colors cursor-pointer shrink-0"
+                            className="p-1.5 text-[#A8A8B0] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] rounded transition-colors cursor-pointer shrink-0"
                             title="Copy spin-off title idea"
                           >
                             {copiedId === item.videoId ? (
@@ -691,7 +691,7 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onReverseEngineerChannel(item.channelUrl)}
-                      className="flex-1 py-2 px-3 bg-[#6366F1] hover:bg-[#4F46E5] text-white text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="flex-1 py-2 px-3 bg-[#5E6AD2] hover:bg-[#4C58B8] text-white text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>Reverse Engineer Channel DNA</span>
@@ -701,7 +701,7 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                       href={item.videoUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="py-2 px-2.5 bg-[#151C2A] hover:bg-[#1E293B] text-[#CBD5E1] hover:text-white border border-white/[0.08] rounded-lg text-xs font-medium transition-colors flex items-center gap-1"
+                      className="py-2 px-2.5 bg-[#1B1B1E] hover:bg-[#26262A] text-[#D4D4D8] hover:text-white border border-white/[0.08] rounded-lg text-xs font-medium transition-colors flex items-center gap-1"
                       title="Watch breakout video on YouTube"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />

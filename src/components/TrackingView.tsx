@@ -39,7 +39,7 @@ function fmtNum(n: number | null | undefined): string {
 function Delta({ current, previous }: { current: number | null; previous?: number | null }) {
   if (current === null || previous === null || previous === undefined) return null;
   const diff = current - previous;
-  if (diff === 0) return <span className="text-[#64748B]">±0</span>;
+  if (diff === 0) return <span className="text-[#8F8F98]">±0</span>;
   const up = diff > 0;
   return (
     <span className={`inline-flex items-center gap-0.5 font-semibold ${up ? 'text-emerald-400' : 'text-rose-400'}`}>
@@ -243,17 +243,17 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
   };
 
   return (
-    <div id="tracking-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 w-full">
+    <div id="tracking-view" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-12 w-full">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC] flex items-center gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight text-[#FAFAFA] flex items-center gap-2">
           Competitor Tracking
           {unread > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FF0000] text-white">
+            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[#E03131] text-white">
               {unread} new
             </span>
           )}
         </h1>
-        <p className="text-sm text-[#94A3B8] mt-1">
+        <p className="text-sm text-[#A8A8B0] mt-1">
           Track competitor channels, get alerted when a video breaks out (3× their median views),
           and turn any analysis into a Next-10-Videos pack.
         </p>
@@ -273,10 +273,10 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
       {/* Tracked channels */}
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-base font-bold text-[#F8FAFC]">
+          <h2 className="text-base font-semibold text-[#FAFAFA]">
             Tracked channels{' '}
-            <span className="text-xs font-mono text-[#64748B]">
-              {channels.length}/{limit} on {tier.toUpperCase()}
+            <span className="text-xs font-normal text-[#8F8F98]">
+              {channels.length} of {limit} · {tier}
             </span>
           </h2>
           <div className="flex gap-2">
@@ -285,12 +285,12 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && void addChannel()}
               placeholder="youtube.com/@handle or @handle"
-              className="px-3 py-2 rounded-xl text-sm bg-[#0D111A] border border-white/[0.12] text-[#F8FAFC] placeholder:text-[#64748B] focus:outline-none focus:border-[#6366F1]/60 w-56"
+              className="px-3 py-2 rounded-xl text-sm bg-[#101012] border border-white/[0.12] text-[#FAFAFA] placeholder:text-[#8F8F98] focus:outline-none focus:border-white/[0.1] w-56"
             />
             <button
               onClick={() => void addChannel()}
               disabled={busy === 'add' || !input.trim()}
-              className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-[#6366F1] hover:bg-[#4F46E5] disabled:opacity-50 transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#5E6AD2] hover:bg-[#4C58B8] disabled:opacity-50 transition-all flex items-center gap-1.5 cursor-pointer"
             >
               {busy === 'add' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
               Track
@@ -299,30 +299,33 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
         </div>
 
         {loading ? (
-          <div className="flex items-center gap-2 text-sm text-[#94A3B8]">
+          <div className="flex items-center gap-2 text-sm text-[#A8A8B0]">
             <Loader2 className="w-4 h-4 animate-spin" /> Loading…
           </div>
         ) : channels.length === 0 ? (
-          <div className="bg-[#111827] border border-white/[0.08] border-dashed rounded-2xl p-10 text-center text-sm text-[#94A3B8]">
-            No competitors tracked yet. Paste a channel URL or @handle above — we snapshot their
-            stats and latest videos, then watch for breakouts.
+          <div className="border border-white/[0.08] border-dashed rounded-2xl px-6 py-14 text-center">
+            <p className="text-base font-medium text-[#FAFAFA]">No competitors tracked yet</p>
+            <p className="text-sm text-[#A8A8B0] mt-1.5 max-w-md mx-auto">
+              Paste a channel URL or @handle above — we snapshot their stats and latest
+              videos, then watch for breakouts.
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {channels.map((ch) => (
-              <div key={ch.channelId} className="bg-[#111827] border border-white/[0.08] rounded-2xl p-5 space-y-3">
+              <div key={ch.channelId} className="bg-[#141416] border border-white/[0.08] rounded-2xl p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     {ch.avatarUrl ? (
                       <img src={ch.avatarUrl} alt="" className="w-9 h-9 rounded-full object-cover" referrerPolicy="no-referrer" />
                     ) : (
-                      <span className="w-9 h-9 rounded-full bg-[#6366F1]/20 flex items-center justify-center text-xs font-bold text-[#818CF8]">
+                      <span className="w-9 h-9 rounded-full bg-white/[0.04] flex items-center justify-center text-xs font-bold text-[#9BA3E8]">
                         {ch.name.slice(0, 2).toUpperCase()}
                       </span>
                     )}
                     <div className="min-w-0">
-                      <h4 className="text-sm font-bold text-[#F8FAFC] truncate">{ch.name}</h4>
-                      <span className="text-xs font-mono text-[#64748B]">{ch.handle}</span>
+                      <h4 className="text-sm font-bold text-[#FAFAFA] truncate">{ch.name}</h4>
+                      <span className="text-xs font-normal text-[#8F8F98]">{ch.handle}</span>
                     </div>
                   </div>
                   <div className="flex gap-1 shrink-0">
@@ -330,14 +333,14 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
                       onClick={() => void refreshChannel(ch.channelId)}
                       disabled={busy === `refresh:${ch.channelId}`}
                       title={isPaid ? 'Force refresh now' : 'Refresh (snapshot reused if under 6h old)'}
-                      className="p-2 rounded-lg text-[#94A3B8] hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer disabled:opacity-50"
+                      className="p-2 rounded-lg text-[#A8A8B0] hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <RefreshCw className={`w-4 h-4 ${busy === `refresh:${ch.channelId}` ? 'animate-spin' : ''}`} />
                     </button>
                     <button
                       onClick={() => void untrack(ch.channelId)}
                       title="Stop tracking"
-                      className="p-2 rounded-lg text-[#94A3B8] hover:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                      className="p-2 rounded-lg text-[#A8A8B0] hover:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -345,24 +348,24 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="p-2 bg-[#0D111A] rounded-xl border border-white/[0.04]">
-                    <div className="text-sm font-bold text-[#F8FAFC]">{fmtNum(ch.snapshot.subscriberCount)}</div>
-                    <div className="text-[10px] text-[#64748B] uppercase tracking-wide">Subs</div>
-                    <div className="text-[11px]">
+                  <div className="p-2 bg-[#101012] rounded-xl border border-white/[0.04]">
+                    <div className="text-sm font-bold text-[#FAFAFA]">{fmtNum(ch.snapshot.subscriberCount)}</div>
+                    <div className="text-xs text-[#8F8F98] uppercase tracking-wide">Subs</div>
+                    <div className="text-xs">
                       <Delta current={ch.snapshot.subscriberCount} previous={ch.previousSnapshot?.subscriberCount} />
                     </div>
                   </div>
-                  <div className="p-2 bg-[#0D111A] rounded-xl border border-white/[0.04]">
-                    <div className="text-sm font-bold text-[#F8FAFC]">{fmtNum(ch.snapshot.totalViewCount)}</div>
-                    <div className="text-[10px] text-[#64748B] uppercase tracking-wide">Views</div>
-                    <div className="text-[11px]">
+                  <div className="p-2 bg-[#101012] rounded-xl border border-white/[0.04]">
+                    <div className="text-sm font-bold text-[#FAFAFA]">{fmtNum(ch.snapshot.totalViewCount)}</div>
+                    <div className="text-xs text-[#8F8F98] uppercase tracking-wide">Views</div>
+                    <div className="text-xs">
                       <Delta current={ch.snapshot.totalViewCount} previous={ch.previousSnapshot?.totalViewCount} />
                     </div>
                   </div>
-                  <div className="p-2 bg-[#0D111A] rounded-xl border border-white/[0.04]">
-                    <div className="text-sm font-bold text-[#F8FAFC]">{fmtNum(ch.snapshot.videoCount)}</div>
-                    <div className="text-[10px] text-[#64748B] uppercase tracking-wide">Videos</div>
-                    <div className="text-[11px]">
+                  <div className="p-2 bg-[#101012] rounded-xl border border-white/[0.04]">
+                    <div className="text-sm font-bold text-[#FAFAFA]">{fmtNum(ch.snapshot.videoCount)}</div>
+                    <div className="text-xs text-[#8F8F98] uppercase tracking-wide">Videos</div>
+                    <div className="text-xs">
                       <Delta current={ch.snapshot.videoCount} previous={ch.previousSnapshot?.videoCount} />
                     </div>
                   </div>
@@ -377,12 +380,12 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
                       rel="noreferrer"
                       className="flex items-center justify-between gap-2 text-xs hover:bg-white/[0.03] rounded-lg px-2 py-1.5 -mx-2 transition-colors"
                     >
-                      <span className="text-[#E2E8F0] truncate">{v.title}</span>
-                      <span className="font-mono text-[#94A3B8] shrink-0">{fmtNum(v.viewCount)} views</span>
+                      <span className="text-[#E4E4E7] truncate">{v.title}</span>
+                      <span className="font-mono text-[#A8A8B0] shrink-0">{fmtNum(v.viewCount)} views</span>
                     </a>
                   ))}
                 </div>
-                <p className="text-[10px] font-mono text-[#64748B]">
+                <p className="text-xs font-normal text-[#8F8F98]">
                   Checked {new Date(ch.lastCheckedAt).toLocaleString()}
                 </p>
               </div>
@@ -394,20 +397,20 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
       {/* Outlier alerts */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-[#F8FAFC] flex items-center gap-2">
+          <h2 className="text-base font-semibold text-[#FAFAFA] flex items-center gap-2">
             <Bell className="w-4 h-4 text-amber-400" /> Outlier alerts
             {unread > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FF0000] text-white">{unread}</span>
+              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[#E03131] text-white">{unread}</span>
             )}
           </h2>
           {unread > 0 && (
-            <button onClick={() => void markAllRead()} className="text-xs font-semibold text-[#818CF8] hover:text-white cursor-pointer">
+            <button onClick={() => void markAllRead()} className="text-xs font-semibold text-[#9BA3E8] hover:text-white cursor-pointer">
               Mark all read
             </button>
           )}
         </div>
         {alerts.length === 0 ? (
-          <div className="bg-[#111827] border border-white/[0.08] border-dashed rounded-2xl p-8 text-center text-sm text-[#94A3B8]">
+          <div className="bg-[#141416] border border-white/[0.08] border-dashed rounded-2xl p-8 text-center text-sm text-[#A8A8B0]">
             No breakouts detected yet. When a tracked channel posts a video at 3× its median
             views, it lands here.
           </div>
@@ -416,16 +419,16 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
             {alerts.map((alert) => (
               <div
                 key={alert.id}
-                className={`flex items-center gap-3 bg-[#111827] border rounded-2xl p-3.5 ${
+                className={`flex items-center gap-3 bg-[#141416] border rounded-2xl p-3.5 ${
                   alert.readAt ? 'border-white/[0.06] opacity-70' : 'border-amber-500/30'
                 }`}
               >
                 <img src={alert.thumbnailUrl} alt="" className="w-24 h-14 rounded-lg object-cover shrink-0 hidden sm:block" referrerPolicy="no-referrer" />
                 <div className="min-w-0 flex-1">
-                  <a href={alert.videoUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-[#F8FAFC] hover:text-[#818CF8] line-clamp-1">
+                  <a href={alert.videoUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-[#FAFAFA] hover:text-[#9BA3E8] line-clamp-1">
                     {alert.videoTitle}
                   </a>
-                  <p className="text-xs text-[#94A3B8] mt-0.5 flex items-center gap-1.5 flex-wrap">
+                  <p className="text-xs text-[#A8A8B0] mt-0.5 flex items-center gap-1.5 flex-wrap">
                     <Flame className="w-3.5 h-3.5 text-emerald-400" />
                     <span className="font-bold text-emerald-400">{alert.multiplier}× median</span>
                     <span>
@@ -437,7 +440,7 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
                 {!alert.readAt && (
                   <button
                     onClick={() => void markRead(alert.id)}
-                    className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-[#E2E8F0] transition-colors cursor-pointer flex items-center gap-1"
+                    className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-[#E4E4E7] transition-colors cursor-pointer flex items-center gap-1"
                   >
                     <Check className="w-3.5 h-3.5" /> Read
                   </button>
@@ -450,22 +453,22 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
 
       {/* Next-10-Videos packs */}
       <section className="space-y-4">
-        <h2 className="text-base font-bold text-[#F8FAFC] flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-[#6366F1]" /> Next-10-Videos packs
-          <span className="text-xs font-mono text-[#64748B]">
+        <h2 className="text-base font-semibold text-[#FAFAFA] flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-[#9BA3E8]" /> Next-10-Videos packs
+          <span className="text-xs font-normal text-[#8F8F98]">
             {isPaid ? `${packsPerDay}/day on ${tier.toUpperCase()}` : 'Creator & Pro'}
           </span>
         </h2>
 
-        <div className="bg-[#111827] border border-white/[0.08] rounded-2xl p-5 space-y-3">
-          <p className="text-sm text-[#94A3B8]">
+        <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-5 space-y-3">
+          <p className="text-sm text-[#A8A8B0]">
             Pick an analyzed channel and generate 10 ready-to-produce video ideas — titles, hooks,
             thumbnail briefs and outlines, built from its proven formats.
           </p>
           {savedAnalyses.length === 0 ? (
             <button
               onClick={onAnalyzeNew}
-              className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-[#FF0000] hover:bg-[#E60000] transition-all cursor-pointer"
+              className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-[#E03131] hover:bg-[#C92A2A] transition-all cursor-pointer"
             >
               Analyze a channel first
             </button>
@@ -474,7 +477,7 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
               <select
                 value={selectedAnalysisId}
                 onChange={(e) => setSelectedAnalysisId(e.target.value)}
-                className="px-3 py-2 rounded-xl text-sm bg-[#0D111A] border border-white/[0.12] text-[#F8FAFC] focus:outline-none focus:border-[#6366F1]/60 flex-1"
+                className="px-3 py-2 rounded-xl text-sm bg-[#101012] border border-white/[0.12] text-[#FAFAFA] focus:outline-none focus:border-white/[0.1] flex-1"
               >
                 {savedAnalyses.map((a) => (
                   <option key={a.channel.id} value={a.channel.id}>
@@ -485,7 +488,7 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
               <button
                 onClick={() => void generatePack()}
                 disabled={busy === 'pack'}
-                className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:from-[#4F46E5] hover:to-[#7C3AED] disabled:opacity-50 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#5E6AD2] hover:bg-[#4C58B8] disabled:opacity-50 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {busy === 'pack' ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -499,7 +502,7 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
             </div>
           )}
           {!isPaid && (
-            <p className="text-xs text-[#64748B]">
+            <p className="text-xs text-[#8F8F98]">
               Preview: each pack contains 10 ideas with 3 title options, a first-3-seconds hook, a
               thumbnail brief, script beats and why it fits the channel's proven formats.
             </p>
@@ -511,13 +514,13 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
             {packs.map((pack) => {
               const expanded = expandedPackId === pack.id;
               return (
-                <div key={pack.id} className="bg-[#111827] border border-white/[0.08] rounded-2xl p-5 space-y-3">
+                <div key={pack.id} className="bg-[#141416] border border-white/[0.08] rounded-2xl p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h4 className="text-sm font-bold text-[#F8FAFC]">
-                        {pack.channelName} <span className="font-mono text-xs text-[#64748B]">{pack.channelHandle}</span>
+                      <h4 className="text-sm font-bold text-[#FAFAFA]">
+                        {pack.channelName} <span className="font-mono text-xs text-[#8F8F98]">{pack.channelHandle}</span>
                       </h4>
-                      <p className="text-[11px] text-[#64748B]">
+                      <p className="text-xs text-[#8F8F98]">
                         {pack.ideas.length} ideas · {new Date(pack.createdAt).toLocaleString()}
                         {pack.shareToken ? ' · share link active' : ''}
                       </p>
@@ -525,19 +528,19 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
                     <div className="flex gap-1.5 flex-wrap">
                       <button
                         onClick={() => setExpandedPackId(expanded ? null : pack.id)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-[#E2E8F0] cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-[#E4E4E7] cursor-pointer"
                       >
                         {expanded ? 'Hide ideas' : 'View ideas'}
                       </button>
                       <button
                         onClick={() => void exportPack(pack)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-[#E2E8F0] cursor-pointer flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-[#E4E4E7] cursor-pointer flex items-center gap-1"
                       >
                         <Download className="w-3.5 h-3.5" /> Markdown
                       </button>
                       <button
                         onClick={() => void sharePack(pack)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-[#E2E8F0] cursor-pointer flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-[#E4E4E7] cursor-pointer flex items-center gap-1"
                       >
                         {copiedPackId === pack.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Link2 className="w-3.5 h-3.5" />}
                         {copiedPackId === pack.id ? 'Copied' : 'Share'}
@@ -555,34 +558,34 @@ export const TrackingView: React.FC<TrackingViewProps> = ({ savedAnalyses = [], 
                   {expanded && (
                     <ol className="space-y-4 pt-1">
                       {pack.ideas.map((idea, i) => (
-                        <li key={i} className="p-4 bg-[#0D111A] rounded-xl border border-white/[0.05] space-y-2">
-                          <h5 className="text-sm font-bold text-[#F8FAFC]">
+                        <li key={i} className="p-4 bg-[#101012] rounded-xl border border-white/[0.05] space-y-2">
+                          <h5 className="text-sm font-bold text-[#FAFAFA]">
                             {i + 1}. {idea.titleOptions[0]}
                           </h5>
                           {idea.titleOptions.length > 1 && (
-                            <p className="text-xs text-[#94A3B8]">
+                            <p className="text-xs text-[#A8A8B0]">
                               Alt titles: {idea.titleOptions.slice(1).join(' · ')}
                             </p>
                           )}
                           {idea.hook && (
-                            <p className="text-xs text-[#E2E8F0]">
-                              <span className="font-semibold text-[#818CF8]">Hook:</span> {idea.hook}
+                            <p className="text-xs text-[#E4E4E7]">
+                              <span className="font-semibold text-[#9BA3E8]">Hook:</span> {idea.hook}
                             </p>
                           )}
                           {(idea.thumbnailText || idea.thumbnailVisual) && (
-                            <p className="text-xs text-[#E2E8F0]">
-                              <span className="font-semibold text-[#818CF8]">Thumbnail:</span> “{idea.thumbnailText}” — {idea.thumbnailVisual}
+                            <p className="text-xs text-[#E4E4E7]">
+                              <span className="font-semibold text-[#9BA3E8]">Thumbnail:</span> “{idea.thumbnailText}” — {idea.thumbnailVisual}
                             </p>
                           )}
                           {idea.outline.length > 0 && (
-                            <ol className="text-xs text-[#94A3B8] list-decimal list-inside space-y-0.5">
+                            <ol className="text-xs text-[#A8A8B0] list-decimal list-inside space-y-0.5">
                               {idea.outline.map((beat, j) => (
                                 <li key={j}>{beat}</li>
                               ))}
                             </ol>
                           )}
                           {idea.whyItFits && (
-                            <p className="text-xs text-[#94A3B8]">
+                            <p className="text-xs text-[#A8A8B0]">
                               <span className="font-semibold text-emerald-400">Why it fits:</span> {idea.whyItFits}
                             </p>
                           )}

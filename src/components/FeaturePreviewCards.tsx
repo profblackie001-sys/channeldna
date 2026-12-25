@@ -26,9 +26,9 @@ const features: FeatureCardProps[] = [
     category: 'CARD 01',
     title: 'NICHE',
     description: 'Discover what niche a channel actually occupies.',
-    icon: <Target className="w-5 h-5 text-[#6366F1]" />,
+    icon: <Target className="w-5 h-5 text-[#9BA3E8]" />,
     tag: 'Category DNA',
-    accentColor: '#6366F1',
+    accentColor: '#5E6AD2',
   },
   {
     id: 'feature-content',
@@ -62,18 +62,18 @@ const features: FeatureCardProps[] = [
     category: 'CARD 05',
     title: 'EDITING',
     description: 'Understand observable editing and pacing patterns.',
-    icon: <Film className="w-5 h-5 text-[#8B5CF6]" />,
+    icon: <Film className="w-5 h-5 text-[#9BA3E8]" />,
     tag: 'Pacing & Cuts',
-    accentColor: '#8B5CF6',
+    accentColor: '#5E6AD2',
   },
   {
     id: 'feature-structure',
     category: 'CARD 06',
     title: 'STRUCTURE',
     description: 'See how videos are structured from hook to conclusion.',
-    icon: <GitCommit className="w-5 h-5 text-[#06B6D4]" />,
+    icon: <GitCommit className="w-5 h-5 text-[#9BA3E8]" />,
     tag: 'Retention Arc',
-    accentColor: '#06B6D4',
+    accentColor: '#9BA3E8',
   },
 ];
 
@@ -83,19 +83,19 @@ export const FeaturePreviewCards: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#6366F1]/10 text-[#6366F1] border border-[#6366F1]/20">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/[0.04] text-[#9BA3E8] border border-white/[0.1]">
               <Sparkles className="w-3 h-3" />
               Observable Pattern Vectors
             </span>
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-[#F8FAFC]">
+          <h2 className="text-2xl font-bold tracking-tight text-[#FAFAFA]">
             Reverse-Engineering Matrix
           </h2>
-          <p className="text-sm text-[#94A3B8] mt-1">
+          <p className="text-sm text-[#A8A8B0] mt-1">
             Core analytical modules engineered to decode public creator blueprints.
           </p>
         </div>
-        <div className="text-xs font-mono text-[#64748B] flex items-center gap-2">
+        <div className="text-xs font-mono text-[#8F8F98] flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse"></span>
           6 Analytical Dimensions
         </div>
@@ -106,37 +106,37 @@ export const FeaturePreviewCards: React.FC = () => {
           <div
             key={feature.id}
             id={feature.id}
-            className="feature-card-immersive group relative bg-[#111827] hover:bg-[#151C2A] rounded-xl p-6 border border-white/[0.08] flex flex-col justify-between"
+            className="feature-card-immersive group relative bg-[#141416] hover:bg-[#1B1B1E] rounded-xl p-6 border border-white/[0.08] flex flex-col justify-between"
           >
             <div>
               {/* Header inside card */}
               <div className="flex items-center justify-between mb-4">
-                <div className="p-2.5 rounded-lg bg-[#0D111A] border border-white/[0.08] group-hover:scale-105 transition-transform duration-200">
+                <div className="p-2.5 rounded-lg bg-[#101012] border border-white/[0.08] group-hover:scale-105 transition-transform duration-200">
                   {feature.icon}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-mono tracking-wider text-[#64748B]">
+                  <span className="text-xs font-mono tracking-wider text-[#8F8F98]">
                     {feature.category}
                   </span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-white/[0.04] text-[#94A3B8] border border-white/[0.06]">
+                  <span className="px-2 py-0.5 rounded text-xs font-medium bg-white/[0.04] text-[#A8A8B0] border border-white/[0.06]">
                     {feature.tag}
                   </span>
                 </div>
               </div>
 
               {/* Title & Description */}
-              <h3 className="text-xs font-bold tracking-wider text-[#6366F1] uppercase mb-2">
+              <h3 className="text-xs font-bold tracking-wider text-[#9BA3E8] uppercase mb-2">
                 {feature.title}
               </h3>
-              <p className="text-sm text-[#94A3B8] leading-relaxed">
+              <p className="text-sm text-[#A8A8B0] leading-relaxed">
                 {feature.description}
               </p>
             </div>
 
             {/* Bottom Status / Indicator */}
-            <div className="mt-6 pt-4 border-t border-white/[0.05] flex items-center justify-between text-xs text-[#64748B]">
-              <span className="font-mono text-[11px] tracking-tight">Observable Pattern Model</span>
-              <span className="text-[#94A3B8] group-hover:text-white flex items-center gap-1 text-[11px] font-medium transition-colors">
+            <div className="mt-6 pt-4 border-t border-white/[0.05] flex items-center justify-between text-xs text-[#8F8F98]">
+              <span className="font-mono text-xs tracking-tight">Observable Pattern Model</span>
+              <span className="text-[#A8A8B0] group-hover:text-white flex items-center gap-1 text-xs font-medium transition-colors">
                 Intelligence Preview
                 <ArrowUpRight className="w-3.5 h-3.5 opacity-50 group-hover:opacity-100 transition-opacity" />
               </span>

@@ -34,22 +34,22 @@ export const TopicMapViewer: React.FC<TopicMapViewerProps> = ({
   const displayVideos = matchingVideos.length > 0 ? matchingVideos : videos.slice(0, 4);
 
   return (
-    <div className="rounded-2xl bg-[#0B0F19] border border-white/[0.08] p-5 sm:p-6 space-y-6">
+    <div className="rounded-2xl bg-[#0E0E10] border border-white/[0.08] p-5 sm:p-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/[0.06]">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#6366F1]/10 border border-[#6366F1]/30 flex items-center justify-center text-[#6366F1]">
+          <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-[#9BA3E8]">
             <Network className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-[#F8FAFC]">
+            <h3 className="text-sm font-bold text-[#FAFAFA]">
               Interactive Channel Topic Taxonomy Map
             </h3>
-            <p className="text-xs text-[#94A3B8]">
+            <p className="text-xs text-[#A8A8B0]">
               Hierarchical map of recurring topic clusters observed across the sample. Click any node to filter related videos.
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold bg-white/[0.04] text-[#94A3B8] border border-white/[0.06] self-start sm:self-auto">
+        <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-white/[0.04] text-[#A8A8B0] border border-white/[0.06] self-start sm:self-auto">
           {topicMap.length} Primary Clusters
         </span>
       </div>
@@ -57,7 +57,7 @@ export const TopicMapViewer: React.FC<TopicMapViewerProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Tree View of Topics */}
         <div className="lg:col-span-6 space-y-3">
-          <div className="text-[11px] font-mono text-[#94A3B8] uppercase tracking-wider">
+          <div className="text-xs font-mono text-[#A8A8B0] uppercase tracking-wider">
             Observed Topic Clusters & Sub-Categories
           </div>
 
@@ -72,15 +72,15 @@ export const TopicMapViewer: React.FC<TopicMapViewerProps> = ({
                     onClick={() => setSelectedTopic(node)}
                     className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-[#6366F1]/15 border-[#6366F1]/50 text-white shadow-md'
-                        : 'bg-white/[0.02] hover:bg-white/[0.05] border-white/[0.06] text-[#94A3B8] hover:text-[#F8FAFC]'
+                        ? 'bg-white/[0.04] border-white/[0.1] text-white shadow-md'
+                        : 'bg-white/[0.02] hover:bg-white/[0.05] border-white/[0.06] text-[#A8A8B0] hover:text-[#FAFAFA]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       {node.children && node.children.length > 0 ? (
                         <button
                           onClick={(e) => toggleExpand(node.id, e)}
-                          className="p-1 hover:bg-white/10 rounded transition-colors text-[#94A3B8]"
+                          className="p-1 hover:bg-white/10 rounded transition-colors text-[#A8A8B0]"
                         >
                           {isExpanded ? (
                             <ChevronDown className="w-3.5 h-3.5" />
@@ -89,15 +89,15 @@ export const TopicMapViewer: React.FC<TopicMapViewerProps> = ({
                           )}
                         </button>
                       ) : (
-                        <Folder className="w-3.5 h-3.5 text-[#6366F1] shrink-0 ml-1" />
+                        <Folder className="w-3.5 h-3.5 text-[#9BA3E8] shrink-0 ml-1" />
                       )}
-                      <span className="text-xs font-semibold truncate text-[#F8FAFC]">
+                      <span className="text-xs font-semibold truncate text-[#FAFAFA]">
                         {node.name}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/[0.06] text-[#94A3B8]">
+                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-white/[0.06] text-[#A8A8B0]">
                         ~{node.percentage || 25}% of uploads
                       </span>
                     </div>
@@ -114,12 +114,12 @@ export const TopicMapViewer: React.FC<TopicMapViewerProps> = ({
                             onClick={() => setSelectedTopic(sub)}
                             className={`flex items-center justify-between p-2.5 rounded-lg border text-xs transition-all cursor-pointer ${
                               isSubSelected
-                                ? 'bg-[#6366F1]/20 border-[#6366F1]/60 text-white font-medium'
-                                : 'bg-white/[0.01] hover:bg-white/[0.04] border-white/[0.04] text-[#94A3B8] hover:text-[#F8FAFC]'
+                                ? 'bg-white/[0.04] border-white/[0.1] text-white font-medium'
+                                : 'bg-white/[0.01] hover:bg-white/[0.04] border-white/[0.04] text-[#A8A8B0] hover:text-[#FAFAFA]'
                             }`}
                           >
                             <span className="truncate">{sub.name}</span>
-                            <span className="text-[10px] font-mono text-[#64748B]">
+                            <span className="text-xs font-mono text-[#8F8F98]">
                               {sub.videoCount} sample hits
                             </span>
                           </div>
@@ -141,36 +141,36 @@ export const TopicMapViewer: React.FC<TopicMapViewerProps> = ({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-amber-300" />
-                    <span className="text-xs font-mono uppercase text-[#6366F1] font-bold">
+                    <span className="text-xs font-mono uppercase text-[#9BA3E8] font-bold">
                       Topic Cluster Drill-Down
                     </span>
                   </div>
-                  <span className="text-[11px] font-mono text-[#94A3B8]">
+                  <span className="text-xs font-mono text-[#A8A8B0]">
                     {selectedTopic.percentage ? `${selectedTopic.percentage}% Frequency` : 'Core Branch'}
                   </span>
                 </div>
 
-                <h4 className="text-base font-bold text-[#F8FAFC]">
+                <h4 className="text-base font-bold text-[#FAFAFA]">
                   {selectedTopic.name}
                 </h4>
 
-                <p className="text-xs text-[#94A3B8] leading-relaxed">
-                  Videos under this topic focus on practical implementation, actionable breakdowns, and repeatable workflows.
+                <p className="text-xs text-[#A8A8B0] leading-relaxed">
+                  {selectedTopic.percentage ? `About ${selectedTopic.percentage}% of the sampled uploads sit in this cluster.` : 'A recurring cluster in the sampled uploads.'} The titles below are the observed examples from the sample.
                 </p>
 
                 {/* Example Titles from this Topic */}
                 {selectedTopic.exampleVideoTitles && selectedTopic.exampleVideoTitles.length > 0 && (
                   <div className="pt-2 space-y-1.5">
-                    <div className="text-[11px] font-mono text-[#64748B] uppercase">
+                    <div className="text-xs font-mono text-[#8F8F98] uppercase">
                       Observed Title Samples:
                     </div>
                     <ul className="space-y-1">
                       {selectedTopic.exampleVideoTitles.map((title, i) => (
                         <li
                           key={i}
-                          className="text-xs text-[#CBD5E1] bg-white/[0.03] p-2 rounded-lg border border-white/[0.04] flex items-start gap-2"
+                          className="text-xs text-[#D4D4D8] bg-white/[0.03] p-2 rounded-lg border border-white/[0.04] flex items-start gap-2"
                         >
-                          <span className="text-[#6366F1] font-bold shrink-0">•</span>
+                          <span className="text-[#9BA3E8] font-bold shrink-0">•</span>
                           <span className="line-clamp-2">"{title}"</span>
                         </li>
                       ))}
@@ -181,7 +181,7 @@ export const TopicMapViewer: React.FC<TopicMapViewerProps> = ({
 
               {/* Sample Videos Linked to Topic */}
               <div className="pt-3 border-t border-white/[0.06] space-y-2">
-                <div className="text-[11px] font-mono text-[#94A3B8] flex items-center justify-between">
+                <div className="text-xs font-mono text-[#A8A8B0] flex items-center justify-between">
                   <span>Linked Videos in Dataset ({displayVideos.length})</span>
                 </div>
                 <div className="space-y-2 max-h-36 overflow-y-auto pr-1">
@@ -192,12 +192,12 @@ export const TopicMapViewer: React.FC<TopicMapViewerProps> = ({
                       className="p-2 rounded-lg bg-white/[0.02] hover:bg-white/[0.06] border border-white/[0.04] flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer group"
                     >
                       <div className="flex items-center gap-2 truncate">
-                        <Video className="w-3.5 h-3.5 text-[#6366F1] shrink-0" />
-                        <span className="truncate text-[#CBD5E1] group-hover:text-white font-medium">
+                        <Video className="w-3.5 h-3.5 text-[#9BA3E8] shrink-0" />
+                        <span className="truncate text-[#D4D4D8] group-hover:text-white font-medium">
                           {vid.title}
                         </span>
                       </div>
-                      <span className="text-[10px] font-mono text-[#64748B] shrink-0">
+                      <span className="text-xs font-mono text-[#8F8F98] shrink-0">
                         {vid.duration || 'Video'}
                       </span>
                     </div>
@@ -206,7 +206,7 @@ export const TopicMapViewer: React.FC<TopicMapViewerProps> = ({
               </div>
             </>
           ) : (
-            <div className="text-center py-12 text-[#94A3B8] text-xs">
+            <div className="text-center py-12 text-[#A8A8B0] text-xs">
               Select a topic from the taxonomy tree to inspect associated videos and titles.
             </div>
           )}

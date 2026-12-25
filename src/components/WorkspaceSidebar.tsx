@@ -118,10 +118,10 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   return (
     <>
       {/* Mobile Compact Horizontal Analysis Bar (< md) */}
-      <div className="md:hidden sticky top-[108px] z-30 bg-[#0D111A]/95 backdrop-blur-md border-b border-white/[0.08] px-3 py-2 flex items-center gap-2 overflow-x-auto scrollbar-none">
+      <div className="md:hidden sticky top-[108px] z-30 bg-[#101012]/95 backdrop-blur-md border-b border-white/[0.08] px-3 py-2 flex items-center gap-2 overflow-x-auto scrollbar-none">
         <button
           onClick={onBackToDashboard}
-          className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC] bg-white/[0.04] rounded-lg border border-white/[0.06] cursor-pointer"
+          className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#A8A8B0] hover:text-[#FAFAFA] bg-white/[0.04] rounded-lg border border-white/[0.06] cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back</span>
@@ -135,11 +135,11 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
               onClick={() => onSelectTab(item.id)}
               className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-[#6366F1]/15 text-[#818CF8] font-semibold border border-[#6366F1]/30'
-                  : 'text-[#94A3B8] hover:text-[#F8FAFC] bg-white/[0.02]'
+                  ? 'bg-white/[0.04] text-[#9BA3E8] font-semibold border border-white/[0.1]'
+                  : 'text-[#A8A8B0] hover:text-[#FAFAFA] bg-white/[0.02]'
               }`}
             >
-              <span className={isActive ? 'text-[#818CF8]' : 'text-[#64748B]'}>
+              <span className={isActive ? 'text-[#9BA3E8]' : 'text-[#8F8F98]'}>
                 {item.icon}
               </span>
               <span>{item.label}</span>
@@ -151,7 +151,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
       {/* Desktop Left Sidebar (>= md) */}
       <aside
         id="workspace-left-sidebar"
-        className="hidden md:flex w-64 shrink-0 bg-[#0D111A] border-r border-white/[0.08] flex-col justify-between h-[calc(100vh-4rem)] sticky top-16 select-none"
+        className="hidden md:flex w-56 shrink-0 bg-[#101012] border-r border-white/[0.08] flex-col justify-between h-[calc(100vh-4rem)] sticky top-16 select-none"
       >
         {/* Top Header & Back Navigation */}
         <div className="p-4 border-b border-white/[0.08]">
@@ -159,8 +159,8 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <YouTubePlayIcon size="sm" />
-              <span className="text-base font-bold tracking-tight text-[#F8FAFC]">
-                Channel<span className="text-[#6366F1]">DNA</span>
+              <span className="text-base font-bold tracking-tight text-[#FAFAFA]">
+                Channel<span className="text-[#9BA3E8]">DNA</span>
               </span>
             </div>
           </div>
@@ -169,7 +169,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           <button
             id="btn-back-dashboard"
             onClick={onBackToDashboard}
-            className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.04] rounded-lg transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium text-[#A8A8B0] hover:text-[#FAFAFA] hover:bg-white/[0.04] rounded-lg transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Analyses</span>
@@ -178,7 +178,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
 
         {/* Navigation List */}
         <div className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-          <div className="px-2 pb-2 text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+          <div className="px-2 pb-2 text-xs font-bold uppercase tracking-wider text-[#8F8F98]">
             Analysis Vectors
           </div>
 
@@ -191,14 +191,14 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                 onClick={() => onSelectTab(item.id)}
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-[#6366F1]/10 text-[#6366F1] font-semibold border border-[#6366F1]/20 shadow-sm'
-                    : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.04]'
+                    ? 'bg-white/[0.04] text-[#9BA3E8] font-semibold border border-white/[0.1] shadow-sm'
+                    : 'text-[#A8A8B0] hover:text-[#FAFAFA] hover:bg-white/[0.04]'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
                   <span
                     className={`${
-                      isActive ? 'text-[#6366F1]' : 'text-[#64748B]'
+                      isActive ? 'text-[#9BA3E8]' : 'text-[#8F8F98]'
                     }`}
                   >
                     {item.icon}
@@ -207,7 +207,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                 </div>
 
                 {item.isComingSoon && (
-                  <span className="px-1.5 py-0.5 rounded text-[9px] font-mono uppercase tracking-tight bg-white/[0.04] text-[#64748B] border border-white/[0.06]">
+                  <span className="px-1.5 py-0.5 rounded text-xs font-mono uppercase tracking-tight bg-white/[0.04] text-[#8F8F98] border border-white/[0.06]">
                     Soon
                   </span>
                 )}
@@ -217,10 +217,10 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
         </div>
 
         {/* Bottom Status */}
-        <div className="p-3 border-t border-white/[0.08] bg-[#080B12]/40">
-          <div className="px-3 py-2 text-xs flex items-center justify-between text-[#94A3B8]">
-            <span className="font-mono text-[11px]">Channel: {channelHandle}</span>
-            <span className="flex items-center gap-1 text-[11px] text-[#10B981] font-mono">
+        <div className="p-3 border-t border-white/[0.08] bg-[#0A0A0B]/40">
+          <div className="px-3 py-2 text-xs flex items-center justify-between text-[#A8A8B0]">
+            <span className="font-mono text-xs">Channel: {channelHandle}</span>
+            <span className="flex items-center gap-1 text-xs text-[#10B981] font-mono">
               <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
               Live
             </span>

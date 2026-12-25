@@ -100,21 +100,21 @@ export const BlueprintChatDrawer: React.FC<BlueprintChatDrawerProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-black/70 backdrop-blur-sm flex justify-end">
-      <div className="w-full max-w-xl bg-[#080B12] border-l border-white/[0.1] h-full flex flex-col shadow-2xl animate-in slide-in-from-right duration-200">
+      <div className="w-full max-w-xl bg-[#0A0A0B] border-l border-white/[0.1] h-full flex flex-col animate-in slide-in-from-right duration-200">
         {/* Header */}
-        <div className="p-5 border-b border-white/[0.08] flex items-center justify-between bg-[#0B0F19]">
+        <div className="p-5 border-b border-white/[0.08] flex items-center justify-between bg-[#0E0E10]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#6366F1]/15 border border-[#6366F1]/30 flex items-center justify-center text-[#6366F1]">
+            <div className="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-[#9BA3E8]">
               <Sparkles className="w-5 h-5 text-amber-300" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <span>Blueprint AI Analyst</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#6366F1]/20 text-[#6366F1] font-bold border border-[#6366F1]/30">
+                <span className="px-2 py-0.5 rounded text-xs font-mono bg-white/[0.04] text-[#9BA3E8] font-bold border border-white/[0.1]">
                   Grounded
                 </span>
               </h3>
-              <p className="text-xs text-[#94A3B8]">
+              <p className="text-xs text-[#A8A8B0]">
                 Conversational assistant for {blueprint.channelName}'s reverse-engineering blueprint
               </p>
             </div>
@@ -122,20 +122,20 @@ export const BlueprintChatDrawer: React.FC<BlueprintChatDrawerProps> = ({
 
           <button
             onClick={onClose}
-            className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-[#94A3B8] hover:text-white transition-colors cursor-pointer"
+            className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-[#A8A8B0] hover:text-white transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Quick Prompts Bar */}
-        <div className="px-5 py-3 border-b border-white/[0.06] bg-[#0B0F19]/50 overflow-x-auto whitespace-nowrap scrollbar-none flex gap-2">
+        <div className="px-5 py-3 border-b border-white/[0.06] bg-[#0E0E10]/50 overflow-x-auto whitespace-nowrap scrollbar-none flex gap-2">
           {quickPrompts.map((prompt, i) => (
             <button
               key={i}
               onClick={() => handleSendMessage(prompt)}
               disabled={isLoading}
-              className="px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.06] text-xs text-[#CBD5E1] transition-all shrink-0 cursor-pointer disabled:opacity-50"
+              className="px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.06] text-xs text-[#D4D4D8] transition-all shrink-0 cursor-pointer disabled:opacity-50"
             >
               {prompt}
             </button>
@@ -155,7 +155,7 @@ export const BlueprintChatDrawer: React.FC<BlueprintChatDrawerProps> = ({
                   className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
                     isUser
                       ? 'bg-amber-500/20 border border-amber-500/40 text-amber-300'
-                      : 'bg-[#6366F1]/20 border border-[#6366F1]/40 text-[#6366F1]'
+                      : 'bg-white/[0.04] border border-white/[0.1] text-[#9BA3E8]'
                   }`}
                 >
                   {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
@@ -164,20 +164,20 @@ export const BlueprintChatDrawer: React.FC<BlueprintChatDrawerProps> = ({
                 <div
                   className={`max-w-[85%] rounded-2xl p-4 space-y-2 text-xs leading-relaxed ${
                     isUser
-                      ? 'bg-[#6366F1] text-white rounded-tr-sm font-medium'
-                      : 'bg-[#0F172A] text-[#F8FAFC] border border-white/[0.08] rounded-tl-sm'
+                      ? 'bg-[#5E6AD2] text-white rounded-tr-sm font-medium'
+                      : 'bg-[#141416] text-[#FAFAFA] border border-white/[0.08] rounded-tl-sm'
                   }`}
                 >
                   <div className="whitespace-pre-wrap">{msg.content}</div>
 
                   {msg.citedSections && msg.citedSections.length > 0 && !isUser && (
                     <div className="pt-2 border-t border-white/[0.06] flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[10px] font-mono text-[#64748B]">Cited Sections:</span>
+                      <span className="text-xs font-mono text-[#8F8F98]">Cited Sections:</span>
                       {msg.citedSections.map((sec, sIdx) => (
                         <span
                           key={sIdx}
                           onClick={() => onNavigateToSection?.(sec.toLowerCase())}
-                          className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.06] text-[#6366F1] hover:bg-[#6366F1]/20 cursor-pointer transition-colors"
+                          className="px-2 py-0.5 rounded text-xs font-mono bg-white/[0.06] text-[#9BA3E8] hover:bg-white/[0.04] cursor-pointer transition-colors"
                         >
                           {sec}
                         </span>
@@ -186,8 +186,8 @@ export const BlueprintChatDrawer: React.FC<BlueprintChatDrawerProps> = ({
                   )}
 
                   <div
-                    className={`text-[10px] font-mono ${
-                      isUser ? 'text-white/70 text-right' : 'text-[#64748B]'
+                    className={`text-xs font-mono ${
+                      isUser ? 'text-white/70 text-right' : 'text-[#8F8F98]'
                     }`}
                   >
                     {msg.timestamp}
@@ -199,10 +199,10 @@ export const BlueprintChatDrawer: React.FC<BlueprintChatDrawerProps> = ({
 
           {isLoading && (
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-[#6366F1]/20 border border-[#6366F1]/40 flex items-center justify-center text-[#6366F1]">
+              <div className="w-8 h-8 rounded-xl bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-[#9BA3E8]">
                 <Loader2 className="w-4 h-4 animate-spin" />
               </div>
-              <div className="p-3.5 rounded-2xl bg-[#0F172A] border border-white/[0.08] text-xs text-[#94A3B8] flex items-center gap-2">
+              <div className="p-3.5 rounded-2xl bg-[#141416] border border-white/[0.08] text-xs text-[#A8A8B0] flex items-center gap-2">
                 <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
                 <span>Evaluating blueprint evidence vectors...</span>
               </div>
@@ -212,25 +212,25 @@ export const BlueprintChatDrawer: React.FC<BlueprintChatDrawerProps> = ({
         </div>
 
         {/* Input Bar */}
-        <div className="p-4 bg-[#0B0F19] border-t border-white/[0.08]">
+        <div className="p-4 bg-[#0E0E10] border-t border-white/[0.08]">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               handleSendMessage();
             }}
-            className="flex items-center gap-2 bg-[#111827] border border-white/[0.1] rounded-2xl p-1.5 focus-within:border-[#6366F1] transition-all"
+            className="flex items-center gap-2 bg-[#141416] border border-white/[0.1] rounded-2xl p-1.5 focus-within:border-[#5E6AD2] transition-all"
           >
             <input
               type="text"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               placeholder="Ask anything about this blueprint..."
-              className="flex-1 bg-transparent px-3 py-2 text-xs text-[#F8FAFC] placeholder-[#64748B] focus:outline-none"
+              className="flex-1 bg-transparent px-3 py-2 text-xs text-[#FAFAFA] placeholder-[#8F8F98] focus:outline-none"
             />
             <button
               type="submit"
               disabled={!inputMessage.trim() || isLoading}
-              className="px-4 py-2 bg-[#6366F1] hover:bg-[#4F46E5] disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 bg-[#5E6AD2] hover:bg-[#4C58B8] disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <span>Ask</span>
               <Send className="w-3.5 h-3.5" />

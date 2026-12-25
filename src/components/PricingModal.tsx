@@ -164,19 +164,19 @@ export const PricingModal: React.FC<PricingModalProps> = ({
     >
       <div
         id="pricing-modal-container"
-        className="relative w-full max-w-5xl bg-[#080B12] border border-white/10 rounded-2xl shadow-2xl overflow-hidden my-8 text-left"
+        className="relative w-full max-w-5xl bg-[#0A0A0B] border border-white/10 rounded-2xl overflow-hidden my-8 text-left"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header Bar */}
-        <div className="sticky top-0 z-20 bg-[#080B12]/95 backdrop-blur px-6 sm:px-8 pt-6 pb-4 flex items-start justify-between gap-4 border-b border-white/[0.06]">
+        <div className="sticky top-0 z-20 bg-[#0A0A0B]/95 backdrop-blur px-6 sm:px-8 pt-6 pb-4 flex items-start justify-between gap-4 border-b border-white/[0.06]">
           <div>
-            <p className="text-xs font-semibold text-[#818CF8] mb-1">
+            <p className="text-xs font-semibold text-[#9BA3E8] mb-1">
               ChannelDNA Plans &amp; Pricing
             </p>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#F8FAFC] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-[#FAFAFA] tracking-tight">
               Scale your YouTube reverse engineering.
             </h2>
-            <p className="text-sm text-[#94A3B8] mt-1">
+            <p className="text-sm text-[#A8A8B0] mt-1">
               Choose the right tier for channel research, production blueprints, and AI tool integrations.
             </p>
           </div>
@@ -186,7 +186,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close pricing modal"
-            className="shrink-0 p-2 text-[#94A3B8] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] rounded-xl transition-colors cursor-pointer"
+            className="shrink-0 p-2 text-[#A8A8B0] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] rounded-xl transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -207,9 +207,9 @@ export const PricingModal: React.FC<PricingModalProps> = ({
         )}
 
         {/* Pricing Meta Strip */}
-        <div className="px-6 sm:px-8 pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#94A3B8]">
+        <div className="px-6 sm:px-8 pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#A8A8B0]">
           <span>
-            Secure global checkout &amp; memberships powered by <strong className="text-[#E2E8F0]">Whop</strong>
+            Secure global checkout &amp; memberships powered by <strong className="text-[#E4E4E7]">Whop</strong>
           </span>
           <span>
             {user?.email
@@ -223,54 +223,54 @@ export const PricingModal: React.FC<PricingModalProps> = ({
           {/* 1. FREE */}
           <div
             id="plan-card-free"
-            className={`relative flex flex-col justify-between p-6 rounded-2xl bg-[#0D111A] border transition-all ${
+            className={`relative flex flex-col justify-between p-6 rounded-2xl bg-[#101012] border transition-all ${
               currentTier === 'free'
-                ? 'border-white/20 shadow-lg ring-1 ring-white/10'
+                ? 'border-white/20 ring-1 ring-white/10'
                 : 'border-white/[0.06] hover:border-white/10'
             }`}
           >
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-lg font-bold text-[#F8FAFC]">Free</h3>
+                <h3 className="text-lg font-bold text-[#FAFAFA]">Free</h3>
                 {user && currentTier === 'free' && (
-                  <span className="text-[11px] font-semibold text-white">Current Plan</span>
+                  <span className="text-xs font-semibold text-white">Current Plan</span>
                 )}
               </div>
-              <p className="text-xs text-[#94A3B8] min-h-[36px]">
+              <p className="text-xs text-[#A8A8B0] min-h-[36px]">
                 Essential channel reverse engineering for individual creators.
               </p>
 
               <div className="mt-5 mb-6">
                 <div className="flex items-baseline gap-1">
-                  <span className="text-3xl sm:text-4xl font-extrabold text-[#F8FAFC] tabular-nums">$0</span>
-                  <span className="text-xs text-[#64748B] font-medium">/ month</span>
+                  <span className="text-3xl sm:text-4xl font-semibold text-[#FAFAFA] tabular-nums">$0</span>
+                  <span className="text-xs text-[#8F8F98] font-medium">/ month</span>
                 </div>
-                <span className="text-[11px] text-[#64748B] block mt-1">Free account · No card required</span>
+                <span className="text-xs text-[#8F8F98] block mt-1">Free account · No card required</span>
               </div>
 
-              <div className="space-y-2.5 border-t border-white/[0.06] pt-5 text-xs text-[#94A3B8]">
-                <div className="flex items-start gap-2 text-[#CBD5E1]">
+              <div className="space-y-2.5 border-t border-white/[0.06] pt-5 text-xs text-[#A8A8B0]">
+                <div className="flex items-start gap-2 text-[#D4D4D8]">
                   <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span><strong>3 channel analyses</strong> per month</span>
                 </div>
-                <div className="flex items-start gap-2 text-[#CBD5E1]">
+                <div className="flex items-start gap-2 text-[#D4D4D8]">
                   <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span><strong>10 AI analyst messages</strong> per day (100/month)</span>
                 </div>
-                <div className="flex items-start gap-2 text-[#CBD5E1]">
+                <div className="flex items-start gap-2 text-[#D4D4D8]">
                   <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span>Up to 25 sample videos per channel</span>
                 </div>
-                <div className="flex items-start gap-2 text-[#CBD5E1]">
+                <div className="flex items-start gap-2 text-[#D4D4D8]">
                   <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span>Unlimited 24h cached channel lookups</span>
                 </div>
-                <div className="flex items-start gap-2 text-[#CBD5E1]">
+                <div className="flex items-start gap-2 text-[#D4D4D8]">
                   <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span>Basic JSON Blueprint preview</span>
                 </div>
-                <div className="flex items-start gap-2 text-[#64748B] opacity-60">
-                  <X className="w-4 h-4 text-[#64748B] shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2 text-[#8F8F98] opacity-60">
+                  <X className="w-4 h-4 text-[#8F8F98] shrink-0 mt-0.5" />
                   <span>100-video sampling &amp; Deep Reasoning</span>
                 </div>
               </div>
@@ -289,7 +289,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
               }}
               className={`mt-6 w-full py-2.5 px-4 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
                 user && currentTier === 'free'
-                  ? 'bg-white/[0.04] text-[#64748B] cursor-default border border-white/[0.04]'
+                  ? 'bg-white/[0.04] text-[#8F8F98] cursor-default border border-white/[0.04]'
                   : 'bg-white/[0.08] hover:bg-white/[0.12] text-white cursor-pointer'
               }`}
             >
@@ -300,47 +300,47 @@ export const PricingModal: React.FC<PricingModalProps> = ({
           {/* 2. CREATOR ($7.99/mo) */}
           <div
             id="plan-card-creator"
-            className={`relative flex flex-col justify-between p-6 rounded-2xl bg-gradient-to-b from-[#151C2A] to-[#0D111A] border-2 transition-all ${
+            className={`relative flex flex-col justify-between p-6 rounded-2xl bg-[#141416] border transition-all ${
               currentTier === 'creator'
-                ? 'border-[#6366F1] shadow-[0_0_30px_rgba(99,102,241,0.3)]'
-                : 'border-[#6366F1]/60 hover:border-[#6366F1] shadow-[0_10px_30px_rgba(0,0,0,0.5)]'
+                ? 'border-[#5E6AD2]'
+                : 'border-white/[0.1] hover:border-[#5E6AD2] shadow-[0_10px_30px_rgba(0,0,0,0.5)]'
             }`}
           >
             <div>
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-lg font-bold text-white flex items-center gap-1.5">
                   <span>Creator</span>
-                  <Zap className="w-4 h-4 text-amber-400 fill-amber-400" />
+                  
                 </h3>
-                <span className="text-[11px] font-semibold text-[#818CF8]">
+                <span className="text-xs font-semibold text-[#9BA3E8]">
                   {currentTier === 'creator' ? 'Current Plan' : 'Most Popular'}
                 </span>
               </div>
-              <p className="text-xs text-[#94A3B8] min-h-[36px]">
+              <p className="text-xs text-[#A8A8B0] min-h-[36px]">
                 Affordable channel research and deep insights for growing creators.
               </p>
 
               <div className="mt-5 mb-6">
                 <div className="flex items-baseline gap-1">
-                  <span className="text-3xl sm:text-4xl font-extrabold text-white tabular-nums">$7.99</span>
-                  <span className="text-xs text-[#94A3B8] font-medium">/ month</span>
+                  <span className="text-3xl sm:text-4xl font-semibold text-white tabular-nums">$7.99</span>
+                  <span className="text-xs text-[#A8A8B0] font-medium">/ month</span>
                 </div>
-                <span className="text-[11px] text-[#818CF8] font-semibold block mt-1 tabular-nums">
+                <span className="text-xs text-[#9BA3E8] font-semibold block mt-1 tabular-nums">
                   Billed monthly via Whop · Cancel anytime · No annual plan currently offered
                 </span>
               </div>
 
-              <div className="space-y-2.5 border-t border-white/[0.08] pt-5 text-xs text-[#CBD5E1]">
+              <div className="space-y-2.5 border-t border-white/[0.08] pt-5 text-xs text-[#D4D4D8]">
                 <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-[#818CF8] shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-[#9BA3E8] shrink-0 mt-0.5" />
                   <span><strong>30 channel analyses</strong> per month</span>
                 </div>
                 <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-[#818CF8] shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-[#9BA3E8] shrink-0 mt-0.5" />
                   <span><strong>100-video sampling</strong></span>
                 </div>
                 <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-[#818CF8] shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-[#9BA3E8] shrink-0 mt-0.5" />
                   <span><strong>500 AI analyst messages</strong> per month</span>
                 </div>
                 <div className="flex items-start gap-2">
@@ -367,7 +367,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 id="btn-upgrade-creator"
                 type="button"
                 disabled
-                className="mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold bg-white/[0.08] text-[#94A3B8] border border-white/10 cursor-default whitespace-nowrap"
+                className="mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold bg-white/[0.08] text-[#A8A8B0] border border-white/10 cursor-default whitespace-nowrap"
               >
                 Active Plan
               </button>
@@ -377,7 +377,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 href={creatorCheckoutHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold transition-all shadow-lg flex items-center justify-center gap-2 bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:from-[#4F46E5] hover:to-[#7C3AED] text-white whitespace-nowrap"
+                className="mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-[#5E6AD2] hover:bg-[#4C58B8] text-white whitespace-nowrap"
               >
                 <span>Get Creator ($7.99/mo)</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -388,47 +388,47 @@ export const PricingModal: React.FC<PricingModalProps> = ({
           {/* 3. PRO ($14.99/mo) */}
           <div
             id="plan-card-pro"
-            className={`relative flex flex-col justify-between p-6 rounded-2xl bg-[#0D111A] border transition-all ${
+            className={`relative flex flex-col justify-between p-6 rounded-2xl bg-[#101012] border transition-all ${
               currentTier === 'pro'
-                ? 'border-[#8B5CF6] shadow-[0_0_30px_rgba(139,92,246,0.3)] ring-1 ring-[#8B5CF6]/50'
-                : 'border-white/[0.06] hover:border-[#8B5CF6]/50'
+                ? 'border-[#5E6AD2] ring-1 ring-[#5E6AD2]/50'
+                : 'border-white/[0.06] hover:border-white/[0.1]'
             }`}
           >
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-lg font-bold text-[#F8FAFC] flex items-center gap-1.5">
+                <h3 className="text-lg font-bold text-[#FAFAFA] flex items-center gap-1.5">
                   <span>Pro</span>
-                  <Sparkles className="w-4 h-4 text-[#C084FC]" />
+                  <Sparkles className="w-4 h-4 text-[#9BA3E8]" />
                 </h3>
                 {currentTier === 'pro' && (
-                  <span className="text-[11px] font-semibold text-[#C084FC]">Current Plan</span>
+                  <span className="text-xs font-semibold text-[#9BA3E8]">Current Plan</span>
                 )}
               </div>
-              <p className="text-xs text-[#94A3B8] min-h-[36px]">
+              <p className="text-xs text-[#A8A8B0] min-h-[36px]">
                 Maximum data depth, 200-video sweeps, and high-volume automation.
               </p>
 
               <div className="mt-5 mb-6">
                 <div className="flex items-baseline gap-1">
-                  <span className="text-3xl sm:text-4xl font-extrabold text-[#F8FAFC] tabular-nums">$14.99</span>
-                  <span className="text-xs text-[#64748B] font-medium">/ month</span>
+                  <span className="text-3xl sm:text-4xl font-semibold text-[#FAFAFA] tabular-nums">$14.99</span>
+                  <span className="text-xs text-[#8F8F98] font-medium">/ month</span>
                 </div>
-                <span className="text-[11px] text-[#C084FC] font-semibold block mt-1 tabular-nums">
+                <span className="text-xs text-[#9BA3E8] font-semibold block mt-1 tabular-nums">
                   Billed monthly via Whop · Cancel anytime · No annual plan currently offered
                 </span>
               </div>
 
-              <div className="space-y-2.5 border-t border-white/[0.06] pt-5 text-xs text-[#CBD5E1]">
+              <div className="space-y-2.5 border-t border-white/[0.06] pt-5 text-xs text-[#D4D4D8]">
                 <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-[#C084FC] shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-[#9BA3E8] shrink-0 mt-0.5" />
                   <span><strong>100 channel analyses</strong> per month</span>
                 </div>
                 <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-[#C084FC] shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-[#9BA3E8] shrink-0 mt-0.5" />
                   <span><strong>200-video sampling</strong></span>
                 </div>
                 <div className="flex items-start gap-2 font-semibold text-white">
-                  <Check className="w-4 h-4 text-[#C084FC] shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-[#9BA3E8] shrink-0 mt-0.5" />
                   <span><strong>2,000 AI analyst messages</strong> per month</span>
                 </div>
                 <div className="flex items-start gap-2">
@@ -459,7 +459,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 id="btn-upgrade-pro"
                 type="button"
                 disabled
-                className="mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold bg-white/[0.08] text-[#94A3B8] border border-white/10 cursor-default whitespace-nowrap"
+                className="mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold bg-white/[0.08] text-[#A8A8B0] border border-white/10 cursor-default whitespace-nowrap"
               >
                 Active Plan
               </button>
@@ -469,7 +469,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 href={proCheckoutHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-[#7C3AED] to-[#9333EA] hover:from-[#6D28D9] hover:to-[#7E22CE] text-white shadow-lg whitespace-nowrap"
+                className="mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-[#5E6AD2] hover:bg-[#4C58B8] text-white whitespace-nowrap"
               >
                 <span>Get Pro ($14.99/mo)</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -488,7 +488,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 value={promoCode}
                 onChange={(e) => setPromoCode(e.target.value)}
                 placeholder="Whop license key or gift pass code"
-                className="flex-1 sm:w-64 px-3 py-2 bg-[#0D111A] text-xs text-white rounded-lg border border-white/10 focus:border-[#6366F1] focus:outline-none font-mono"
+                className="flex-1 sm:w-64 px-3 py-2 bg-[#101012] text-xs text-white rounded-lg border border-white/10 focus:border-[#5E6AD2] focus:outline-none font-mono"
               />
               <button
                 id="btn-verify-license-code"
@@ -509,14 +509,14 @@ export const PricingModal: React.FC<PricingModalProps> = ({
               type="button"
               disabled={isVerifyingLicense || isLoading}
               onClick={handleRefreshSubscription}
-              className="px-3.5 py-2 text-xs font-semibold bg-[#6366F1]/15 hover:bg-[#6366F1]/25 text-[#A5B4FC] border border-[#6366F1]/30 rounded-lg transition-colors cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 disabled:opacity-50"
+              className="px-3.5 py-2 text-xs font-semibold bg-white/[0.04] hover:bg-white/[0.08] text-[#A5B4FC] border border-white/[0.1] rounded-lg transition-colors cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isVerifyingLicense ? 'animate-spin' : ''}`} />
               <span>Refresh Subscription</span>
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs text-[#94A3B8]">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[#A8A8B0]">
             <button
               type="button"
               onClick={() => {
@@ -545,31 +545,31 @@ export const PricingModal: React.FC<PricingModalProps> = ({
         </div>
 
         {/* FAQ Accordion */}
-        <div className="px-6 sm:px-8 pb-8 border-t border-white/[0.06] pt-6 bg-[#0B0F19]">
-          <h4 className="text-sm font-bold text-[#F8FAFC] mb-4 flex items-center gap-2">
-            <HelpCircle className="w-4 h-4 text-[#6366F1]" />
+        <div className="px-6 sm:px-8 pb-8 border-t border-white/[0.06] pt-6 bg-[#0E0E10]">
+          <h4 className="text-sm font-bold text-[#FAFAFA] mb-4 flex items-center gap-2">
+            <HelpCircle className="w-4 h-4 text-[#9BA3E8]" />
             Frequently Asked Questions
           </h4>
           <div className="space-y-2">
             {faqs.map((faq, idx) => (
               <div
                 key={idx}
-                className="border border-white/[0.06] rounded-xl bg-[#0D111A] overflow-hidden"
+                className="border border-white/[0.06] rounded-xl bg-[#101012] overflow-hidden"
               >
                 <button
                   type="button"
                   onClick={() => setActiveFaq(activeFaq === idx ? null : idx)}
-                  className="w-full px-4 py-3 flex items-center justify-between text-left text-xs font-semibold text-[#F8FAFC] hover:bg-white/[0.02] transition-colors cursor-pointer"
+                  className="w-full px-4 py-3 flex items-center justify-between text-left text-xs font-semibold text-[#FAFAFA] hover:bg-white/[0.02] transition-colors cursor-pointer"
                 >
                   <span>{faq.q}</span>
                   {activeFaq === idx ? (
-                    <ChevronUp className="w-3.5 h-3.5 text-[#94A3B8]" />
+                    <ChevronUp className="w-3.5 h-3.5 text-[#A8A8B0]" />
                   ) : (
-                    <ChevronDown className="w-3.5 h-3.5 text-[#94A3B8]" />
+                    <ChevronDown className="w-3.5 h-3.5 text-[#A8A8B0]" />
                   )}
                 </button>
                 {activeFaq === idx && (
-                  <div className="px-4 pb-3 text-xs text-[#94A3B8] leading-relaxed border-t border-white/[0.04] pt-2">
+                  <div className="px-4 pb-3 text-xs text-[#A8A8B0] leading-relaxed border-t border-white/[0.04] pt-2">
                     {faq.a}
                   </div>
                 )}

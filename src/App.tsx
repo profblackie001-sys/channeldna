@@ -488,7 +488,7 @@ function AppContent() {
   };
 
   return (
-    <div id="channeldna-app" className="min-h-screen overflow-x-clip bg-[#080B12] text-[#F8FAFC] flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
+    <div id="channeldna-app" className="min-h-screen overflow-x-clip bg-[#0A0A0B] text-[#FAFAFA] flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
       {/* Top Navigation */}
       <Navbar
         currentView={currentView}
@@ -667,16 +667,16 @@ function AppContent() {
 
       {/* Footer (for non-workspace views) */}
       {currentView !== 'analysis' && (
-        <footer className="border-t border-white/[0.08] bg-[#080B12] py-8 text-center text-xs text-[#64748B]">
+        <footer className="border-t border-white/[0.08] bg-[#0A0A0B] py-8 text-center text-xs text-[#8F8F98]">
           <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-[#F8FAFC]">
-                Channel<span className="text-[#6366F1]">DNA</span>
+              <span className="font-bold text-[#FAFAFA]">
+                Channel<span className="text-[#9BA3E8]">DNA</span>
               </span>
               <span aria-hidden="true">·</span>
               <span>YouTube Channel Reverse Engineering Studio</span>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-medium text-[#94A3B8]">
+            <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-medium text-[#A8A8B0]">
               <button
                 type="button"
                 onClick={() => openPricingModal()}

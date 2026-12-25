@@ -108,19 +108,19 @@ export const BlueprintExportModal: React.FC<BlueprintExportModalProps> = ({
       id="blueprint-export-modal"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn"
     >
-      <div className="bg-[#111827] border border-white/[0.12] rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="bg-[#141416] border border-white/[0.12] rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="p-5 border-b border-white/[0.08] flex items-center justify-between bg-[#0D111A]">
+        <div className="p-5 border-b border-white/[0.08] flex items-center justify-between bg-[#101012]">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#6366F1]/10 border border-[#6366F1]/20 flex items-center justify-center text-[#6366F1]">
+            <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-[#9BA3E8]">
               <FileCode2 className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-[#F8FAFC]">Channel Blueprint Export</h2>
+                <h2 className="text-lg font-bold text-[#FAFAFA]">Channel Blueprint Export</h2>
               </div>
-              <p className="text-xs text-[#94A3B8]">
-                Structured analytical matrix for <span className="text-[#6366F1] font-mono">{analysis.channel.handle}</span> ready for creator prompt generation
+              <p className="text-xs text-[#A8A8B0]">
+                Structured analytical matrix for <span className="text-[#9BA3E8] font-mono">{analysis.channel.handle}</span> ready for creator prompt generation
               </p>
             </div>
           </div>
@@ -128,21 +128,21 @@ export const BlueprintExportModal: React.FC<BlueprintExportModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={handleCopy}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#F8FAFC] bg-white/[0.06] hover:bg-white/[0.1] rounded-lg border border-white/[0.08] transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#FAFAFA] bg-white/[0.06] hover:bg-white/[0.1] rounded-lg border border-white/[0.08] transition-colors cursor-pointer"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-[#10B981]" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? 'Copied' : 'Copy JSON'}
             </button>
             <button
               onClick={handleDownload}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#6366F1] hover:bg-[#4F46E5] rounded-lg transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#5E6AD2] hover:bg-[#4C58B8] rounded-lg transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               Download
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.08] rounded-lg transition-colors cursor-pointer ml-1"
+              className="p-1.5 text-[#A8A8B0] hover:text-[#FAFAFA] hover:bg-white/[0.08] rounded-lg transition-colors cursor-pointer ml-1"
             >
               <X className="w-5 h-5" />
             </button>
@@ -150,9 +150,9 @@ export const BlueprintExportModal: React.FC<BlueprintExportModalProps> = ({
         </div>
 
         {/* Phase 3 Bridge Info Banner */}
-        <div className="p-3.5 bg-[#6366F1]/10 border-b border-[#6366F1]/20 flex items-center justify-between text-xs text-[#CBD5E1]">
+        <div className="p-3.5 bg-white/[0.04] border-b border-white/[0.1] flex items-center justify-between text-xs text-[#D4D4D8]">
           <div className="flex items-center gap-2">
-            <Cpu className="w-4 h-4 text-[#6366F1] shrink-0" />
+            <Cpu className="w-4 h-4 text-[#9BA3E8] shrink-0" />
             <span>
               This JSON structure contains all normalized title formulas, thumbnail templates, and pacing metrics for generating tailored video scripts and packaging.
             </span>
@@ -160,19 +160,19 @@ export const BlueprintExportModal: React.FC<BlueprintExportModalProps> = ({
         </div>
 
         {/* JSON Code Viewer */}
-        <div className="flex-1 overflow-y-auto p-4 bg-[#080B12] font-mono text-xs text-[#CBD5E1]">
+        <div className="flex-1 overflow-y-auto p-4 bg-[#0A0A0B] font-mono text-xs text-[#D4D4D8]">
           <pre className="whitespace-pre-wrap leading-relaxed">{formattedJson}</pre>
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-white/[0.08] bg-[#0D111A] flex items-center justify-between text-xs text-[#94A3B8]">
+        <div className="p-4 border-t border-white/[0.08] bg-[#101012] flex items-center justify-between text-xs text-[#A8A8B0]">
           <div className="flex items-center gap-4">
             <span>Overall Matrix Confidence: <strong className="text-[#10B981]">{analysis.channelDNA.confidence.overall}%</strong></span>
-            <span>Grounded Evidence Points: <strong className="text-[#F8FAFC]">{analysis.evidenceEngine.length}</strong></span>
+            <span>Grounded Evidence Points: <strong className="text-[#FAFAFA]">{analysis.evidenceEngine.length}</strong></span>
           </div>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 bg-white/[0.08] hover:bg-white/[0.12] text-[#F8FAFC] rounded-lg transition-colors cursor-pointer font-medium"
+            className="px-4 py-1.5 bg-white/[0.08] hover:bg-white/[0.12] text-[#FAFAFA] rounded-lg transition-colors cursor-pointer font-medium"
           >
             Close
           </button>

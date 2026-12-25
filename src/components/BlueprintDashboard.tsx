@@ -366,11 +366,11 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
   ];
 
   return (
-    <div className="flex-1 flex flex-col min-w-0 bg-[#080B12] text-[#F8FAFC]">
+    <div className="flex-1 flex flex-col min-w-0 bg-[#0A0A0B] text-[#FAFAFA]">
       {/* Top Action Header Bar */}
-      <div className="md:sticky md:top-16 z-20 bg-[#0B0F19]/95 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-8 py-3.5 sm:py-4 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+      <div className="md:sticky md:top-16 z-20 bg-[#0E0E10]/95 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-8 py-3.5 sm:py-4 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#6366F1]/20 border border-[#6366F1]/40 flex items-center justify-center text-[#6366F1]">
+          <div className="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-[#9BA3E8]">
             <Sparkles className="w-5 h-5 text-amber-300" />
           </div>
           <div>
@@ -379,7 +379,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                 Channel Reverse-Engineering Blueprint
               </h2>
             </div>
-            <p className="text-xs text-[#94A3B8]">
+            <p className="text-xs text-[#A8A8B0]">
               {analysis.channel.name} ({analysis.channel.handle}) • {analysis.videos.length} videos analyzed
             </p>
           </div>
@@ -423,28 +423,28 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                   <Download className="w-3.5 h-3.5" />
                   <span>Export</span>
                 </button>
-                <div className="absolute right-0 top-full mt-1.5 w-44 rounded-xl bg-[#0F172A] border border-white/[0.1] shadow-2xl p-1.5 hidden group-hover:block z-40 space-y-1">
+                <div className="absolute right-0 top-full mt-1.5 w-44 rounded-xl bg-[#141416] border border-white/[0.1] p-1.5 hidden group-hover:block z-40 space-y-1">
                   <button
                     onClick={() => handleExport('markdown')}
-                    className="w-full text-left px-3 py-1.5 text-xs text-[#CBD5E1] hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
+                    className="w-full text-left px-3 py-1.5 text-xs text-[#D4D4D8] hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
                   >
                     Markdown (.md)
                   </button>
                   <button
                     onClick={() => handleExport('txt')}
-                    className="w-full text-left px-3 py-1.5 text-xs text-[#CBD5E1] hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
+                    className="w-full text-left px-3 py-1.5 text-xs text-[#D4D4D8] hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
                   >
                     Plain Text (.txt)
                   </button>
                   <button
                     onClick={() => handleExport('json')}
-                    className="w-full text-left px-3 py-1.5 text-xs text-[#CBD5E1] hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
+                    className="w-full text-left px-3 py-1.5 text-xs text-[#D4D4D8] hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
                   >
                     Structured JSON (.json)
                   </button>
                   <button
                     onClick={() => handleExport('pdf')}
-                    className="w-full text-left px-3 py-1.5 text-xs text-[#CBD5E1] hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
+                    className="w-full text-left px-3 py-1.5 text-xs text-[#D4D4D8] hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
                   >
                     Print / PDF Preview
                   </button>
@@ -454,7 +454,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
               {/* Ask Blueprint Chat */}
               <button
                 onClick={() => setIsChatOpen(true)}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#6366F1]/20 hover:bg-[#6366F1]/30 text-[#6366F1] border border-[#6366F1]/40 flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.04] hover:bg-white/[0.08] text-[#E4E4E7] border border-white/[0.1] flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
                 <span>Blueprint Chat</span>
@@ -464,7 +464,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
               <button
                 onClick={handleGenerateBlueprint}
                 disabled={isGenerating}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#6366F1] hover:bg-[#4F46E5] flex items-center gap-2 transition-all cursor-pointer shadow-[0_0_20px_rgba(99,102,241,0.3)] disabled:opacity-50"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#5E6AD2] hover:bg-[#4C58B8] flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
               >
                 {isGenerating ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -478,7 +478,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
             <button
               onClick={handleGenerateBlueprint}
               disabled={isGenerating}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#6366F1] to-[#4F46E5] hover:opacity-90 flex items-center gap-2 transition-all cursor-pointer shadow-[0_0_24px_rgba(99,102,241,0.4)] disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#5E6AD2] hover:opacity-90 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
             >
               {isGenerating ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -503,25 +503,25 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
 
       {/* Streaming Progress Bar during Generation */}
       {isGenerating && (
-        <div className="mx-4 sm:mx-8 mt-6 p-6 rounded-2xl bg-[#0B0F19] border border-[#6366F1]/30 shadow-2xl space-y-4 animate-in fade-in duration-300">
+        <div className="mx-4 sm:mx-8 mt-6 p-6 rounded-2xl bg-[#0E0E10] border border-white/[0.1] space-y-4 animate-in fade-in duration-300">
           <div className="flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2 font-mono text-[#CBD5E1]">
+            <div className="flex items-center gap-2 font-mono text-[#D4D4D8]">
               <Sparkles className="w-4 h-4 text-amber-300 animate-spin" />
               <span>{generationStep}</span>
             </div>
-            <span className="font-mono text-[#6366F1] font-bold">
+            <span className="font-mono text-[#9BA3E8] font-bold">
               {generationPercent}%
             </span>
           </div>
 
           <div className="w-full h-2.5 rounded-full bg-white/[0.06] overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-[#6366F1] to-[#4F46E5] transition-all duration-300 rounded-full"
+              className="h-full bg-[#5E6AD2] transition-all duration-300 rounded-full"
               style={{ width: `${generationPercent}%` }}
             />
           </div>
 
-          <p className="text-[11px] text-[#94A3B8] text-center font-mono">
+          <p className="text-xs text-[#A8A8B0] text-center font-mono">
             Grounding Title Syntax, Thumbnail Systems, Editing DNA, and Production Framework...
           </p>
         </div>
@@ -530,10 +530,10 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
       {/* Main Workspace Layout: Navigation Sidebar + Master Content */}
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
         {/* Left Table of Contents Navigation Sidebar */}
-        <div className="w-full lg:w-64 border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#0B0F19]/60 p-3 sm:p-4 lg:p-6 space-y-2 shrink-0 lg:sticky lg:top-[136px] lg:h-[calc(100vh-136px)] lg:overflow-y-auto">
-          <div className="text-[11px] font-mono uppercase text-[#94A3B8] pb-1.5 lg:pb-2 border-b border-white/[0.06] flex items-center justify-between">
+        <div className="w-full lg:w-56 border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#0E0E10]/60 p-3 sm:p-4 lg:p-6 space-y-2 shrink-0 lg:sticky lg:top-[136px] lg:h-[calc(100vh-136px)] lg:overflow-y-auto">
+          <div className="text-xs font-mono uppercase text-[#A8A8B0] pb-1.5 lg:pb-2 border-b border-white/[0.06] flex items-center justify-between">
             <span>Blueprint Table of Contents</span>
-            <span className="lg:hidden text-[10px] text-[#64748B]">Swipe →</span>
+            <span className="lg:hidden text-xs text-[#8F8F98]">Swipe →</span>
           </div>
           <div className="flex lg:flex-col gap-1.5 lg:gap-1 overflow-x-auto lg:overflow-x-visible pb-1 lg:pb-0 scrollbar-none">
             {sectionsNav.map((sec) => {
@@ -548,15 +548,15 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                   }}
                   className={`shrink-0 lg:shrink lg:w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all text-left cursor-pointer ${
                     isActive
-                      ? 'bg-[#6366F1]/15 text-white font-semibold border border-[#6366F1]/30 shadow-sm'
-                      : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.03] bg-white/[0.02] lg:bg-transparent'
+                      ? 'bg-white/[0.04] text-white font-semibold border border-white/[0.1] shadow-sm'
+                      : 'text-[#A8A8B0] hover:text-[#FAFAFA] hover:bg-white/[0.03] bg-white/[0.02] lg:bg-transparent'
                   }`}
                 >
                   <div className="flex items-center gap-2 lg:gap-2.5 lg:truncate">
-                    <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#6366F1]' : 'text-[#64748B]'}`} />
+                    <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#9BA3E8]' : 'text-[#8F8F98]'}`} />
                     <span className="whitespace-nowrap lg:truncate">{sec.label}</span>
                   </div>
-                  {isActive && <ChevronRight className="hidden lg:block w-3.5 h-3.5 text-[#6366F1] shrink-0" />}
+                  {isActive && <ChevronRight className="hidden lg:block w-3.5 h-3.5 text-[#9BA3E8] shrink-0" />}
                 </button>
               );
             })}
@@ -565,46 +565,46 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
           <div className="pt-4 border-t border-white/[0.06] space-y-2">
             <button
               onClick={() => setIsEvidenceOpen(true)}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-[#CBD5E1] bg-white/[0.02] hover:bg-white/[0.06] border border-white/[0.06] transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-[#D4D4D8] bg-white/[0.02] hover:bg-white/[0.06] border border-white/[0.06] transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-2">
-                <Database className="w-3.5 h-3.5 text-[#6366F1]" />
+                <Database className="w-3.5 h-3.5 text-[#9BA3E8]" />
                 <span>Evidence Engine</span>
               </div>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#8F8F98]" />
             </button>
           </div>
         </div>
 
         {/* Center Content Stream (21+ Sections) */}
-        <div className="flex-1 p-4 sm:p-6 lg:p-8 space-y-10 max-w-5xl">
+        <div className="flex-1 p-4 sm:p-6 lg:p-10 space-y-12 max-w-4xl">
           {blueprint ? (
             <>
               {/* SECTION 1: OVERVIEW & SCORECARD */}
               <section id="bp_sec_overview" className="space-y-6">
-                <div className="p-6 rounded-2xl bg-gradient-to-b from-[#111827] to-[#0B0F19] border border-white/[0.08] space-y-6">
+                <div className="p-6 rounded-2xl bg-gradient-to-b from-[#141416] to-[#0E0E10] border border-white/[0.08] space-y-6">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
                     <div>
-                      <span className="text-[10px] font-mono text-[#6366F1] font-bold uppercase tracking-wider">
+                      <span className="text-xs font-mono text-[#9BA3E8] font-bold uppercase tracking-wider">
                         Master Reverse-Engineering Overview
                       </span>
-                      <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight mt-1">
+                      <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight mt-1">
                         {blueprint.overview.name}
                       </h1>
-                      <p className="text-xs text-[#94A3B8] mt-1">
+                      <p className="text-xs text-[#A8A8B0] mt-1">
                         {blueprint.overview.url} • Analyzed on {blueprint.overview.analysisDate}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-3 self-start sm:self-auto">
-                      <div className="px-4 py-2 rounded-xl bg-[#6366F1]/10 border border-[#6366F1]/30 text-center">
-                        <div className="text-[10px] font-mono text-[#94A3B8]">Analyzed Videos</div>
+                      <div className="px-4 py-2 rounded-xl bg-white/[0.04] border border-white/[0.1] text-center">
+                        <div className="text-xs font-mono text-[#A8A8B0]">Analyzed Videos</div>
                         <div className="text-base font-mono font-bold text-white">
                           {blueprint.overview.videosAnalyzed}
                         </div>
                       </div>
                       <div className="px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-center">
-                        <div className="text-[10px] font-mono text-emerald-400">Sample Confidence</div>
+                        <div className="text-xs font-mono text-emerald-400">Sample Confidence</div>
                         <div className="text-base font-mono font-bold text-emerald-300">
                           {formatConfidencePercent(blueprint.confidence.overall)}
                         </div>
@@ -615,10 +615,10 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                   {/* Channel DNA Consistency Scorecard */}
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-mono uppercase tracking-wider text-[#CBD5E1] font-bold">
+                      <h3 className="text-xs font-mono uppercase tracking-wider text-[#D4D4D8] font-bold">
                         Channel DNA Structural Consistency Scorecard
                       </h3>
-                      <span className="text-[10px] font-mono text-[#64748B]">
+                      <span className="text-xs font-mono text-[#8F8F98]">
                         Observed across public sample (Not YouTube algorithm performance)
                       </span>
                     </div>
@@ -635,7 +635,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                           key={i}
                           className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] space-y-1.5"
                         >
-                          <div className="text-[10px] font-mono text-[#94A3B8] truncate">
+                          <div className="text-xs font-mono text-[#A8A8B0] truncate">
                             {item.label}
                           </div>
                           <div className="text-sm font-mono font-bold text-white">
@@ -643,7 +643,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                           </div>
                           <div className="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
                             <div
-                              className="h-full bg-[#6366F1] rounded-full"
+                              className="h-full bg-[#5E6AD2] rounded-full"
                               style={{ width: `${item.score}%` }}
                             />
                           </div>
@@ -658,7 +658,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
               <section id="bp_sec_niche" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
-                    <Compass className="w-5 h-5 text-[#6366F1]" />
+                    <Compass className="w-5 h-5 text-[#9BA3E8]" />
                     <h2 className="text-base font-bold text-white">
                       2. Niche, Audience & Positioning Blueprint
                     </h2>
@@ -666,13 +666,13 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleRegenerateSection('niche', 'Make niche positioning deeper')}
-                      className="px-2.5 py-1 text-[11px] font-semibold text-[#94A3B8] hover:text-white bg-white/[0.04] rounded-lg border border-white/[0.06] transition-colors cursor-pointer"
+                      className="px-2.5 py-1 text-xs font-semibold text-[#A8A8B0] hover:text-white bg-white/[0.04] rounded-lg border border-white/[0.06] transition-colors cursor-pointer"
                     >
                       Regenerate
                     </button>
                     <button
                       onClick={() => openEvidenceFor('Niche')}
-                      className="px-2.5 py-1 text-[11px] font-semibold text-[#6366F1] bg-[#6366F1]/10 rounded-lg border border-[#6366F1]/20 transition-colors cursor-pointer"
+                      className="px-2.5 py-1 text-xs font-semibold text-[#9BA3E8] bg-white/[0.04] rounded-lg border border-white/[0.1] transition-colors cursor-pointer"
                     >
                       Evidence ({formatConfidencePercent(blueprint.niche.confidence)})
                     </button>
@@ -680,33 +680,33 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="p-4 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-2">
-                    <span className="text-[10px] font-mono text-[#64748B] uppercase">Primary Niche</span>
+                  <div className="p-4 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-2">
+                    <span className="text-xs font-mono text-[#8F8F98] uppercase">Primary Niche</span>
                     <h4 className="text-sm font-bold text-white">{blueprint.niche.primaryNiche}</h4>
-                    <span className="text-[10px] font-mono text-[#64748B] uppercase block pt-2">Sub-Niche</span>
-                    <p className="text-xs text-[#CBD5E1] font-semibold">{blueprint.niche.subNiche}</p>
-                    <span className="text-[10px] font-mono text-[#64748B] uppercase block pt-2">Micro-Niche</span>
+                    <span className="text-xs font-mono text-[#8F8F98] uppercase block pt-2">Sub-Niche</span>
+                    <p className="text-xs text-[#D4D4D8] font-semibold">{blueprint.niche.subNiche}</p>
+                    <span className="text-xs font-mono text-[#8F8F98] uppercase block pt-2">Micro-Niche</span>
                     <p className="text-xs text-amber-300 font-mono">{blueprint.niche.microNiche}</p>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-2">
-                    <span className="text-[10px] font-mono text-[#64748B] uppercase">Target Audience Profile</span>
-                    <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                  <div className="p-4 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-2">
+                    <span className="text-xs font-mono text-[#8F8F98] uppercase">Target Audience Profile</span>
+                    <p className="text-xs text-[#D4D4D8] leading-relaxed">
                       {blueprint.niche.targetAudience}
                     </p>
-                    <span className="text-[10px] font-mono text-[#64748B] uppercase block pt-2">Adjacent Niches</span>
+                    <span className="text-xs font-mono text-[#8F8F98] uppercase block pt-2">Adjacent Niches</span>
                     <div className="flex flex-wrap gap-1.5">
                       {blueprint.niche.adjacentNiches.map((adj, i) => (
-                        <span key={i} className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.04] text-[#94A3B8]">
+                        <span key={i} className="px-2 py-0.5 rounded text-xs font-mono bg-white/[0.04] text-[#A8A8B0]">
                           {adj}
                         </span>
                       ))}
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-2">
-                    <span className="text-[10px] font-mono text-[#64748B] uppercase">Core Audience Problems Solved</span>
-                    <ul className="space-y-1.5 text-xs text-[#CBD5E1]">
+                  <div className="p-4 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-2">
+                    <span className="text-xs font-mono text-[#8F8F98] uppercase">Core Audience Problems Solved</span>
+                    <ul className="space-y-1.5 text-xs text-[#D4D4D8]">
                       {blueprint.niche.audienceProblems.map((prob, i) => (
                         <li key={i} className="flex items-start gap-1.5">
                           <span className="text-emerald-400 font-bold">•</span>
@@ -718,10 +718,10 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.06] space-y-2">
-                  <span className="text-[10px] font-mono text-[#6366F1] uppercase font-bold">
+                  <span className="text-xs font-mono text-[#9BA3E8] uppercase font-bold">
                     Observable Channel Positioning
                   </span>
-                  <p className="text-xs text-[#F8FAFC] leading-relaxed">
+                  <p className="text-xs text-[#FAFAFA] leading-relaxed">
                     {blueprint.niche.channelPositioning}
                   </p>
                 </div>
@@ -731,14 +731,14 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
               <section id="bp_sec_pillars" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
-                    <Layers className="w-5 h-5 text-[#6366F1]" />
+                    <Layers className="w-5 h-5 text-[#9BA3E8]" />
                     <h2 className="text-base font-bold text-white">
                       3. Content Pillar System
                     </h2>
                   </div>
                   <button
                     onClick={() => openEvidenceFor('Content Pillar')}
-                    className="px-2.5 py-1 text-[11px] font-semibold text-[#6366F1] bg-[#6366F1]/10 rounded-lg border border-[#6366F1]/20 transition-colors cursor-pointer"
+                    className="px-2.5 py-1 text-xs font-semibold text-[#9BA3E8] bg-white/[0.04] rounded-lg border border-white/[0.1] transition-colors cursor-pointer"
                   >
                     View Citations
                   </button>
@@ -748,32 +748,32 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                   {blueprint.contentPillars.map((cp) => (
                     <div
                       key={cp.id}
-                      className="p-5 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-3 flex flex-col justify-between"
+                      className="p-5 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-3 flex flex-col justify-between"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <h4 className="text-sm font-bold text-white">{cp.name}</h4>
-                          <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[#6366F1]/15 text-[#6366F1] border border-[#6366F1]/30">
+                          <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-white/[0.04] text-[#9BA3E8] border border-white/[0.1]">
                             {cp.frequency || `${cp.percentage}%`}
                           </span>
                         </div>
-                        <p className="text-xs text-[#94A3B8] leading-relaxed">{cp.description}</p>
+                        <p className="text-xs text-[#A8A8B0] leading-relaxed">{cp.description}</p>
                       </div>
 
                       <div className="space-y-2 pt-3 border-t border-white/[0.06] text-xs">
                         <div className="flex items-center justify-between">
-                          <span className="text-[#64748B] font-mono text-[10px]">Typical Format:</span>
-                          <span className="text-[#CBD5E1] font-medium">{cp.typicalFormat}</span>
+                          <span className="text-[#8F8F98] font-mono text-xs">Typical Format:</span>
+                          <span className="text-[#D4D4D8] font-medium">{cp.typicalFormat}</span>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span className="text-[#64748B] font-mono text-[10px]">Observed Title Pattern:</span>
-                          <span className="text-amber-300 font-mono text-[11px] truncate max-w-[220px]">
+                          <span className="text-[#8F8F98] font-mono text-xs">Observed Title Pattern:</span>
+                          <span className="text-amber-300 font-mono text-xs truncate max-w-[220px]">
                             {cp.typicalTitlePattern}
                           </span>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span className="text-[#64748B] font-mono text-[10px]">Observed Thumbnail:</span>
-                          <span className="text-[#CBD5E1] font-medium">{cp.typicalThumbnailPattern}</span>
+                          <span className="text-[#8F8F98] font-mono text-xs">Observed Thumbnail:</span>
+                          <span className="text-[#D4D4D8] font-medium">{cp.typicalThumbnailPattern}</span>
                         </div>
                       </div>
                     </div>
@@ -793,7 +793,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
               <section id="bp_sec_formats" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
-                    <Film className="w-5 h-5 text-[#6366F1]" />
+                    <Film className="w-5 h-5 text-[#9BA3E8]" />
                     <h2 className="text-base font-bold text-white">
                       5. Video Format Architecture
                     </h2>
@@ -804,30 +804,30 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                   {blueprint.videoFormats.map((vf) => (
                     <div
                       key={vf.id}
-                      className="p-5 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-3 flex flex-col justify-between"
+                      className="p-5 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-3 flex flex-col justify-between"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <h4 className="text-sm font-bold text-white">{vf.formatName}</h4>
-                          <span className="text-xs font-mono text-[#94A3B8]">
+                          <span className="text-xs font-mono text-[#A8A8B0]">
                             ~{vf.typicalDuration}
                           </span>
                         </div>
-                        <p className="text-xs text-[#94A3B8]">{vf.purpose}</p>
+                        <p className="text-xs text-[#A8A8B0]">{vf.purpose}</p>
                       </div>
 
                       <div className="space-y-2 pt-3 border-t border-white/[0.06] text-xs">
                         <div>
-                          <span className="text-[#64748B] font-mono text-[10px] uppercase block">Typical Structure:</span>
-                          <span className="text-[#CBD5E1] text-[11px]">{vf.typicalStructure}</span>
+                          <span className="text-[#8F8F98] font-mono text-xs uppercase block">Typical Structure:</span>
+                          <span className="text-[#D4D4D8] text-xs">{vf.typicalStructure}</span>
                         </div>
                         <div>
-                          <span className="text-[#64748B] font-mono text-[10px] uppercase block">Hook Strategy:</span>
-                          <span className="text-[#CBD5E1] text-[11px]">{vf.typicalHook}</span>
+                          <span className="text-[#8F8F98] font-mono text-xs uppercase block">Hook Strategy:</span>
+                          <span className="text-[#D4D4D8] text-xs">{vf.typicalHook}</span>
                         </div>
                         <div>
-                          <span className="text-[#64748B] font-mono text-[10px] uppercase block">CTA Approach:</span>
-                          <span className="text-[#CBD5E1] text-[11px]">{vf.typicalCTA}</span>
+                          <span className="text-[#8F8F98] font-mono text-xs uppercase block">CTA Approach:</span>
+                          <span className="text-[#D4D4D8] text-xs">{vf.typicalCTA}</span>
                         </div>
                       </div>
                     </div>
@@ -839,34 +839,34 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
               <section id="bp_sec_titles" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
-                    <FileText className="w-5 h-5 text-[#6366F1]" />
+                    <FileText className="w-5 h-5 text-[#9BA3E8]" />
                     <h2 className="text-base font-bold text-white">
                       6. Title Engineering System & Observed Formulas
                     </h2>
                   </div>
                   <button
                     onClick={() => openEvidenceFor('Title')}
-                    className="px-2.5 py-1 text-[11px] font-semibold text-[#6366F1] bg-[#6366F1]/10 rounded-lg border border-[#6366F1]/20 transition-colors cursor-pointer"
+                    className="px-2.5 py-1 text-xs font-semibold text-[#9BA3E8] bg-white/[0.04] rounded-lg border border-white/[0.1] transition-colors cursor-pointer"
                   >
                     Evidence ({formatConfidencePercent(blueprint.titleSystem.confidence)})
                   </button>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-[#0B0F19] border border-white/[0.08] flex flex-wrap items-center justify-between gap-4 text-xs">
+                <div className="p-4 rounded-2xl bg-[#0E0E10] border border-white/[0.08] flex flex-wrap items-center justify-between gap-4 text-xs">
                   <div>
-                    <span className="text-[10px] font-mono text-[#64748B] uppercase">Average Title Length</span>
+                    <span className="text-xs font-mono text-[#8F8F98] uppercase">Average Title Length</span>
                     <div className="text-sm font-bold text-white font-mono">{blueprint.titleSystem.avgLength} Characters</div>
                   </div>
                   <div>
-                    <span className="text-[10px] font-mono text-[#64748B] uppercase">Numbers in Titles</span>
+                    <span className="text-xs font-mono text-[#8F8F98] uppercase">Numbers in Titles</span>
                     <div className="text-sm font-bold text-emerald-400 font-mono">{blueprint.titleSystem.numberPercent}% of sample</div>
                   </div>
                   <div>
-                    <span className="text-[10px] font-mono text-[#64748B] uppercase">Question Titles</span>
-                    <div className="text-sm font-bold text-[#94A3B8] font-mono">{blueprint.titleSystem.questionPercent}% of sample</div>
+                    <span className="text-xs font-mono text-[#8F8F98] uppercase">Question Titles</span>
+                    <div className="text-sm font-bold text-[#A8A8B0] font-mono">{blueprint.titleSystem.questionPercent}% of sample</div>
                   </div>
                   <div>
-                    <span className="text-[10px] font-mono text-[#64748B] uppercase">Capitalization Style</span>
+                    <span className="text-xs font-mono text-[#8F8F98] uppercase">Capitalization Style</span>
                     <div className="text-sm font-bold text-white">{blueprint.titleSystem.capitalizationStyle}</div>
                   </div>
                 </div>
@@ -875,31 +875,31 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                   {blueprint.titleSystem.formulas.map((form) => (
                     <div
                       key={form.id}
-                      className="p-5 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-3"
+                      className="p-5 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-3"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="px-2 py-0.5 rounded text-[11px] font-bold text-white bg-white/[0.06]">
+                        <span className="px-2 py-0.5 rounded text-xs font-bold text-white bg-white/[0.06]">
                           {form.name}
                         </span>
-                        <span className="text-xs font-mono text-[#6366F1] font-bold">
+                        <span className="text-xs font-mono text-[#9BA3E8] font-bold">
                           Used in {form.observedCount} / {blueprint.overview.videosAnalyzed} videos
                         </span>
                       </div>
 
-                      <div className="p-3 rounded-xl bg-[#080B12] border border-white/[0.08] font-mono text-xs text-amber-300">
+                      <div className="p-3 rounded-xl bg-[#0A0A0B] border border-white/[0.08] font-mono text-xs text-amber-300">
                         {form.formula}
                       </div>
 
-                      <p className="text-xs text-[#94A3B8]">
+                      <p className="text-xs text-[#A8A8B0]">
                         <strong>Psychological Trigger:</strong> {form.curiosityPattern}
                       </p>
 
                       <div className="space-y-1 text-xs pt-1">
-                        <span className="text-[10px] font-mono uppercase text-[#64748B]">
+                        <span className="text-xs font-mono uppercase text-[#8F8F98]">
                           Observed Sample Titles:
                         </span>
                         {form.examples.map((ex, i) => (
-                          <div key={i} className="text-[#CBD5E1] bg-white/[0.02] p-2 rounded-lg text-[11px]">
+                          <div key={i} className="text-[#D4D4D8] bg-white/[0.02] p-2 rounded-lg text-xs">
                             "{ex}"
                           </div>
                         ))}
@@ -923,14 +923,14 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
               <section id="bp_sec_thumbnails" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
-                    <Eye className="w-5 h-5 text-[#6366F1]" />
+                    <Eye className="w-5 h-5 text-[#9BA3E8]" />
                     <h2 className="text-base font-bold text-white">
                       8. Thumbnail Visual Systems & Template Cards
                     </h2>
                   </div>
                   <button
                     onClick={() => openEvidenceFor('Thumbnail')}
-                    className="px-2.5 py-1 text-[11px] font-semibold text-[#6366F1] bg-[#6366F1]/10 rounded-lg border border-[#6366F1]/20 transition-colors cursor-pointer"
+                    className="px-2.5 py-1 text-xs font-semibold text-[#9BA3E8] bg-white/[0.04] rounded-lg border border-white/[0.1] transition-colors cursor-pointer"
                   >
                     Evidence ({formatConfidencePercent(blueprint.thumbnailSystem.confidence)})
                   </button>
@@ -947,14 +947,14 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
               <section id="bp_sec_editing" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
-                    <Scissors className="w-5 h-5 text-[#6366F1]" />
+                    <Scissors className="w-5 h-5 text-[#9BA3E8]" />
                     <h2 className="text-base font-bold text-white">
                       9. Editing DNA System & Master Timeline Recipe
                     </h2>
                   </div>
                   <button
                     onClick={() => openEvidenceFor('Editing')}
-                    className="px-2.5 py-1 text-[11px] font-semibold text-[#6366F1] bg-[#6366F1]/10 rounded-lg border border-[#6366F1]/20 transition-colors cursor-pointer"
+                    className="px-2.5 py-1 text-xs font-semibold text-[#9BA3E8] bg-white/[0.04] rounded-lg border border-white/[0.1] transition-colors cursor-pointer"
                   >
                     Evidence ({formatConfidencePercent(blueprint.editingSystem.confidence)})
                   </button>
@@ -962,34 +962,34 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
 
                 {/* Metrics row */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="p-4 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-1">
-                    <span className="text-[10px] font-mono text-[#64748B] uppercase">Cut Cadence</span>
+                  <div className="p-4 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-1">
+                    <span className="text-xs font-mono text-[#8F8F98] uppercase">Cut Cadence</span>
                     <div className="text-sm font-bold text-white font-mono">{blueprint.editingSystem.cutFrequency}</div>
                   </div>
-                  <div className="p-4 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-1">
-                    <span className="text-[10px] font-mono text-[#64748B] uppercase">Avg Shot Duration</span>
+                  <div className="p-4 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-1">
+                    <span className="text-xs font-mono text-[#8F8F98] uppercase">Avg Shot Duration</span>
                     <div className="text-sm font-bold text-white font-mono">{blueprint.editingSystem.approxShotDuration}</div>
                   </div>
-                  <div className="p-4 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-1">
-                    <span className="text-[10px] font-mono text-[#64748B] uppercase">Screen Rec vs B-Roll</span>
+                  <div className="p-4 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-1">
+                    <span className="text-xs font-mono text-[#8F8F98] uppercase">Screen Rec vs B-Roll</span>
                     <div className="text-sm font-bold text-emerald-400 font-mono">
                       {blueprint.editingSystem.screenRecordingPercent}% / {blueprint.editingSystem.bRollPercent}%
                     </div>
                   </div>
-                  <div className="p-4 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-1">
-                    <span className="text-[10px] font-mono text-[#64748B] uppercase">Zooms & Punches</span>
-                    <div className="text-xs text-[#CBD5E1] truncate">{blueprint.editingSystem.zooms}</div>
+                  <div className="p-4 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-1">
+                    <span className="text-xs font-mono text-[#8F8F98] uppercase">Zooms & Punches</span>
+                    <div className="text-xs text-[#D4D4D8] truncate">{blueprint.editingSystem.zooms}</div>
                   </div>
                 </div>
 
                 {/* 5-Step Editing Recipe */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-4">
+                <div className="p-5 sm:p-6 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-white flex items-center gap-2">
                       <Sparkles className="w-4 h-4 text-amber-300" />
                       <span>5-Phase Observable Editing Recipe</span>
                     </h3>
-                    <span className="text-[10px] font-mono text-[#94A3B8]">
+                    <span className="text-xs font-mono text-[#A8A8B0]">
                       Abstract observable workflow (Not creator private software)
                     </span>
                   </div>
@@ -1001,16 +1001,16 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                         className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                       >
                         <div className="space-y-1 min-w-0">
-                          <div className="font-bold text-[#F8FAFC] flex items-center gap-2">
-                            <span className="w-5 h-5 rounded bg-[#6366F1]/20 text-[#6366F1] font-mono text-[10px] flex items-center justify-center font-bold">
+                          <div className="font-bold text-[#FAFAFA] flex items-center gap-2">
+                            <span className="w-5 h-5 rounded bg-white/[0.04] text-[#9BA3E8] font-mono text-xs flex items-center justify-center font-bold">
                               {idx + 1}
                             </span>
                             <span>{step.phase}</span>
-                            <span className="text-[10px] font-mono text-amber-400">({step.timing})</span>
+                            <span className="text-xs font-mono text-amber-400">({step.timing})</span>
                           </div>
-                          <p className="text-[#94A3B8]">{step.technique}</p>
+                          <p className="text-[#A8A8B0]">{step.technique}</p>
                         </div>
-                        <div className="text-[11px] font-mono text-[#6366F1] bg-[#6366F1]/10 px-3 py-1.5 rounded-lg shrink-0">
+                        <div className="text-xs font-mono text-[#9BA3E8] bg-white/[0.04] px-3 py-1.5 rounded-lg shrink-0">
                           {step.visualEmphasis}
                         </div>
                       </div>
@@ -1023,7 +1023,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
               <section id="bp_sec_structure" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
-                    <Clock className="w-5 h-5 text-[#6366F1]" />
+                    <Clock className="w-5 h-5 text-[#9BA3E8]" />
                     <h2 className="text-base font-bold text-white">
                       10. Video Structure Arcs & Hook Mechanics
                     </h2>
@@ -1035,15 +1035,15 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                 </div>
 
                 <div className="space-y-3">
-                  <h4 className="text-xs font-mono uppercase text-[#94A3B8]">Observed Hook Patterns (First 0:00 - 0:30):</h4>
+                  <h4 className="text-xs font-mono uppercase text-[#A8A8B0]">Observed Hook Patterns (First 0:00 - 0:30):</h4>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {blueprint.hookPatterns.map((h) => (
-                      <div key={h.id} className="p-4 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-2">
+                      <div key={h.id} className="p-4 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-2">
                         <div className="flex items-center justify-between">
                           <h5 className="text-xs font-bold text-white">{h.name}</h5>
-                          <span className="text-[10px] font-mono text-[#6366F1] font-bold">{h.frequency}</span>
+                          <span className="text-xs font-mono text-[#9BA3E8] font-bold">{h.frequency}</span>
                         </div>
-                        <p className="text-xs text-[#94A3B8] leading-relaxed">{h.description}</p>
+                        <p className="text-xs text-[#A8A8B0] leading-relaxed">{h.description}</p>
                       </div>
                     ))}
                   </div>
@@ -1054,15 +1054,15 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
               <section id="bp_sec_pacing" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
-                    <Zap className="w-5 h-5 text-[#6366F1]" />
+                    <Zap className="w-5 h-5 text-[#9BA3E8]" />
                     <h2 className="text-base font-bold text-white">
                       11. Visual Pacing Velocity Map
                     </h2>
                   </div>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-4">
-                  <div className="text-xs text-[#94A3B8]">
+                <div className="p-5 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-4">
+                  <div className="text-xs text-[#A8A8B0]">
                     Cadence changes across typical video timeline:
                   </div>
 
@@ -1073,11 +1073,11 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                         className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-white/[0.02] border border-white/[0.04] gap-2 text-xs"
                       >
                         <div className="flex items-center gap-3">
-                          <span className="font-mono text-[11px] text-amber-300 font-bold w-24 shrink-0">
+                          <span className="font-mono text-xs text-amber-300 font-bold w-24 shrink-0">
                             {pt.timeCode}
                           </span>
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
+                            className={`px-2 py-0.5 rounded text-xs font-mono font-bold ${
                               pt.speed === 'FAST'
                                 ? 'bg-red-500/20 text-red-400 border border-red-500/30'
                                 : pt.speed === 'MODERATE'
@@ -1087,7 +1087,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                           >
                             {pt.speed}
                           </span>
-                          <span className="text-[#CBD5E1]">{pt.description}</span>
+                          <span className="text-[#D4D4D8]">{pt.description}</span>
                         </div>
 
                         <div className="w-24 h-2 bg-white/[0.06] rounded-full overflow-hidden self-end sm:self-center">
@@ -1108,7 +1108,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
               <section id="bp_sec_production" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
-                    <Film className="w-5 h-5 text-[#6366F1]" />
+                    <Film className="w-5 h-5 text-[#9BA3E8]" />
                     <h2 className="text-base font-bold text-white">
                       12. Recurring Production Patterns
                     </h2>
@@ -1117,12 +1117,12 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {blueprint.productionPatterns.map((prod) => (
-                    <div key={prod.id} className="p-4 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-2">
+                    <div key={prod.id} className="p-4 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-2">
                       <div className="flex items-center justify-between">
                         <h4 className="text-xs font-bold text-white">{prod.name}</h4>
-                        <span className="text-[10px] font-mono text-[#6366F1] font-bold">{prod.frequency}</span>
+                        <span className="text-xs font-mono text-[#9BA3E8] font-bold">{prod.frequency}</span>
                       </div>
-                      <p className="text-xs text-[#94A3B8] leading-relaxed">{prod.description}</p>
+                      <p className="text-xs text-[#A8A8B0] leading-relaxed">{prod.description}</p>
                     </div>
                   ))}
                 </div>
@@ -1137,35 +1137,35 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                       13. Observable Performance Correlations
                     </h2>
                   </div>
-                  <span className="text-[10px] font-mono text-[#94A3B8]">
+                  <span className="text-xs font-mono text-[#A8A8B0]">
                     Within analyzed sample (No causation claim)
                   </span>
                 </div>
 
                 <div className="space-y-3">
                   {blueprint.performanceObservations.map((po, idx) => (
-                    <div key={idx} className="p-5 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-3">
+                    <div key={idx} className="p-5 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-3">
                       <div className="flex items-center justify-between">
                         <h4 className="text-xs font-bold text-white">{po.category}</h4>
-                        <span className="text-[10px] font-mono text-emerald-400 font-bold">
+                        <span className="text-xs font-mono text-emerald-400 font-bold">
                           Confidence: {formatConfidencePercent(po.confidence)}
                         </span>
                       </div>
-                      <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                      <p className="text-xs text-[#D4D4D8] leading-relaxed">
                         {po.observation}
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
                         <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
-                          <span className="text-[10px] font-mono text-emerald-400 uppercase font-bold">
+                          <span className="text-xs font-mono text-emerald-400 uppercase font-bold">
                             Higher-View Pattern in Sample:
                           </span>
-                          <p className="text-[#CBD5E1]">{po.higherViewPattern}</p>
+                          <p className="text-[#D4D4D8]">{po.higherViewPattern}</p>
                         </div>
                         <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 space-y-1">
-                          <span className="text-[10px] font-mono text-red-400 uppercase font-bold">
+                          <span className="text-xs font-mono text-red-400 uppercase font-bold">
                             Lower-View Pattern in Sample:
                           </span>
-                          <p className="text-[#CBD5E1]">{po.lowerViewPattern}</p>
+                          <p className="text-[#D4D4D8]">{po.lowerViewPattern}</p>
                         </div>
                       </div>
                     </div>
@@ -1184,21 +1184,21 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                   </div>
                 </div>
 
-                <div className="p-6 rounded-2xl bg-gradient-to-r from-[#6366F1]/10 via-[#111827] to-[#0B0F19] border border-[#6366F1]/30 space-y-4">
+                <div className="p-6 rounded-2xl bg-[#141416] border border-white/[0.1] space-y-4">
                   <div className="flex flex-wrap items-center gap-2 justify-center">
                     {blueprint.channelFormula.masterSequence.map((step, i) => (
                       <React.Fragment key={i}>
-                        <div className="px-3.5 py-2 rounded-xl bg-[#080B12] border border-[#6366F1]/40 text-xs font-mono font-bold text-white shadow-md">
+                        <div className="px-3.5 py-2 rounded-xl bg-[#0A0A0B] border border-white/[0.1] text-xs font-mono font-bold text-white shadow-md">
                           {step}
                         </div>
                         {i < blueprint.channelFormula.masterSequence.length - 1 && (
-                          <ArrowRight className="w-4 h-4 text-[#6366F1] shrink-0" />
+                          <ArrowRight className="w-4 h-4 text-[#9BA3E8] shrink-0" />
                         )}
                       </React.Fragment>
                     ))}
                   </div>
 
-                  <p className="text-xs text-[#CBD5E1] text-center max-w-2xl mx-auto leading-relaxed pt-2">
+                  <p className="text-xs text-[#D4D4D8] text-center max-w-2xl mx-auto leading-relaxed pt-2">
                     {blueprint.channelFormula.explanation}
                   </p>
                 </div>
@@ -1219,22 +1219,22 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                   {blueprint.productionFramework.map((step) => (
                     <div
                       key={step.stepNumber}
-                      className="p-4 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-2 text-xs"
+                      className="p-4 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-2 text-xs"
                     >
                       <div className="flex items-center gap-3">
-                        <span className="w-6 h-6 rounded-lg bg-[#6366F1] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                        <span className="w-6 h-6 rounded-lg bg-[#5E6AD2] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
                           {step.stepNumber}
                         </span>
                         <h4 className="text-sm font-bold text-white">{step.title}</h4>
                       </div>
 
-                      <p className="text-[#CBD5E1] pl-9 leading-relaxed">{step.action}</p>
+                      <p className="text-[#D4D4D8] pl-9 leading-relaxed">{step.action}</p>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-9 pt-2">
-                        <div className="text-[11px] text-[#94A3B8]">
-                          <strong className="text-[#6366F1]">Observed Insight:</strong> {step.channelInsightApplied}
+                        <div className="text-xs text-[#A8A8B0]">
+                          <strong className="text-[#9BA3E8]">Observed Insight:</strong> {step.channelInsightApplied}
                         </div>
-                        <div className="text-[11px] text-[#94A3B8]">
+                        <div className="text-xs text-[#A8A8B0]">
                           <strong className="text-amber-300">Original Adaptation Tip:</strong> {step.originalAdaptationTip}
                         </div>
                       </div>
@@ -1254,13 +1254,13 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                   </div>
                 </div>
 
-                <div className="p-6 rounded-2xl bg-[#0B0F19] border border-white/[0.08] space-y-6">
+                <div className="p-6 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-6">
                   {/* Principles */}
                   <div className="space-y-2">
                     <h4 className="text-xs font-mono uppercase text-emerald-400 font-bold">
                       Guiding Principles:
                     </h4>
-                    <ul className="space-y-1.5 text-xs text-[#CBD5E1]">
+                    <ul className="space-y-1.5 text-xs text-[#D4D4D8]">
                       {blueprint.originalAdaptationGuide.principles.map((p, i) => (
                         <li key={i} className="flex items-start gap-2">
                           <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
@@ -1275,7 +1275,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                     <h4 className="text-xs font-mono uppercase text-red-400 font-bold">
                       Strict Prohibitions (Zero Impersonation / Zero Plagiarism):
                     </h4>
-                    <ul className="space-y-1.5 text-xs text-[#CBD5E1]">
+                    <ul className="space-y-1.5 text-xs text-[#D4D4D8]">
                       {blueprint.originalAdaptationGuide.doNots.map((d, i) => (
                         <li key={i} className="flex items-start gap-2 text-red-200">
                           <span className="text-red-400 font-bold shrink-0">•</span>
@@ -1287,10 +1287,10 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
 
                   {/* Walkthrough */}
                   <div className="space-y-2 pt-3 border-t border-white/[0.06]">
-                    <h4 className="text-xs font-mono uppercase text-[#6366F1] font-bold">
+                    <h4 className="text-xs font-mono uppercase text-[#9BA3E8] font-bold">
                       5-Step Original Adaptation Walkthrough:
                     </h4>
-                    <ol className="space-y-2 text-xs text-[#CBD5E1]">
+                    <ol className="space-y-2 text-xs text-[#D4D4D8]">
                       {blueprint.originalAdaptationGuide.adaptationWalkthrough.map((w, i) => (
                         <li key={i} className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04]">
                           {w}
@@ -1305,20 +1305,20 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
               <section id="bp_sec_evidence" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
-                    <Database className="w-5 h-5 text-[#6366F1]" />
+                    <Database className="w-5 h-5 text-[#9BA3E8]" />
                     <h2 className="text-base font-bold text-white">
                       17. Grounded Evidence Citations
                     </h2>
                   </div>
                   <button
                     onClick={() => setIsEvidenceOpen(true)}
-                    className="px-3 py-1.5 bg-[#6366F1] hover:bg-[#4F46E5] text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
+                    className="px-3 py-1.5 bg-[#5E6AD2] hover:bg-[#4C58B8] text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
                   >
                     Open Evidence Drawer ({blueprint.evidence.length})
                   </button>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.06] space-y-2 text-xs text-[#94A3B8]">
+                <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.06] space-y-2 text-xs text-[#A8A8B0]">
                   Every conclusion in this blueprint is tied back to verifiable timestamps, titles, and public video frames in the analyzed sample. Click any citation to inspect source videos.
                 </div>
               </section>
@@ -1339,7 +1339,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                     The following metrics and internal decisions belong strictly to the creator's private domain and cannot be observed from public YouTube feeds:
                   </p>
 
-                  <ul className="space-y-2 text-xs text-[#CBD5E1]">
+                  <ul className="space-y-2 text-xs text-[#D4D4D8]">
                     {blueprint.unknowns.map((unk, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <span className="text-amber-400 font-bold shrink-0">⚠️</span>
@@ -1353,14 +1353,14 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
           ) : (
             /* Empty State: Prompt to generate blueprint */
             <div className="py-20 text-center space-y-6 max-w-lg mx-auto">
-              <div className="w-16 h-16 rounded-3xl bg-[#6366F1]/10 border border-[#6366F1]/30 flex items-center justify-center text-[#6366F1] mx-auto">
+              <div className="w-16 h-16 rounded-3xl bg-white/[0.04] border border-white/[0.1] flex items-center justify-center text-[#9BA3E8] mx-auto">
                 <Sparkles className="w-8 h-8 text-amber-300" />
               </div>
               <div>
                 <h3 className="text-lg font-bold text-white">
                   Channel Reverse-Engineering Blueprint
                 </h3>
-                <p className="text-xs text-[#94A3B8] mt-2 leading-relaxed">
+                <p className="text-xs text-[#A8A8B0] mt-2 leading-relaxed">
                   Synthesize {analysis.channel.name}'s niche positioning, content pillars, title syntax, thumbnail rules, editing recipe, and production framework into a comprehensive 21-section blueprint.
                 </p>
               </div>
@@ -1368,7 +1368,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
               <button
                 onClick={handleGenerateBlueprint}
                 disabled={isGenerating}
-                className="px-6 py-3 bg-gradient-to-r from-[#6366F1] to-[#4F46E5] hover:opacity-90 text-white text-xs font-bold rounded-xl transition-all cursor-pointer shadow-[0_0_24px_rgba(99,102,241,0.4)] disabled:opacity-50 inline-flex items-center gap-2"
+                className="px-6 py-3 bg-[#5E6AD2] hover:opacity-90 text-white text-xs font-bold rounded-xl transition-all cursor-pointer disabled:opacity-50 inline-flex items-center gap-2"
               >
                 {isGenerating ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

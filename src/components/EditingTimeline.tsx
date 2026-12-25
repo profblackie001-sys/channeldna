@@ -48,7 +48,7 @@ const INSPECTION_BADGE_MAP: Record<string, { label: string; badgeClass: string }
   },
   'storyboard-frames-vision': {
     label: 'Verified via Frame Inspection',
-    badgeClass: 'text-[#38BDF8] bg-[#38BDF8]/10 border-[#38BDF8]/25',
+    badgeClass: 'text-[#7DD3FC] bg-[#7DD3FC]/10 border-[#7DD3FC]/25',
   },
   'metadata-inferred': {
     label: 'Estimated from Transcript',
@@ -56,7 +56,7 @@ const INSPECTION_BADGE_MAP: Record<string, { label: string; badgeClass: string }
   },
 };
 
-const SLICE_BAR_COLORS = ['bg-[#6366F1]', 'bg-[#10B981]', 'bg-[#38BDF8]', 'bg-[#F59E0B]', 'bg-[#EC4899]'];
+const SLICE_BAR_COLORS = ['bg-[#5E6AD2]', 'bg-[#10B981]', 'bg-[#7DD3FC]', 'bg-[#F59E0B]', 'bg-[#EC4899]'];
 
 export const EditingTimeline: React.FC<EditingTimelineProps> = ({
   videoStructures,
@@ -188,14 +188,14 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-lg font-bold tracking-tight text-[#F8FAFC]">
+            <h2 className="text-lg font-bold tracking-tight text-[#FAFAFA]">
               Video Architecture & Retention Timeline
             </h2>
-            <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-[#111827] text-[#94A3B8] border border-white/[0.08]">
+            <span className="px-2 py-0.5 rounded text-xs font-mono bg-[#141416] text-[#A8A8B0] border border-white/[0.08]">
               Interactive Retention Arc
             </span>
           </div>
-          <p className="text-xs text-[#94A3B8] mt-0.5">
+          <p className="text-xs text-[#A8A8B0] mt-0.5">
             Deconstructing chronological structure from 0:00 Hook to CTA and pacing shifts.
           </p>
         </div>
@@ -203,16 +203,16 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
 
       {/* Verified Visual Production Medium Card */}
       {(editingPatterns.primaryVisualMedium || breakdownSlices.length > 0) && (
-        <div className="bg-[#111827] border border-white/[0.08] rounded-2xl p-5 space-y-4">
+        <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.06]">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <Film className="w-4 h-4 text-[#6366F1]" />
-                <span className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8]">
+                <Film className="w-4 h-4 text-[#9BA3E8]" />
+                <span className="text-xs font-mono uppercase tracking-wider text-[#A8A8B0]">
                   Primary Production Medium
                 </span>
               </div>
-              <h3 className="text-base sm:text-lg font-bold text-[#F8FAFC]">
+              <h3 className="text-base sm:text-lg font-bold text-[#FAFAFA]">
                 {editingPatterns.primaryVisualMedium || 'Hybrid Visual Storytelling'}
               </h3>
             </div>
@@ -228,27 +228,27 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
           </div>
 
           {editingPatterns.inspectionNotes && (
-            <p className="text-xs text-[#CBD5E1] leading-relaxed bg-[#0D111A] border border-white/[0.06] rounded-xl px-4 py-3">
+            <p className="text-xs text-[#D4D4D8] leading-relaxed bg-[#101012] border border-white/[0.06] rounded-xl px-4 py-3">
               {editingPatterns.inspectionNotes}
             </p>
           )}
 
           {breakdownSlices.length > 0 && (
             <div className="space-y-3 pt-1">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#64748B] block">
+              <span className="text-xs font-mono uppercase tracking-wider text-[#8F8F98] block">
                 Verified Visual Layer Breakdown
               </span>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {breakdownSlices.map((slice, idx) => (
                   <div
                     key={`${slice.medium}-${idx}`}
-                    className="bg-[#0D111A] border border-white/[0.06] rounded-xl p-3.5 space-y-2"
+                    className="bg-[#101012] border border-white/[0.06] rounded-xl p-3.5 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#F8FAFC]">
+                      <span className="text-xs font-semibold text-[#FAFAFA]">
                         {slice.medium}
                       </span>
-                      <span className="text-xs font-mono font-bold text-[#8B5CF6] shrink-0">
+                      <span className="text-xs font-mono font-bold text-[#9BA3E8] shrink-0">
                         {slice.percentage}%
                       </span>
                     </div>
@@ -259,7 +259,7 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
                       />
                     </div>
                     {slice.evidence && (
-                      <p className="text-[11px] text-[#94A3B8] leading-relaxed">
+                      <p className="text-xs text-[#A8A8B0] leading-relaxed">
                         {slice.evidence}
                       </p>
                     )}
@@ -272,22 +272,22 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
       )}
 
       {/* Behind-the-Scenes Build Workflow & Tutorial Research (Combined Hybrid: Stack + Skill + Real Tutorial Links) */}
-      <div className="bg-[#111827] border border-white/[0.08] rounded-2xl p-5 space-y-5">
+      <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-5 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.06]">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <Wrench className="w-4 h-4 text-[#818CF8]" />
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8]">
+              <Wrench className="w-4 h-4 text-[#9BA3E8]" />
+              <span className="text-xs font-mono uppercase tracking-wider text-[#A8A8B0]">
                 How Videos Like This Are Actually Built
               </span>
               {productionResearch?.isCodeDrivenAnimation && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-white/[0.04] text-[#9BA3E8] border border-white/[0.1]">
                   <Code2 className="w-3 h-3" />
                   Code-Generated Video
                 </span>
               )}
             </div>
-            <h3 className="text-base font-bold text-[#F8FAFC]">
+            <h3 className="text-base font-bold text-[#FAFAFA]">
               {productionResearch
                 ? productionResearch.creationMethodSummary
                 : 'Discover Behind-the-Scenes Tools, AI Code & Breakdown Tutorials'}
@@ -297,11 +297,11 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
           <div className="flex items-center flex-wrap gap-2 self-start sm:self-center">
             {productionResearch && (
               <span
-                className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono ${
+                className={`px-2.5 py-1 rounded-lg border text-xs font-mono ${
                   productionResearch.status === 'verified-from-tutorials'
                     ? 'text-[#10B981] bg-[#10B981]/10 border-[#10B981]/25'
                     : productionResearch.status === 'style-fallback'
-                    ? 'text-[#38BDF8] bg-[#38BDF8]/10 border-[#38BDF8]/25'
+                    ? 'text-[#7DD3FC] bg-[#7DD3FC]/10 border-[#7DD3FC]/25'
                     : 'text-[#F59E0B] bg-[#F59E0B]/10 border-[#F59E0B]/25'
                 }`}
               >
@@ -317,10 +317,10 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
                 type="button"
                 onClick={handleSaveSkillToCloud}
                 disabled={savingSkillCloud}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer disabled:opacity-60 ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-60 ${
                   isSkillSynced
                     ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25 hover:bg-emerald-500/15'
-                    : 'bg-white/[0.04] text-[#CBD5E1] border-white/[0.08] hover:bg-white/[0.08]'
+                    : 'bg-white/[0.04] text-[#D4D4D8] border-white/[0.08] hover:bg-white/[0.08]'
                 }`}
                 title="Sync this extracted workflow skill to your cloud workspace"
               >
@@ -337,7 +337,7 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
                 type="button"
                 onClick={handleRunProductionResearch}
                 disabled={isResearching}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#6366F1]/15 hover:bg-[#6366F1]/25 text-[#818CF8] border border-[#6366F1]/30 transition-colors cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.04] hover:bg-white/[0.08] text-[#9BA3E8] border border-white/[0.1] transition-colors cursor-pointer disabled:opacity-60"
               >
                 {isResearching ? (
                   <>
@@ -364,7 +364,7 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
         {productionResearch ? (
           <div className="space-y-5">
             {productionResearch.honestScopeNote && (
-              <p className="text-xs text-[#CBD5E1] bg-[#0D111A] border border-white/[0.06] rounded-xl px-4 py-3 leading-relaxed">
+              <p className="text-xs text-[#D4D4D8] bg-[#101012] border border-white/[0.06] rounded-xl px-4 py-3 leading-relaxed">
                 {productionResearch.honestScopeNote}
               </p>
             )}
@@ -372,15 +372,15 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
             {/* Detected Software & AI Stack + Step-by-Step Workflow */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               {productionResearch.detectedToolsAndStack.length > 0 && (
-                <div className="lg:col-span-4 bg-[#0D111A] border border-white/[0.06] rounded-xl p-4 space-y-2.5">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#64748B] block">
+                <div className="lg:col-span-4 bg-[#101012] border border-white/[0.06] rounded-xl p-4 space-y-2.5">
+                  <span className="text-xs font-mono uppercase tracking-wider text-[#8F8F98] block">
                     Detected Build Stack & Tools
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {productionResearch.detectedToolsAndStack.map((tool, i) => (
                       <span
                         key={`${tool}-${i}`}
-                        className="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#151C2A] text-[#E2E8F0] border border-white/[0.08]"
+                        className="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#1B1B1E] text-[#E4E4E7] border border-white/[0.08]"
                       >
                         {tool}
                       </span>
@@ -393,15 +393,15 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
                 <div
                   className={`${
                     productionResearch.detectedToolsAndStack.length > 0 ? 'lg:col-span-8' : 'lg:col-span-12'
-                  } bg-[#0D111A] border border-white/[0.06] rounded-xl p-4 space-y-2.5`}
+                  } bg-[#101012] border border-white/[0.06] rounded-xl p-4 space-y-2.5`}
                 >
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#64748B] block">
+                  <span className="text-xs font-mono uppercase tracking-wider text-[#8F8F98] block">
                     Extracted Production Workflow
                   </span>
                   <ol className="space-y-2">
                     {productionResearch.workflowSteps.map((step, i) => (
-                      <li key={i} className="flex items-start gap-2.5 text-xs text-[#CBD5E1] leading-relaxed">
-                        <span className="shrink-0 w-5 h-5 rounded-md bg-[#6366F1]/15 border border-[#6366F1]/30 text-[#818CF8] font-mono text-[10px] font-bold flex items-center justify-center mt-0.5">
+                      <li key={i} className="flex items-start gap-2.5 text-xs text-[#D4D4D8] leading-relaxed">
+                        <span className="shrink-0 w-5 h-5 rounded-md bg-white/[0.04] border border-white/[0.1] text-[#9BA3E8] font-mono text-xs font-bold flex items-center justify-center mt-0.5">
                           {i + 1}
                         </span>
                         <span>{step}</span>
@@ -414,28 +414,28 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
 
             {/* Reusable AI Build Skill / Claude Code Prompt Block */}
             {productionResearch.reusableSkillOrPromptTemplate && (
-              <div className="bg-[#0D111A] border border-[#6366F1]/25 rounded-xl p-4 space-y-2.5">
+              <div className="bg-[#101012] border border-white/[0.1] rounded-xl p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-3.5 h-3.5 text-[#818CF8]" />
-                    <span className="text-[11px] font-mono uppercase tracking-wider text-[#818CF8] font-semibold">
+                    <Sparkles className="w-3.5 h-3.5 text-[#9BA3E8]" />
+                    <span className="text-xs font-mono uppercase tracking-wider text-[#9BA3E8] font-semibold">
                       Extracted AI Production Skill (Auto-Synced to Copy AI Prompt)
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={handleCopySkill}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                       copiedSkill
                         ? 'bg-emerald-500 text-black'
-                        : 'bg-white/[0.06] hover:bg-white/[0.12] text-[#E2E8F0]'
+                        : 'bg-white/[0.06] hover:bg-white/[0.12] text-[#E4E4E7]'
                     }`}
                   >
                     {copiedSkill ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                     <span>{copiedSkill ? 'Copied Skill' : 'Copy Skill'}</span>
                   </button>
                 </div>
-                <pre className="text-[11px] text-[#CBD5E1] whitespace-pre-wrap font-mono leading-relaxed max-h-48 overflow-y-auto bg-[#080B12] border border-white/[0.06] rounded-lg p-3">
+                <pre className="text-xs text-[#D4D4D8] whitespace-pre-wrap font-mono leading-relaxed max-h-48 overflow-y-auto bg-[#0A0A0B] border border-white/[0.06] rounded-lg p-3">
                   {productionResearch.reusableSkillOrPromptTemplate}
                 </pre>
               </div>
@@ -444,7 +444,7 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
             {/* Public Links Found in Tutorial Descriptions */}
             {productionResearch.publicResourceLinks.length > 0 && (
               <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#64748B]">
+                <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#8F8F98]">
                   <Link2 className="w-3.5 h-3.5" />
                   <span>Links Shared in Breakdown Descriptions</span>
                 </div>
@@ -455,7 +455,7 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
                       href={link.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-[#0D111A] hover:bg-[#151C2A] text-[#38BDF8] border border-white/[0.08] hover:border-[#38BDF8]/40 transition-colors max-w-full"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-[#101012] hover:bg-[#1B1B1E] text-[#7DD3FC] border border-white/[0.08] hover:border-[#7DD3FC]/40 transition-colors max-w-full"
                       title={link.url}
                     >
                       <span className="truncate max-w-[240px]">{link.label}</span>
@@ -470,7 +470,7 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
             {productionResearch.tutorials.length > 0 && (
               <div className="space-y-3 pt-1">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#64748B]">
+                  <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#8F8F98]">
                     <BookOpen className="w-3.5 h-3.5" />
                     <span>Watch Source Breakdown Tutorials Directly ({productionResearch.tutorials.length})</span>
                   </div>
@@ -483,7 +483,7 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
                       href={tut.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group bg-[#0D111A] hover:bg-[#151C2A] border border-white/[0.06] hover:border-[#6366F1]/40 rounded-xl p-3 flex gap-3 transition-all"
+                      className="group bg-[#101012] hover:bg-[#1B1B1E] border border-white/[0.06] hover:border-white/[0.1] rounded-xl p-3 flex gap-3 transition-all"
                     >
                       <div className="relative w-28 sm:w-32 aspect-video rounded-lg overflow-hidden bg-black/50 shrink-0">
                         <img
@@ -500,14 +500,14 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
                       </div>
                       <div className="min-w-0 flex-1 flex flex-col justify-between gap-1">
                         <div>
-                          <h4 className="text-xs font-semibold text-[#F8FAFC] group-hover:text-[#818CF8] line-clamp-2 leading-snug transition-colors">
+                          <h4 className="text-xs font-semibold text-[#FAFAFA] group-hover:text-[#9BA3E8] line-clamp-2 leading-snug transition-colors">
                             {tut.title}
                           </h4>
-                          <p className="text-[11px] text-[#94A3B8] mt-1 truncate">
+                          <p className="text-xs text-[#A8A8B0] mt-1 truncate">
                             {tut.channelName} • {tut.viewsFormatted}
                           </p>
                         </div>
-                        <div className="flex items-center gap-1 text-[10px] font-mono text-[#6366F1]">
+                        <div className="flex items-center gap-1 text-xs font-mono text-[#9BA3E8]">
                           <span>Watch Breakdown</span>
                           <ExternalLink className="w-3 h-3" />
                         </div>
@@ -519,34 +519,34 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
             )}
           </div>
         ) : (
-          <p className="text-xs text-[#94A3B8] leading-relaxed">
-            Click <strong className="text-[#F8FAFC]">Research How It&apos;s Made</strong> above to automatically search YouTube for breakdown tutorials covering how <span className="text-[#818CF8] font-mono">{channelHandle || analysis?.channel?.handle}</span> builds its videos (tools, AI coding workflows, external links, and watchable tutorials).
+          <p className="text-xs text-[#A8A8B0] leading-relaxed">
+            Click <strong className="text-[#FAFAFA]">Research How It&apos;s Made</strong> above to automatically search YouTube for breakdown tutorials covering how <span className="text-[#9BA3E8] font-mono">{channelHandle || analysis?.channel?.handle}</span> builds its videos (tools, AI coding workflows, external links, and watchable tutorials).
           </p>
         )}
       </div>
 
       {/* Editing Cadence Metrics Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-[#111827] border border-white/[0.08] rounded-xl p-3.5">
-          <span className="text-[10px] font-mono uppercase text-[#64748B] block mb-1">
+        <div className="bg-[#141416] border border-white/[0.08] rounded-xl p-3.5">
+          <span className="text-xs font-mono uppercase text-[#8F8F98] block mb-1">
             CUT VELOCITY
           </span>
-          <p className="text-xs font-semibold text-[#8B5CF6]">
+          <p className="text-xs font-semibold text-[#9BA3E8]">
             {editingPatterns.shotCutFrequency}
           </p>
         </div>
 
-        <div className="bg-[#111827] border border-white/[0.08] rounded-xl p-3.5">
-          <span className="text-[10px] font-mono uppercase text-[#64748B] block mb-1">
+        <div className="bg-[#141416] border border-white/[0.08] rounded-xl p-3.5">
+          <span className="text-xs font-mono uppercase text-[#8F8F98] block mb-1">
             AVG SHOT DURATION
           </span>
-          <p className="text-xs font-semibold text-[#F8FAFC]">
+          <p className="text-xs font-semibold text-[#FAFAFA]">
             {editingPatterns.approxShotDuration}
           </p>
         </div>
 
-        <div className="bg-[#111827] border border-white/[0.08] rounded-xl p-3.5">
-          <span className="text-[10px] font-mono uppercase text-[#64748B] block mb-1">
+        <div className="bg-[#141416] border border-white/[0.08] rounded-xl p-3.5">
+          <span className="text-xs font-mono uppercase text-[#8F8F98] block mb-1">
             B-ROLL / SCREEN %
           </span>
           <p className="text-xs font-semibold text-[#10B981]">
@@ -554,8 +554,8 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
           </p>
         </div>
 
-        <div className="bg-[#111827] border border-white/[0.08] rounded-xl p-3.5">
-          <span className="text-[10px] font-mono uppercase text-[#64748B] block mb-1">
+        <div className="bg-[#141416] border border-white/[0.08] rounded-xl p-3.5">
+          <span className="text-xs font-mono uppercase text-[#8F8F98] block mb-1">
             AUDIO / DUCKING
           </span>
           <p
@@ -571,32 +571,32 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
 
       {/* Main Interactive Visual Timeline Card */}
       {currentStructure && (
-        <div className="bg-[#111827] border border-white/[0.08] rounded-2xl p-6 space-y-6">
+        <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.06]">
             <div>
-              <span className="text-[10px] font-mono uppercase text-[#6366F1] font-bold">
+              <span className="text-xs font-mono uppercase text-[#9BA3E8] font-bold">
                 Observed Blueprint
               </span>
-              <h3 className="text-base font-bold text-[#F8FAFC]">
+              <h3 className="text-base font-bold text-[#FAFAFA]">
                 {currentStructure.titlePattern}
               </h3>
             </div>
-            <div className="flex items-center gap-2 text-xs font-mono text-[#94A3B8]">
-              <Clock className="w-3.5 h-3.5 text-[#64748B]" />
+            <div className="flex items-center gap-2 text-xs font-mono text-[#A8A8B0]">
+              <Clock className="w-3.5 h-3.5 text-[#8F8F98]" />
               <span>Target Duration: {currentStructure.totalDuration || '12:30'}</span>
             </div>
           </div>
 
           {/* Color-Coded Timeline Strip */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-mono text-[#64748B]">
+            <div className="flex items-center justify-between text-xs font-mono text-[#8F8F98]">
               <span>00:00 (Start)</span>
               <span>50% (Midpoint Stakes)</span>
               <span>100% (Conclusion)</span>
             </div>
 
             {/* Horizontal Timeline Container */}
-            <div className="relative h-14 bg-[#0D111A] rounded-xl border border-white/[0.08] overflow-hidden flex items-stretch p-1 gap-1">
+            <div className="relative h-14 bg-[#101012] rounded-xl border border-white/[0.08] overflow-hidden flex items-stretch p-1 gap-1">
               {currentStructure.segments.map((seg, idx) => {
                 const widthPercent = seg.endPercent - seg.startPercent;
                 const isSelected = selectedSegment?.name === seg.name;
@@ -604,18 +604,18 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
                   <button
                     key={idx}
                     onClick={() => setSelectedSegment(seg)}
-                    style={{ width: `${widthPercent}%`, backgroundColor: seg.color || '#6366F1' }}
+                    style={{ width: `${widthPercent}%`, backgroundColor: seg.color || '#5E6AD2' }}
                     className={`h-full rounded-lg transition-all flex flex-col justify-center items-center px-1 text-center cursor-pointer relative overflow-hidden ${
                       isSelected
-                        ? 'ring-2 ring-white scale-y-105 z-10 shadow-lg'
+                        ? 'ring-2 ring-white scale-y-105 z-10'
                         : 'opacity-85 hover:opacity-100'
                     }`}
                     title={`${seg.name}: ${seg.timeRange}`}
                   >
-                    <span className="text-[10px] font-bold font-mono text-black uppercase truncate w-full px-0.5">
+                    <span className="text-xs font-bold font-mono text-black uppercase truncate w-full px-0.5">
                       {seg.name}
                     </span>
-                    <span className="text-[9px] font-mono text-black/70 truncate w-full">
+                    <span className="text-xs font-mono text-black/70 truncate w-full">
                       {seg.timeRange.split('–')[0] || seg.timeRange}
                     </span>
                   </button>
@@ -626,27 +626,27 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
 
           {/* Segment Inspector Detail Box */}
           {selectedSegment && (
-            <div className="bg-[#0D111A] border border-white/[0.06] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-[#101012] border border-white/[0.06] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span
                     className="w-2.5 h-2.5 rounded-full"
-                    style={{ backgroundColor: selectedSegment.color || '#6366F1' }}
+                    style={{ backgroundColor: selectedSegment.color || '#5E6AD2' }}
                   />
-                  <span className="text-xs font-mono font-bold uppercase text-[#F8FAFC]">
+                  <span className="text-xs font-mono font-bold uppercase text-[#FAFAFA]">
                     Segment: {selectedSegment.name}
                   </span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.04] text-[#94A3B8]">
+                  <span className="px-2 py-0.5 rounded text-xs font-mono bg-white/[0.04] text-[#A8A8B0]">
                     {selectedSegment.timeRange} ({selectedSegment.endPercent - selectedSegment.startPercent}% of total)
                   </span>
                 </div>
-                <p className="text-xs text-[#94A3B8] leading-relaxed pt-1">
+                <p className="text-xs text-[#A8A8B0] leading-relaxed pt-1">
                   {selectedSegment.description}
                 </p>
               </div>
 
               <div className="shrink-0 flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-lg text-[11px] font-mono text-[#10B981] bg-[#10B981]/10 border border-[#10B981]/20">
+                <span className="px-2.5 py-1 rounded-lg text-xs font-mono text-[#10B981] bg-[#10B981]/10 border border-[#10B981]/20">
                   High Retention Vector
                 </span>
               </div>
@@ -659,17 +659,17 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
               <button
                 key={i}
                 onClick={() => setSelectedSegment(seg)}
-                className={`p-2 rounded-lg text-left text-[11px] font-mono transition-all border cursor-pointer ${
+                className={`p-2 rounded-lg text-left text-xs font-mono transition-all border cursor-pointer ${
                   selectedSegment?.name === seg.name
-                    ? 'bg-[#151C2A] border-white/20 text-[#F8FAFC]'
-                    : 'bg-[#0D111A] border-white/[0.04] text-[#64748B] hover:text-[#94A3B8]'
+                    ? 'bg-[#1B1B1E] border-white/20 text-[#FAFAFA]'
+                    : 'bg-[#101012] border-white/[0.04] text-[#8F8F98] hover:text-[#A8A8B0]'
                 }`}
               >
                 <div className="flex items-center gap-1.5 mb-1">
                   <div className="w-2 h-2 rounded-full" style={{ backgroundColor: seg.color }} />
                   <span className="font-bold truncate">{seg.name}</span>
                 </div>
-                <span className="text-[10px] text-[#64748B] block truncate">{seg.timeRange}</span>
+                <span className="text-xs text-[#8F8F98] block truncate">{seg.timeRange}</span>
               </button>
             ))}
           </div>

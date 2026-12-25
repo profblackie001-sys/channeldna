@@ -149,7 +149,7 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
   const paymentMethodTitle = subscription.paymentMethod
     ? `${subscription.paymentMethod.brand} ending in ${subscription.paymentMethod.last4}`
     : subscription.paymentProvider === 'vip'
-    ? 'VIP Complimentary Account'
+    ? 'Complimentary Pro account'
     : subscription.paymentProvider === 'gift'
     ? 'Complimentary Gift Access Pass'
     : subscription.paymentProvider === 'whop'
@@ -172,18 +172,18 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
     >
       <div
         id="billing-modal-container"
-        className="relative w-full max-w-3xl bg-[#080B12] border border-white/10 rounded-2xl shadow-2xl overflow-hidden my-8 text-left"
+        className="relative w-full max-w-3xl bg-[#0A0A0B] border border-white/10 rounded-2xl overflow-hidden my-8 text-left"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="px-6 sm:px-8 pt-6 pb-4 flex items-center justify-between border-b border-white/[0.06]">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-[#6366F1]/10 border border-[#6366F1]/20 text-[#818CF8]">
+            <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/[0.1] text-[#9BA3E8]">
               <CreditCard className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-[#F8FAFC]">Billing &amp; Subscriptions</h2>
-              <p className="text-xs text-[#94A3B8] mt-0.5">
+              <h2 className="text-xl font-bold text-[#FAFAFA]">Billing &amp; Subscriptions</h2>
+              <p className="text-xs text-[#A8A8B0] mt-0.5">
                 Manage your ChannelDNA plan, credits, and Whop billing history.
               </p>
             </div>
@@ -194,7 +194,7 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
             type="button"
             onClick={onClose}
             aria-label="Close billing modal"
-            className="p-2 text-[#94A3B8] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] rounded-xl transition-colors cursor-pointer"
+            className="p-2 text-[#A8A8B0] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] rounded-xl transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -207,8 +207,8 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
             onClick={() => setActiveTab('overview')}
             className={`px-4 py-2 text-xs font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'overview'
-                ? 'border-[#6366F1] text-white'
-                : 'border-transparent text-[#94A3B8] hover:text-white'
+                ? 'border-[#5E6AD2] text-white'
+                : 'border-transparent text-[#A8A8B0] hover:text-white'
             }`}
           >
             Subscription &amp; Credits
@@ -218,8 +218,8 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
             onClick={() => setActiveTab('topup')}
             className={`px-4 py-2 text-xs font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'topup'
-                ? 'border-[#6366F1] text-white'
-                : 'border-transparent text-[#94A3B8] hover:text-white'
+                ? 'border-[#5E6AD2] text-white'
+                : 'border-transparent text-[#A8A8B0] hover:text-white'
             }`}
           >
             Credit Top-Ups
@@ -229,13 +229,13 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
             onClick={() => setActiveTab('invoices')}
             className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'invoices'
-                ? 'border-[#6366F1] text-white'
-                : 'border-transparent text-[#94A3B8] hover:text-white'
+                ? 'border-[#5E6AD2] text-white'
+                : 'border-transparent text-[#A8A8B0] hover:text-white'
             }`}
           >
             <span>Invoices &amp; Receipts</span>
             {invoices.length > 0 && (
-              <span className="text-[11px] text-[#94A3B8] tabular-nums">({invoices.length})</span>
+              <span className="text-xs text-[#A8A8B0] tabular-nums">({invoices.length})</span>
             )}
           </button>
         </div>
@@ -272,9 +272,9 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
           {activeTab === 'overview' && (
             <>
               {/* Current Plan Card */}
-              <div className="p-5 rounded-2xl bg-[#0D111A] border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-5 rounded-2xl bg-[#101012] border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <span className="text-xs font-semibold text-[#94A3B8]">
+                  <span className="text-xs font-semibold text-[#A8A8B0]">
                     Current Plan · {currentTier.toUpperCase()}
                   </span>
 
@@ -286,8 +286,8 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
                       : 'Free Plan ($0/mo)'}
                   </h3>
 
-                  <p className="text-xs text-[#94A3B8] flex items-center gap-1.5 pt-1">
-                    <Calendar className="w-3.5 h-3.5 text-[#6366F1]" />
+                  <p className="text-xs text-[#A8A8B0] flex items-center gap-1.5 pt-1">
+                    <Calendar className="w-3.5 h-3.5 text-[#9BA3E8]" />
                     {subscription.cancelAtPeriodEnd ? (
                       <span className="text-amber-400 font-semibold">
                         Cancels on {formattedPeriodEnd}
@@ -303,7 +303,7 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
                     type="button"
                     disabled={isVerifyingLicense || isLoading}
                     onClick={handleRefreshSubscription}
-                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#6366F1]/15 hover:bg-[#6366F1]/25 text-[#A5B4FC] border border-[#6366F1]/30 transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
+                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.04] hover:bg-white/[0.08] text-[#A5B4FC] border border-white/[0.1] transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isVerifyingLicense ? 'animate-spin' : ''}`} />
                     <span>Refresh Subscription</span>
@@ -316,7 +316,7 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
                         onClose();
                         openPricingModal('creator');
                       }}
-                      className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:from-[#4F46E5] hover:to-[#7C3AED] text-white shadow-md transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-[#5E6AD2] hover:bg-[#4C58B8] text-white shadow-md transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
                     >
                       <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                       <span>Upgrade Plan</span>
@@ -356,7 +356,7 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
                           <button
                             type="button"
                             onClick={() => setConfirmingCancel(false)}
-                            className="px-2.5 py-2 rounded-xl text-xs font-medium text-[#94A3B8] hover:text-white transition-all cursor-pointer whitespace-nowrap"
+                            className="px-2.5 py-2 rounded-xl text-xs font-medium text-[#A8A8B0] hover:text-white transition-all cursor-pointer whitespace-nowrap"
                           >
                             Keep
                           </button>
@@ -366,7 +366,7 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
                           type="button"
                           onClick={() => setConfirmingCancel(true)}
                           disabled={isLoading}
-                          className="px-3 py-2 rounded-xl text-xs font-medium text-[#94A3B8] hover:text-red-400 hover:bg-red-500/10 transition-all cursor-pointer whitespace-nowrap"
+                          className="px-3 py-2 rounded-xl text-xs font-medium text-[#A8A8B0] hover:text-red-400 hover:bg-red-500/10 transition-all cursor-pointer whitespace-nowrap"
                         >
                           Cancel
                         </button>
@@ -378,28 +378,28 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
 
               {/* Usage & Limits Breakdown */}
               <div className="space-y-4">
-                <h4 className="text-xs font-bold text-[#F8FAFC] uppercase tracking-wider">
+                <h4 className="text-xs font-bold text-[#FAFAFA] uppercase tracking-wider">
                   Usage &amp; Credit Balances
                 </h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {/* Channel Analyses */}
-                  <div className="p-4 rounded-xl bg-[#0D111A] border border-white/[0.06] space-y-2">
+                  <div className="p-4 rounded-xl bg-[#101012] border border-white/[0.06] space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#94A3B8]">Channel Analyses</span>
+                      <span className="text-[#A8A8B0]">Channel Analyses</span>
                       <span className="font-bold text-white tabular-nums">
                         {`${credits.analysesRemaining} / ${credits.analysesTotal}`}
                       </span>
                     </div>
                     <div className="w-full h-1.5 bg-white/[0.06] rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[#6366F1] rounded-full"
+                        className="h-full bg-[#5E6AD2] rounded-full"
                         style={{
                           width: `${Math.min(100, Math.max(5, (credits.analysesRemaining / Math.max(1, credits.analysesTotal)) * 100))}%`,
                         }}
                       />
                     </div>
-                    <span className="text-[11px] text-[#64748B] block">
+                    <span className="text-xs text-[#8F8F98] block">
                       {currentTier === 'free'
                         ? '3 analyses / mo'
                         : currentTier === 'creator'
@@ -409,9 +409,9 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
                   </div>
 
                   {/* AI Analyst Messages */}
-                  <div className="p-4 rounded-xl bg-[#0D111A] border border-white/[0.06] space-y-2">
+                  <div className="p-4 rounded-xl bg-[#101012] border border-white/[0.06] space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#94A3B8]">AI Analyst Chat</span>
+                      <span className="text-[#A8A8B0]">AI Analyst Chat</span>
                       <span className="font-bold text-white tabular-nums">
                         {currentTier === 'free'
                           ? `${Math.max(0, (credits.chatTurnsLimit || 10) - credits.chatTurnsToday)} / {credits.chatTurnsLimit || 10} daily`
@@ -429,7 +429,7 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
                         }}
                       />
                     </div>
-                    <span className="text-[11px] text-[#64748B] block">
+                    <span className="text-xs text-[#8F8F98] block">
                       {currentTier === 'free'
                         ? '10 messages / day (100/mo)'
                         : currentTier === 'creator'
@@ -439,9 +439,9 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
                   </div>
 
                   {/* Video Sampling & Exports */}
-                  <div className="p-4 rounded-xl bg-[#0D111A] border border-white/[0.06] space-y-2">
+                  <div className="p-4 rounded-xl bg-[#101012] border border-white/[0.06] space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#94A3B8]">Sampling &amp; Exports</span>
+                      <span className="text-[#A8A8B0]">Sampling &amp; Exports</span>
                       <span className="font-bold text-white tabular-nums">
                         {currentTier === 'pro' ? '200-video' : currentTier === 'creator' ? '100-video' : '25-video'}
                       </span>
@@ -452,7 +452,7 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
                         style={{ width: currentTier === 'pro' ? '100%' : currentTier === 'creator' ? '50%' : '20%' }}
                       />
                     </div>
-                    <span className="text-[11px] text-[#64748B] block">
+                    <span className="text-xs text-[#8F8F98] block">
                       {currentTier === 'pro' ? 'Full exports + API' : currentTier === 'creator' ? 'Standard exports' : 'Basic exports'}
                     </span>
                   </div>
@@ -460,14 +460,14 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
               </div>
 
               {/* Payment Method */}
-              <div className="p-4 rounded-xl bg-[#0D111A] border border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="p-4 rounded-xl bg-[#101012] border border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-lg bg-white/[0.04] text-white shrink-0">
                     <CreditCard className="w-4 h-4" />
                   </div>
                   <div>
                     <div className="font-semibold text-white">{paymentMethodTitle}</div>
-                    <span className="text-[11px] text-[#64748B]">{paymentMethodSubtitle}</span>
+                    <span className="text-xs text-[#8F8F98]">{paymentMethodSubtitle}</span>
                   </div>
                 </div>
                 {(subscription.customerId || subscription.subscriptionId || subscription.paymentProvider === 'whop') && (
@@ -489,7 +489,7 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
             <div className="space-y-4">
               <div>
                 <h4 className="text-sm font-bold text-white">Credit Top-Up Packs</h4>
-                <p className="text-xs text-[#94A3B8] mt-0.5">
+                <p className="text-xs text-[#A8A8B0] mt-0.5">
                   Need extra analyses or chat credits without changing your monthly plan? Add one-time packs anytime via Whop Checkout.
                 </p>
               </div>
@@ -498,17 +498,17 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
                 {creditPacks.map((pack, index) => (
                   <div
                     key={pack.id}
-                    className={`p-5 rounded-xl bg-[#0D111A] border flex flex-col justify-between ${
-                      index === 1 ? 'border-[#6366F1]/50 shadow-lg' : 'border-white/[0.08]'
+                    className={`p-5 rounded-xl bg-[#101012] border flex flex-col justify-between ${
+                      index === 1 ? 'border-white/[0.1]' : 'border-white/[0.08]'
                     }`}
                   >
                     <div>
-                      <span className="text-xs font-semibold text-[#818CF8]">
+                      <span className="text-xs font-semibold text-[#9BA3E8]">
                         {pack.badge}
                       </span>
-                      <h5 className="text-lg font-extrabold text-white mt-1">{pack.title}</h5>
-                      <p className="text-xs text-[#94A3B8] mt-1">{pack.description}</p>
-                      <div className="text-2xl font-black text-white mt-4 tabular-nums">
+                      <h5 className="text-lg font-semibold text-white mt-1">{pack.title}</h5>
+                      <p className="text-xs text-[#A8A8B0] mt-1">{pack.description}</p>
+                      <div className="text-2xl font-semibold text-white mt-4 tabular-nums">
                         ${pack.priceUsd.toFixed(2)}
                       </div>
                     </div>
@@ -518,7 +518,7 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
                       onClick={() => handleAddCredits(pack.id)}
                       className={`mt-5 w-full py-2 px-4 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                         index === 1
-                          ? 'bg-[#6366F1] hover:bg-[#4F46E5] text-white'
+                          ? 'bg-[#5E6AD2] hover:bg-[#4C58B8] text-white'
                           : 'bg-white/[0.08] hover:bg-white/[0.14] text-white'
                       }`}
                     >
@@ -534,23 +534,23 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
             <div className="space-y-4">
               <div>
                 <h4 className="text-sm font-bold text-white">Billing History &amp; Receipts</h4>
-                <p className="text-xs text-[#94A3B8] mt-0.5">
+                <p className="text-xs text-[#A8A8B0] mt-0.5">
                   View and print receipts for memberships and top-up packs processed by Whop.
                 </p>
               </div>
 
               {invoices.length === 0 ? (
-                <div className="p-8 text-center bg-[#0D111A] rounded-xl border border-white/[0.06]">
-                  <Receipt className="w-8 h-8 text-[#64748B] mx-auto mb-2 opacity-50" />
-                  <p className="text-xs text-[#94A3B8]">No invoices generated yet.</p>
-                  <p className="text-[11px] text-[#64748B] mt-1">
+                <div className="p-8 text-center bg-[#101012] rounded-xl border border-white/[0.06]">
+                  <Receipt className="w-8 h-8 text-[#8F8F98] mx-auto mb-2 opacity-50" />
+                  <p className="text-xs text-[#A8A8B0]">No invoices generated yet.</p>
+                  <p className="text-xs text-[#8F8F98] mt-1">
                     Receipts appear here after upgrading or purchasing add-on credit packs.
                   </p>
                 </div>
               ) : (
                 <div className="border border-white/[0.08] rounded-xl overflow-hidden overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#0D111A] text-[#94A3B8] border-b border-white/[0.08]">
+                    <thead className="bg-[#101012] text-[#A8A8B0] border-b border-white/[0.08]">
                       <tr>
                         <th className="py-3 px-4 font-semibold">Invoice #</th>
                         <th className="py-3 px-4 font-semibold">Date</th>
@@ -564,12 +564,12 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
                       {invoices.map((inv) => (
                         <tr key={inv.id} className="hover:bg-white/[0.02] transition-colors">
                           <td className="py-3 px-4 font-mono font-medium text-white tabular-nums">{inv.number}</td>
-                          <td className="py-3 px-4 text-[#94A3B8] tabular-nums">
+                          <td className="py-3 px-4 text-[#A8A8B0] tabular-nums">
                             {new Date(inv.date).toLocaleDateString()}
                           </td>
-                          <td className="py-3 px-4 text-[#CBD5E1] font-medium">{inv.planName}</td>
+                          <td className="py-3 px-4 text-[#D4D4D8] font-medium">{inv.planName}</td>
                           <td className="py-3 px-4 font-bold text-white tabular-nums">${inv.amount.toFixed(2)}</td>
-                          <td className="py-3 px-4 text-emerald-400 font-semibold uppercase text-[11px]">
+                          <td className="py-3 px-4 text-emerald-400 font-semibold uppercase text-xs">
                             {inv.status}
                           </td>
                           <td className="py-3 px-4 text-right">
@@ -577,7 +577,7 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
                               type="button"
                               disabled={loadingReceiptId === inv.id}
                               onClick={() => handleViewReceipt(inv.id)}
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#818CF8] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#9BA3E8] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
                             >
                               <span>{loadingReceiptId === inv.id ? 'Loading...' : 'View Receipt'}</span>
                               <ArrowUpRight className="w-3 h-3" />
@@ -601,7 +601,7 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
           onClick={() => setReceiptHtml(null)}
         >
           <div
-            className="w-full max-w-2xl bg-[#0D111A] border border-white/15 rounded-2xl p-4 space-y-3 shadow-2xl"
+            className="w-full max-w-2xl bg-[#101012] border border-white/15 rounded-2xl p-4 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -609,7 +609,7 @@ export const BillingModal: React.FC<BillingModalProps> = ({ isOpen, onClose }) =
               <button
                 type="button"
                 onClick={() => setReceiptHtml(null)}
-                className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[#CBD5E1] cursor-pointer"
+                className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[#D4D4D8] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
