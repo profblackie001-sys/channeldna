@@ -20,6 +20,7 @@ import {
   isGiftPassExpired,
 } from '../src/utils/giftPass';
 import { DurableMap, DurableSet } from './durableStore';
+import { recordEvent } from './measurement';
 
 export { SUPER_ADMIN_EMAIL, isSuperAdminEmail, emailToGiftPassDocId };
 export type { GiftTier, GiftDuration, SignedGiftPass };
@@ -803,6 +804,12 @@ export function updateUserSubscription(
       ...(updates.credits || {}),
     },
   };
+  if (current.tier === 'free' && updated.tier !== 'free') {
+    recordEvent('subscription_activated', {
+      userId: normalized,
+      props: { tier: updated.tier, provider: updated.paymentProvider || 'unknown' },
+    });
+  }
   // Credit-only updates (consume/refund/top-up counters) persist as atomic
   // field increments so concurrent instances cannot overwrite each other's
   // usage. Anything else (tier, provider, invoices, ...) writes the whole doc.
@@ -1980,4 +1987,14 @@ export function generatePrintableReceiptHtml(
 </body>
 </html>
 `;
+}
+
+
+/** Aggregate subscription counts by tier for the admin metrics endpoint. */
+export function getSubscriptionTierCounts(): Record<string, number> {
+  const counts: Record<string, number> = { free: 0, creator: 0, pro: 0 };
+  for (const sub of userSubscriptions.values()) {
+    counts[sub.tier] = (counts[sub.tier] || 0) + 1;
+  }
+  return counts;
 }

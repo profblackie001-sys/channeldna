@@ -78,8 +78,16 @@ import {
   revokeGiftAccess,
   listServerGiftPasses,
   activateSignedGiftPass,
+  getSubscriptionTierCounts,
 } from "./server/billingEngine";
-import { requireFirebaseAuth } from "./server/authMiddleware";
+import { requireFirebaseAuth, verifyBearerIdToken } from "./server/authMiddleware";
+import {
+  measurementMiddleware,
+  installProcessErrorHandlers,
+  captureError,
+  getMetricsSummary,
+} from "./server/measurement";
+import crypto from "crypto";
 import { initPersistence } from "./server/durableStore";
 import { mountFirebaseAuthProxy } from "./server/firebaseAuthProxy";
 import { SavedInsight, ChatMessage, ChannelBlueprint, VisualAnalysisResult } from "./src/types";
@@ -91,6 +99,7 @@ async function startServer() {
   // Hydrate durable state (subscriptions, API keys, blueprints, chats, ...)
   // from Firestore before accepting traffic. No-op with a warning when
   // FIREBASE_SERVICE_ACCOUNT_JSON is not configured. See docs/PERSISTENCE.md.
+  installProcessErrorHandlers();
   await initPersistence();
 
   const app = express();
@@ -106,6 +115,9 @@ async function startServer() {
     })
   );
   app.options("*", cors());
+
+  // Phase 3 measurement: funnel events, AI metering context, 500 capture
+  app.use(measurementMiddleware);
 
   // Same-origin Firebase Auth proxy (/__/auth/* and /__/firebase/init.json) for popup-free mobile redirect login
   mountFirebaseAuthProxy(app);
@@ -391,6 +403,36 @@ async function startServer() {
         error: err?.message || "Could not verify gift access pass.",
       });
     }
+  });
+
+  // GET /api/admin/metrics - Phase 3 measurement summary (funnel, AI cost,
+  // errors, tier counts). Auth: ADMIN_API_TOKEN header (x-admin-token or
+  // Bearer) OR signed-in super-admin. Fails closed when neither works.
+  app.get("/api/admin/metrics", async (req, res) => {
+    const configuredToken = process.env.ADMIN_API_TOKEN || "";
+    const presented =
+      (typeof req.headers["x-admin-token"] === "string" && req.headers["x-admin-token"]) ||
+      (typeof req.headers.authorization === "string" &&
+        req.headers.authorization.replace(/^Bearer\s+/i, "")) ||
+      "";
+    let authorized = false;
+    if (configuredToken && presented) {
+      const a = Buffer.from(presented);
+      const b = Buffer.from(configuredToken);
+      authorized = a.length === b.length && crypto.timingSafeEqual(a, b);
+    }
+    if (!authorized) {
+      try {
+        const user = await verifyBearerIdToken(req.headers.authorization);
+        authorized = Boolean(user && isSuperAdminEmail(user.email));
+      } catch {
+        authorized = false;
+      }
+    }
+    if (!authorized) {
+      return res.status(401).json({ error: "Admin authorization required." });
+    }
+    return res.json(getMetricsSummary(getSubscriptionTierCounts()));
   });
 
   // =========================================================================
@@ -1720,6 +1762,14 @@ async function startServer() {
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
+
+  // Central error capture for anything route handlers did not catch
+  app.use((err: any, req: any, res: any, _next: any) => {
+    captureError(err, { type: "express_error", route: `${req.method} ${req.path}` });
+    if (!res.headersSent) {
+      res.status(500).json({ error: "Internal server error." });
+    }
+  });
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`[ChannelDNA Server] Running on http://0.0.0.0:${PORT}`);

@@ -3,6 +3,7 @@ import path from 'path';
 import type { Request, Response, NextFunction } from 'express';
 import { getApp, getApps, initializeApp, App } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { setMeterUser, noteAuthenticatedUser } from './measurement';
 
 export interface VerifiedFirebaseUser {
   uid: string;
@@ -77,6 +78,8 @@ export async function requireFirebaseAuth(req: Request, res: Response, next: Nex
       });
     }
     req.firebaseUser = verified;
+    setMeterUser(verified.email);
+    noteAuthenticatedUser(verified.email);
     return next();
   } catch (err: any) {
     return res.status(401).json({

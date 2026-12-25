@@ -3,6 +3,7 @@ import { Request, Response, NextFunction } from 'express';
 import { ApiKeyRecord, ApiUsageLog } from './mcpTypes';
 import { checkAndConsumeCredit, getUserSubscription } from './billingEngine';
 import { DurableMap, loadPersistedValue, persistValue, registerHydrator } from './durableStore';
+import { setMeterUser } from './measurement';
 
 interface StoredApiKeyRecord extends ApiKeyRecord {
   rawSecretHash: string;
@@ -267,6 +268,7 @@ export function requireApiKey(
 
     (req as any).apiKeyRecord = check.record;
     (req as any).apiKeyOwnerEmail = check.ownerEmail;
+    setMeterUser(check.ownerEmail);
 
     res.on('finish', () => {
       apiKeyManager.logUsage(

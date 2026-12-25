@@ -8,6 +8,54 @@ import {
 import { OpenRouterProvider } from './openrouter';
 import { GeminiProvider } from './geminiProvider';
 import { XKiroProvider } from './xkiroProvider';
+import { recordAiCall, captureError } from '../measurement';
+import { estimateTokens } from '../aiPricing';
+
+/**
+ * Phase 3 cost metering: every provider attempt (including failovers) is
+ * recorded per feature/user/day. Real usage is used when the provider
+ * returns it (chat on OpenRouter/xKiro); otherwise tokens are estimated
+ * from text length and flagged estimated=true.
+ */
+async function metered<T>(
+  provider: AIProvider,
+  method: string,
+  inputText: string,
+  extraInputTokens: number,
+  run: () => Promise<T>,
+  extract: (result: T) => { outputText: string; model?: string; usage?: { promptTokens?: number; completionTokens?: number } }
+): Promise<T> {
+  const started = Date.now();
+  try {
+    const result = await run();
+    const { outputText, model, usage } = extract(result);
+    const hasUsage = typeof usage?.promptTokens === 'number' || typeof usage?.completionTokens === 'number';
+    recordAiCall({
+      provider: provider.providerName,
+      model: model || provider.defaultModel,
+      inputTokens: hasUsage ? (usage?.promptTokens ?? estimateTokens(inputText)) : estimateTokens(inputText) + extraInputTokens,
+      outputTokens: hasUsage ? (usage?.completionTokens ?? estimateTokens(outputText)) : estimateTokens(outputText),
+      estimated: !hasUsage,
+      success: true,
+      durationMs: Date.now() - started,
+    });
+    return result;
+  } catch (err) {
+    recordAiCall({
+      provider: provider.providerName,
+      model: provider.defaultModel,
+      inputTokens: estimateTokens(inputText) + extraInputTokens,
+      outputTokens: 0,
+      estimated: true,
+      success: false,
+      durationMs: Date.now() - started,
+    });
+    captureError(err, { type: 'ai_provider_error', feature: method });
+    throw err;
+  }
+}
+
+const messagesText = (messages: AIChatMessage[]) => messages.map((m) => m.content).join('\n');
 
 export function isRateLimitOrQuotaError(err: any): boolean {
   if (!err) return false;
@@ -171,7 +219,7 @@ export class ResilientAIProvider implements AIProvider {
 
     for (const provider of chain) {
       try {
-        return await provider.generateText(prompt, options);
+        return await metered(provider, 'generateText', (options?.systemPrompt || '') + prompt, 0, () => provider.generateText(prompt, options), (text) => ({ outputText: text }));
       } catch (err: any) {
         lastError = err;
         markProviderCooldown(provider.providerName, err);
@@ -195,7 +243,7 @@ export class ResilientAIProvider implements AIProvider {
 
     for (const provider of chain) {
       try {
-        return await provider.generateStructured<T>(prompt, schemaDescription, options);
+        return await metered(provider, 'generateStructured', (options?.systemPrompt || '') + prompt + (schemaDescription || ''), 0, () => provider.generateStructured<T>(prompt, schemaDescription, options), (value) => ({ outputText: JSON.stringify(value ?? '') }));
       } catch (err: any) {
         lastError = err;
         markProviderCooldown(provider.providerName, err);
@@ -220,7 +268,7 @@ export class ResilientAIProvider implements AIProvider {
 
     for (const provider of chain) {
       try {
-        return await provider.streamText(prompt, onChunk, options);
+        return await metered(provider, 'streamText', (options?.systemPrompt || '') + prompt, 0, () => provider.streamText(prompt, onChunk, options), (text) => ({ outputText: text }));
       } catch (err: any) {
         lastError = err;
         markProviderCooldown(provider.providerName, err);
@@ -244,7 +292,7 @@ export class ResilientAIProvider implements AIProvider {
 
     for (const provider of chain) {
       try {
-        return await provider.streamChat(messages, onChunk, options);
+        return await metered(provider, 'streamChat', (options?.systemPrompt || '') + messagesText(messages), 0, () => provider.streamChat(messages, onChunk, options), (text) => ({ outputText: text }));
       } catch (err: any) {
         lastError = err;
         markProviderCooldown(provider.providerName, err);
@@ -264,7 +312,7 @@ export class ResilientAIProvider implements AIProvider {
 
     for (const provider of chain) {
       try {
-        return await provider.chat(messages, options);
+        return await metered(provider, 'chat', (options?.systemPrompt || '') + messagesText(messages), 0, () => provider.chat(messages, options), (r) => ({ outputText: r.content, model: r.model, usage: r.usage }));
       } catch (err: any) {
         lastError = err;
         markProviderCooldown(provider.providerName, err);
@@ -284,7 +332,7 @@ export class ResilientAIProvider implements AIProvider {
 
     for (const provider of chain) {
       try {
-        return await provider.analyzeImage(imageUrl, prompt, options);
+        return await metered(provider, 'analyzeImage', prompt, 1000, () => provider.analyzeImage(imageUrl, prompt, options), (text) => ({ outputText: text }));
       } catch (err: any) {
         lastError = err;
         markProviderCooldown(provider.providerName, err);
@@ -309,7 +357,7 @@ export class ResilientAIProvider implements AIProvider {
     for (const provider of chain) {
       if (provider.analyzeMultipleImages) {
         try {
-          return await provider.analyzeMultipleImages(images, prompt, options);
+          return await metered(provider, 'analyzeMultipleImages', prompt, 1000 * images.length, () => provider.analyzeMultipleImages!(images, prompt, options), (text) => ({ outputText: text }));
         } catch (err: any) {
           lastError = err;
           markProviderCooldown(provider.providerName, err);
@@ -339,7 +387,7 @@ export class ResilientAIProvider implements AIProvider {
     }
     const gemini = new GeminiProvider();
     try {
-      return await gemini.analyzeYouTubeVideos(videoUrls, prompt, options);
+      return await metered(gemini, 'analyzeYouTubeVideos', prompt, 5000 * videoUrls.length, () => gemini.analyzeYouTubeVideos(videoUrls, prompt, options), (text) => ({ outputText: text }));
     } catch (err: any) {
       markProviderCooldown('gemini', err);
       throw err;
