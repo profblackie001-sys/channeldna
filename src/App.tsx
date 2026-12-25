@@ -9,6 +9,7 @@ import { LandingView } from './components/LandingView';
 import { OutlierRadarView } from './components/OutlierRadarView';
 import { AnalysisWorkspace } from './components/AnalysisWorkspace';
 import { ChannelsView } from './components/ChannelsView';
+import { TrackingView } from './components/TrackingView';
 import { HistoryView } from './components/HistoryView';
 import { McpApiView } from './components/McpApiView';
 import { SearchModal } from './components/SearchModal';
@@ -496,7 +497,7 @@ function AppContent() {
             pendingAnalysis={pendingAnalysis}
             pendingDestinationLabel={
               pendingNavView
-                ? { outliers: 'Outlier Radar', channels: 'Channels', history: 'History', mcp: 'API & MCP', analysis: 'Analysis', landing: 'Analyze', auth: 'Sign In', pricing: 'Pricing' }[pendingNavView]
+                ? { outliers: 'Outlier Radar', channels: 'Channels', tracking: 'Tracking', history: 'History', mcp: 'API & MCP', analysis: 'Analysis', landing: 'Analyze', auth: 'Sign In', pricing: 'Pricing' }[pendingNavView]
                 : null
             }
             onAuthenticated={handleAuthGateCompleted}
@@ -557,6 +558,13 @@ function AppContent() {
             onAnalyzeNew={handleFocusInput}
             savedAnalyses={mergedAnalyses}
             onSelectChannel={handleLoadSavedAnalysis}
+          />
+        )}
+
+        {currentView === 'tracking' && (
+          <TrackingView
+            onAnalyzeNew={handleFocusInput}
+            savedAnalyses={mergedAnalyses}
           />
         )}
 

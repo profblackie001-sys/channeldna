@@ -20,12 +20,14 @@ import {
   ShieldCheck,
   Gift,
   Lock,
+  Bell,
 } from 'lucide-react';
 import { YouTubePlayIcon } from './YouTubePlayIcon';
 import { NavView } from '../types';
 import { useSubscription } from '../context/SubscriptionContext';
 import { useCloudSync } from '../context/CloudSyncContext';
 import { isSuperAdminEmail } from '../utils/giftPass';
+import { authFetch } from '../utils/authFetch';
 
 interface NavbarProps {
   currentView: NavView;
@@ -53,6 +55,24 @@ export const Navbar: React.FC<NavbarProps> = ({
     signOutCloud,
   } = useCloudSync();
   const [isAccountMenuOpen, setIsAccountMenuOpen] = React.useState(false);
+  const [unreadAlerts, setUnreadAlerts] = React.useState(0);
+
+  React.useEffect(() => {
+    if (!user) {
+      setUnreadAlerts(0);
+      return;
+    }
+    let cancelled = false;
+    authFetch('/api/tracking/alerts')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data) setUnreadAlerts(data.unread || 0);
+      })
+      .catch(() => null);
+    return () => {
+      cancelled = true;
+    };
+  }, [user, currentView]);
 
   const currentTier = subscription?.tier || 'free';
   const isSuperAdmin = Boolean(user?.emailVerified && isSuperAdminEmail(user?.email));
@@ -139,6 +159,25 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <Layers className="w-3.5 h-3.5 text-[#94A3B8]" />
             <span>Channels</span>{!user && <Lock className="w-3 h-3 text-[#64748B]" aria-label="Sign in required" />}
+          </button>
+
+
+          <button
+            id="nav-tab-tracking"
+            onClick={() => onNavigate('tracking')}
+            className={`relative flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              currentView === 'tracking'
+                ? 'bg-[#151C2A] text-[#F8FAFC] shadow-sm border border-white/[0.08]'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.03]'
+            }`}
+          >
+            <Bell className="w-3.5 h-3.5 text-amber-400" />
+            <span>Tracking</span>{!user && <Lock className="w-3 h-3 text-[#64748B]" aria-label="Sign in required" />}
+            {unreadAlerts > 0 && (
+              <span className="px-1.5 py-px rounded-full text-[10px] font-bold bg-[#FF0000] text-white leading-none">
+                {unreadAlerts}
+              </span>
+            )}
           </button>
 
           <button
@@ -385,6 +424,24 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <Layers className="w-3.5 h-3.5 text-[#94A3B8]" />
           <span>Channels</span>{!user && <Lock className="w-3 h-3 text-[#64748B]" aria-label="Sign in required" />}
+        </button>
+
+
+        <button
+          onClick={() => onNavigate('tracking')}
+          className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            currentView === 'tracking'
+              ? 'bg-[#151C2A] text-[#F8FAFC] border border-white/[0.1]'
+              : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+          }`}
+        >
+          <Bell className="w-3.5 h-3.5 text-amber-400" />
+          <span>Tracking</span>{!user && <Lock className="w-3 h-3 text-[#64748B]" aria-label="Sign in required" />}
+          {unreadAlerts > 0 && (
+            <span className="px-1.5 py-px rounded-full text-[10px] font-bold bg-[#FF0000] text-white leading-none">
+              {unreadAlerts}
+            </span>
+          )}
         </button>
 
         <button

@@ -144,6 +144,8 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       apiMonthlyCalls: 0,
       priorityQueue: false,
       customWebhooks: false,
+      trackedChannels: 1,
+      nextVideoPacksPerDay: 0,
     },
     features: [
       { text: '3 channel analyses per month', included: true },
@@ -152,6 +154,8 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       { text: 'Standard Niche & Content Pillars breakdown', included: true },
       { text: 'Basic JSON Blueprint preview', included: true },
       { text: 'Unlimited 24h cached channel lookups', included: true },
+      { text: 'Track 1 competitor channel with outlier alerts', included: true },
+      { text: 'Next-10-Videos pack (AI video ideas from a blueprint)', included: false, tooltip: 'Requires Creator ($7.99/mo)' },
       { text: '100-video sampling & Deep Reasoning', included: false, tooltip: 'Requires Creator ($7.99/mo)' },
       { text: 'Standard & Full Blueprint exports', included: false, tooltip: 'Requires Creator ($7.99/mo)' },
       { text: 'Model Context Protocol & API access', included: false, tooltip: 'Requires Creator ($7.99/mo)' },
@@ -180,6 +184,8 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       apiMonthlyCalls: 1000,
       priorityQueue: true,
       customWebhooks: false,
+      trackedChannels: 5,
+      nextVideoPacksPerDay: 5,
     },
     features: [
       { text: '30 channel analyses per month', included: true, highlight: true },
@@ -189,6 +195,8 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       { text: 'Standard exports (Markdown, JSON & Blueprint)', included: true, highlight: true },
       { text: 'Model Context Protocol (MCP) & API (1k req/mo)', included: true },
       { text: '5-Frame Visual Evidence Vision breakdown', included: true },
+      { text: 'Track 5 competitor channels with outlier alerts', included: true, highlight: true },
+      { text: 'Next-10-Videos packs (5/day)', included: true, highlight: true },
       { text: '200-video sweeps & Full PDF exports', included: false, tooltip: 'Requires Pro ($14.99/mo)' },
     ],
   },
@@ -214,6 +222,8 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       apiMonthlyCalls: 10000,
       priorityQueue: true,
       customWebhooks: true,
+      trackedChannels: 20,
+      nextVideoPacksPerDay: 20,
     },
     features: [
       { text: '100 channel analyses per month', included: true, highlight: true },
@@ -224,6 +234,8 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       { text: 'Higher API/automation limits (10k req/mo)', included: true, highlight: true },
       { text: '10-Frame Visual Evidence Vision analysis', included: true },
       { text: 'Priority AI compute queue & Webhook alerts', included: true },
+      { text: 'Track 20 competitor channels with outlier alerts', included: true, highlight: true },
+      { text: 'Next-10-Videos packs (20/day)', included: true, highlight: true },
     ],
   },
 ];
@@ -528,7 +540,7 @@ export function activateSignedGiftPass(
 const MAX_FREE_ANALYSES_PER_IP_PER_DAY = 6;
 
 const FEATURE_DAILY_LIMITS: Record<
-  'outliers' | 'visual_evidence' | 'production_research' | 'regenerate_vector' | 'blueprint',
+  'outliers' | 'visual_evidence' | 'production_research' | 'regenerate_vector' | 'blueprint' | 'next_video_pack',
   Record<SubscriptionTier, number>
 > = {
   outliers: { free: 5, creator: 40, pro: 150 },
@@ -536,6 +548,9 @@ const FEATURE_DAILY_LIMITS: Record<
   production_research: { free: 3, creator: 30, pro: 100 },
   regenerate_vector: { free: 3, creator: 30, pro: 100 },
   blueprint: { free: 3, creator: 30, pro: 100 },
+  // Free is preview-only for packs; the route tier-gates before consuming,
+  // so free: 0 here is a backstop, never the primary gate.
+  next_video_pack: { free: 0, creator: 5, pro: 20 },
 };
 
 function getUtcDateKey(): string {
@@ -622,7 +637,7 @@ export function refundIpFreeAnalysisLimit(ip: string | undefined, email: string)
 }
 
 export function checkAndConsumeFeatureQuota(
-  feature: 'outliers' | 'visual_evidence' | 'production_research' | 'regenerate_vector' | 'blueprint',
+  feature: 'outliers' | 'visual_evidence' | 'production_research' | 'regenerate_vector' | 'blueprint' | 'next_video_pack',
   email: string
 ): { allowed: boolean; reason?: string; remaining: number; tier: SubscriptionTier } {
   const sub = getUserSubscription(email);
@@ -631,6 +646,14 @@ export function checkAndConsumeFeatureQuota(
   }
 
   const limit = FEATURE_DAILY_LIMITS[feature][sub.tier] ?? FEATURE_DAILY_LIMITS[feature].free;
+  if (limit <= 0) {
+    return {
+      allowed: false,
+      reason: `This feature requires the Creator plan ($7.99/mo) or Pro plan ($14.99/mo).`,
+      remaining: 0,
+      tier: sub.tier,
+    };
+  }
   const today = getUtcDateKey();
   const bucketKey = `${canonicalizeEmailForQuota(email)}:${feature}`;
   const entry = featureDailyUsage.get(bucketKey);
@@ -647,6 +670,7 @@ export function checkAndConsumeFeatureQuota(
       production_research: 'Production workflow researches',
       regenerate_vector: 'AI vector regenerations',
       blueprint: 'Blueprint generations',
+      next_video_pack: 'Next-10-Videos pack generations',
     };
     return {
       allowed: false,
@@ -658,6 +682,24 @@ export function checkAndConsumeFeatureQuota(
 
   const updated = featureDailyUsage.bumpDailyCounter(bucketKey, today, 1);
   return { allowed: true, remaining: Math.max(0, limit - updated.count), tier: sub.tier };
+}
+
+/** Refund one daily feature-quota unit (e.g. pack generation failed). */
+export function refundFeatureQuota(
+  feature: 'outliers' | 'visual_evidence' | 'production_research' | 'regenerate_vector' | 'blueprint' | 'next_video_pack',
+  email: string
+): void {
+  if (isVipEmail(email)) return;
+  const bucketKey = `${canonicalizeEmailForQuota(email)}:${feature}`;
+  const entry = featureDailyUsage.get(bucketKey);
+  if (entry && entry.date === getUtcDateKey() && entry.count > 0) {
+    featureDailyUsage.bumpDailyCounter(bucketKey, entry.date, -1);
+  }
+}
+
+/** Plan limits for a tier (single source of truth: SUBSCRIPTION_PLANS). */
+export function getPlanLimits(tier: SubscriptionTier) {
+  return (SUBSCRIPTION_PLANS.find((p) => p.id === tier) || SUBSCRIPTION_PLANS[0]).limits;
 }
 
 export function refundCredit(

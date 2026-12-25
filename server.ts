@@ -60,6 +60,8 @@ import {
   checkAndConsumeIpFreeAnalysisLimit,
   refundIpFreeAnalysisLimit,
   checkAndConsumeFeatureQuota,
+  refundFeatureQuota,
+  getPlanLimits,
   createWhopCheckoutSession,
   getWhopCreatorPlanId,
   getWhopProPlanId,
@@ -89,6 +91,27 @@ import {
 } from "./server/measurement";
 import crypto from "crypto";
 import { initPersistence } from "./server/durableStore";
+import {
+  listTrackedChannels,
+  trackChannel,
+  refreshTrackedChannel,
+  untrackChannel,
+  listAlerts,
+  markAlertRead,
+  markAllAlertsRead,
+  generateNextVideoPack,
+  listPacks,
+  getPack,
+  formatPackAsMarkdown,
+  createPackShare,
+  revokePackShare,
+  getSharedPack,
+  canTrackMore,
+  publicTracked,
+  publicAlert,
+  publicPack,
+  startPeriodicTrackingChecks,
+} from "./server/trackingEngine";
 import { mountFirebaseAuthProxy } from "./server/firebaseAuthProxy";
 import { SavedInsight, ChatMessage, ChannelBlueprint, VisualAnalysisResult } from "./src/types";
 
@@ -101,6 +124,7 @@ async function startServer() {
   // FIREBASE_SERVICE_ACCOUNT_JSON is not configured. See docs/PERSISTENCE.md.
   installProcessErrorHandlers();
   await initPersistence();
+  startPeriodicTrackingChecks();
 
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
@@ -1724,6 +1748,196 @@ async function startServer() {
     } catch (err: any) {
       return res.status(500).json({ error: err?.message || "Failed to query blueprint chat." });
     }
+  });
+
+  // =========================================================================
+  // PHASE 4 — TRACKED CHANNELS, OUTLIER ALERTS, NEXT-10-VIDEOS PACKS
+  // =========================================================================
+
+  app.get("/api/tracking/channels", requireFirebaseAuth, (req, res) => {
+    const email = req.firebaseUser!.email;
+    const sub = getUserSubscription(email);
+    const limit = isVipEmail(email) ? 999 : getPlanLimits(sub.tier).trackedChannels;
+    const channels = listTrackedChannels(email).map(publicTracked);
+    const alerts = listAlerts(email);
+    return res.json({
+      channels,
+      limit,
+      tier: sub.tier,
+      unreadAlerts: alerts.filter((a) => !a.readAt).length,
+    });
+  });
+
+  app.post("/api/tracking/channels", requireFirebaseAuth, async (req, res) => {
+    const email = req.firebaseUser!.email;
+    try {
+      const input = typeof req.body?.input === "string" ? req.body.input.trim() : "";
+      if (!input) {
+        return res.status(400).json({ error: "A YouTube channel URL or @handle is required." });
+      }
+      const sub = getUserSubscription(email);
+      const limit = isVipEmail(email) ? 999 : getPlanLimits(sub.tier).trackedChannels;
+      const current = listTrackedChannels(email);
+      // Fast path for re-adding: resolved after fetch in trackChannel; the
+      // limit check here may reject a duplicate at the cap, which is fine.
+      if (!canTrackMore(current.length, limit)) {
+        return res.status(402).json({
+          error: `Your ${sub.tier.toUpperCase()} plan tracks up to ${limit} channel${limit === 1 ? "" : "s"}. Upgrade to Creator ($7.99/mo) for 5 or Pro ($14.99/mo) for 20.`,
+          requiresUpgrade: true,
+          requiredTier: sub.tier === "free" ? "creator" : "pro",
+          currentTier: sub.tier,
+          limit,
+        });
+      }
+      const { tracked, alerts, alreadyTracked } = await trackChannel(email, input);
+      return res.status(alreadyTracked ? 200 : 201).json({
+        channel: publicTracked(tracked),
+        newAlerts: alerts.map(publicAlert),
+        alreadyTracked,
+      });
+    } catch (err: any) {
+      return res.status(400).json({ error: err?.message || "Failed to track channel." });
+    }
+  });
+
+  app.post("/api/tracking/channels/:channelId/refresh", requireFirebaseAuth, async (req, res) => {
+    const email = req.firebaseUser!.email;
+    try {
+      const sub = getUserSubscription(email);
+      // Force-refresh (bypassing the 6h snapshot cache) is a paid perk.
+      const force = Boolean(req.body?.force) && (sub.tier !== "free" || isVipEmail(email));
+      const result = await refreshTrackedChannel(email, req.params.channelId, force);
+      if (!result) {
+        return res.status(404).json({ error: "Tracked channel not found." });
+      }
+      return res.json({
+        channel: publicTracked(result.tracked),
+        newAlerts: result.alerts.map(publicAlert),
+        fetched: result.fetched,
+      });
+    } catch (err: any) {
+      return res.status(502).json({ error: err?.message || "Failed to refresh channel." });
+    }
+  });
+
+  app.delete("/api/tracking/channels/:channelId", requireFirebaseAuth, (req, res) => {
+    const removed = untrackChannel(req.firebaseUser!.email, req.params.channelId);
+    if (!removed) {
+      return res.status(404).json({ error: "Tracked channel not found." });
+    }
+    return res.json({ removed: true });
+  });
+
+  app.get("/api/tracking/alerts", requireFirebaseAuth, (req, res) => {
+    const alerts = listAlerts(req.firebaseUser!.email).map(publicAlert);
+    return res.json({ alerts, unread: alerts.filter((a) => !a.readAt).length });
+  });
+
+  app.post("/api/tracking/alerts/read-all", requireFirebaseAuth, (req, res) => {
+    const updated = markAllAlertsRead(req.firebaseUser!.email);
+    return res.json({ updated });
+  });
+
+  app.post("/api/tracking/alerts/:alertId/read", requireFirebaseAuth, (req, res) => {
+    const alert = markAlertRead(req.firebaseUser!.email, decodeURIComponent(req.params.alertId));
+    if (!alert) {
+      return res.status(404).json({ error: "Alert not found." });
+    }
+    return res.json({ alert: publicAlert(alert) });
+  });
+
+  app.get("/api/packs", requireFirebaseAuth, (req, res) => {
+    const email = req.firebaseUser!.email;
+    const sub = getUserSubscription(email);
+    return res.json({
+      packs: listPacks(email).map(publicPack),
+      tier: sub.tier,
+      packsPerDay: isVipEmail(email) ? 999 : getPlanLimits(sub.tier).nextVideoPacksPerDay,
+    });
+  });
+
+  app.post("/api/packs/generate", requireFirebaseAuth, async (req, res) => {
+    const email = req.firebaseUser!.email;
+    const sub = getUserSubscription(email);
+    // Free tier is preview-only: gate before consuming any quota.
+    if (sub.tier === "free" && !isVipEmail(email)) {
+      return res.status(402).json({
+        error: "Next-10-Videos packs require the Creator plan ($7.99/mo) or Pro plan ($14.99/mo).",
+        requiresUpgrade: true,
+        requiredTier: "creator",
+        currentTier: sub.tier,
+      });
+    }
+    let analysis: ChannelAnalysisResult | null =
+      req.body?.analysis && typeof req.body.analysis === "object" ? req.body.analysis : null;
+    if (!analysis && typeof req.body?.analysisId === "string") {
+      analysis =
+        memoryCache.get(req.body.analysisId) ||
+        memoryCache.get(req.body.analysisId.toLowerCase()) ||
+        null;
+    }
+    if (!analysis?.channel) {
+      return res.status(400).json({
+        error: "A channel analysis is required. Analyze a channel first, then generate its pack.",
+      });
+    }
+    const quota = checkAndConsumeFeatureQuota("next_video_pack", email);
+    if (!quota.allowed) {
+      return res.status(402).json({
+        error: quota.reason,
+        requiresUpgrade: true,
+        currentTier: quota.tier,
+      });
+    }
+    try {
+      const pack = await generateNextVideoPack(email, analysis);
+      return res.status(201).json({ pack: publicPack(pack), remainingToday: quota.remaining });
+    } catch (err: any) {
+      refundFeatureQuota("next_video_pack", email);
+      console.error("[NextVideoPack] Generation error:", err?.message || err);
+      return res.status(502).json({ error: err?.message || "Failed to generate pack." });
+    }
+  });
+
+  app.get("/api/packs/:packId/export", requireFirebaseAuth, (req, res) => {
+    const pack = getPack(req.firebaseUser!.email, req.params.packId);
+    if (!pack) {
+      return res.status(404).json({ error: "Pack not found." });
+    }
+    const filename = `channeldna-next-10-${(pack.channelHandle || "channel").replace(/[^a-z0-9_-]/gi, "")}.md`;
+    res.setHeader("Content-Type", "text/markdown; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    return res.send(formatPackAsMarkdown(pack));
+  });
+
+  app.post("/api/packs/:packId/share", requireFirebaseAuth, (req, res) => {
+    const token = createPackShare(req.firebaseUser!.email, req.params.packId);
+    if (!token) {
+      return res.status(404).json({ error: "Pack not found." });
+    }
+    return res.json({ shareToken: token, sharePath: `/api/report/${token}` });
+  });
+
+  app.delete("/api/packs/:packId/share", requireFirebaseAuth, (req, res) => {
+    const ok = revokePackShare(req.firebaseUser!.email, req.params.packId);
+    if (!ok) {
+      return res.status(404).json({ error: "Pack not found." });
+    }
+    return res.json({ revoked: true });
+  });
+
+  // Public, read-only, revocable pack report. Unguessable 192-bit token;
+  // returns Markdown by default, JSON with ?format=json. No owner data.
+  app.get("/api/report/:token", (req, res) => {
+    const pack = getSharedPack(req.params.token);
+    if (!pack) {
+      return res.status(404).json({ error: "Report not found or link revoked." });
+    }
+    if (req.query.format === "json") {
+      return res.json({ pack });
+    }
+    res.setHeader("Content-Type", "text/markdown; charset=utf-8");
+    return res.send(formatPackAsMarkdown(pack));
   });
 
   // Mount MCP & OpenAPI fallback routes on /api and / after web app /api/* routes so they never shadow /api/chat or /api/visual-evidence/analyze

@@ -25,7 +25,10 @@ export type AnalyticsEventName =
   | 'subscription_activated'
   | 'api_key_created'
   | 'mcp_call'
-  | 'export_used';
+  | 'export_used'
+  | 'track_channel'
+  | 'alert_created'
+  | 'pack_generated';
 
 const RECENT_EVENTS_CAP = 500;
 const ERROR_LOG_CAP = 200;
@@ -155,6 +158,7 @@ export function setMeterUser(emailOrId: string): void {
 
 function featureForPath(path: string): string {
   if (path.includes('/channel/analyze') || path.includes('/channels/analyze')) return 'channel_analysis';
+  if (path.includes('/packs')) return 'next_video_pack';
   if (path.includes('/visual-evidence')) return 'visual_evidence';
   if (path.includes('/blueprint')) return 'blueprint';
   if (path.includes('/chat')) return 'chat';

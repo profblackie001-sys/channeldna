@@ -484,6 +484,132 @@ export async function discoverChannelData(
   return { channel, videos };
 }
 
+export interface ChannelSnapshotData {
+  channel: {
+    id: string;
+    name: string;
+    handle: string;
+    avatarUrl: string;
+    url: string;
+  };
+  subscriberCount: number | null;
+  totalViewCount: number;
+  videoCount: number;
+  videos: Array<{
+    id: string;
+    title: string;
+    url: string;
+    publishedAt: string;
+    viewCount: number;
+    thumbnailUrl: string;
+    durationSeconds: number;
+  }>;
+}
+
+/**
+ * Lightweight snapshot for competitor tracking (Phase 4). Unlike
+ * discoverChannelData it never uses search.list (100 quota units) and never
+ * fetches transcripts: channels.list (1) + playlistItems.list (1) +
+ * videos.list (1) ≈ 3 units per snapshot. Handle/custom inputs that do not
+ * resolve directly throw instead of falling back to search.
+ */
+export async function fetchChannelSnapshot(
+  rawInput: string,
+  maxVideos: number = 15
+): Promise<ChannelSnapshotData> {
+  const norm = normalizeChannelInput(rawInput);
+  let channelItem: any = null;
+
+  const channelParams = { part: 'snippet,statistics,contentDetails' };
+  if (norm.type === 'channelId') {
+    channelItem = (await ytApiGet('channels', { ...channelParams, id: norm.value })).items?.[0];
+  } else if (norm.type === 'videoId') {
+    const vidData = await ytApiGet('videos', { part: 'snippet', id: norm.value });
+    const foundChannelId = vidData.items?.[0]?.snippet?.channelId;
+    if (foundChannelId) {
+      channelItem = (await ytApiGet('channels', { ...channelParams, id: foundChannelId })).items?.[0];
+    }
+  } else {
+    const handleWithAt = norm.value.startsWith('@') ? norm.value : `@${norm.value.replace(/^@/, '')}`;
+    channelItem = (await ytApiGet('channels', { ...channelParams, forHandle: handleWithAt })).items?.[0];
+    if (!channelItem && norm.type === 'custom') {
+      channelItem = (await ytApiGet('channels', { ...channelParams, forUsername: norm.value })).items?.[0];
+    }
+  }
+
+  if (!channelItem) {
+    throw new Error(
+      `Could not find a public YouTube channel matching "${rawInput}". Paste the channel URL or exact @handle.`
+    );
+  }
+
+  const snippet = channelItem.snippet || {};
+  const statistics = channelItem.statistics || {};
+  const uploadsPlaylistId: string | undefined = channelItem.contentDetails?.relatedPlaylists?.uploads;
+  const customUrl: string = snippet.customUrl || '';
+  const handle = customUrl
+    ? customUrl.startsWith('@')
+      ? customUrl
+      : `@${customUrl}`
+    : norm.type === 'handle'
+    ? norm.value
+    : `@${(snippet.title || channelItem.id).replace(/\s+/g, '').toLowerCase()}`;
+
+  const videos: ChannelSnapshotData['videos'] = [];
+  if (uploadsPlaylistId) {
+    const plData: any = await ytApiGet('playlistItems', {
+      part: 'contentDetails',
+      playlistId: uploadsPlaylistId,
+      maxResults: Math.min(Math.max(maxVideos, 1), 50),
+    });
+    const videoIds: string[] = (plData.items || [])
+      .map((item: any) => item.contentDetails?.videoId)
+      .filter(Boolean);
+    if (videoIds.length > 0) {
+      const vidDetails = await ytApiGet('videos', {
+        part: 'snippet,contentDetails,statistics',
+        id: videoIds.join(','),
+      });
+      const byId = new Map<string, any>((vidDetails.items || []).map((v: any) => [v.id, v]));
+      // Preserve uploads-playlist order (newest first).
+      for (const vidId of videoIds) {
+        const v = byId.get(vidId);
+        if (!v) continue;
+        const vSnippet = v.snippet || {};
+        videos.push({
+          id: v.id,
+          title: vSnippet.title || 'Untitled Video',
+          url: `https://www.youtube.com/watch?v=${v.id}`,
+          publishedAt: vSnippet.publishedAt || new Date().toISOString(),
+          viewCount: Number(v.statistics?.viewCount || 0),
+          thumbnailUrl:
+            vSnippet.thumbnails?.medium?.url ||
+            vSnippet.thumbnails?.high?.url ||
+            `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
+          durationSeconds: parseIsoDuration(v.contentDetails?.duration).seconds,
+        });
+      }
+    }
+  }
+
+  return {
+    channel: {
+      id: channelItem.id,
+      name: snippet.title || handle.replace('@', ''),
+      handle,
+      avatarUrl:
+        snippet.thumbnails?.medium?.url || snippet.thumbnails?.default?.url || '',
+      url: `https://www.youtube.com/${handle}`,
+    },
+    subscriberCount: statistics.hiddenSubscriberCount
+      ? null
+      : Number(statistics.subscriberCount || 0),
+    totalViewCount: Number(statistics.viewCount || 0),
+    videoCount: Number(statistics.videoCount || 0),
+    videos,
+  };
+}
+
 /**
  * Extracts explicit timestamp chapter lines (e.g. "00:00 Intro", "02:35 The Test") from a video's description
  */

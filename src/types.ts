@@ -1,4 +1,4 @@
-export type NavView = 'landing' | 'auth' | 'outliers' | 'analysis' | 'channels' | 'history' | 'mcp' | 'pricing';
+export type NavView = 'landing' | 'auth' | 'outliers' | 'analysis' | 'channels' | 'tracking' | 'history' | 'mcp' | 'pricing';
 
 export type WorkspaceTab =
   | 'overview'
@@ -818,6 +818,8 @@ export interface SubscriptionPlan {
     apiMonthlyCalls: number; // 0 vs 1000 vs 10000
     priorityQueue: boolean;
     customWebhooks: boolean;
+    trackedChannels: number; // 1 vs 5 vs 20 (Phase 4 competitor tracking)
+    nextVideoPacksPerDay: number; // 0 vs 5 vs 20 (Phase 4; Free is preview-only)
   };
 }
 
@@ -957,3 +959,78 @@ export interface OutlierScanResult {
 }
 
 
+
+// ----------------------------------------------------
+// PHASE 4 — TRACKED CHANNELS, OUTLIER ALERTS, NEXT-10-VIDEOS PACKS
+// ----------------------------------------------------
+
+export interface TrackedVideoSnapshot {
+  id: string;
+  title: string;
+  url: string;
+  publishedAt: string; // ISO date
+  viewCount: number;
+  thumbnailUrl: string;
+  durationSeconds: number;
+}
+
+export interface ChannelSnapshot {
+  takenAt: string; // ISO timestamp
+  subscriberCount: number | null; // null when hidden by the channel
+  totalViewCount: number;
+  videoCount: number;
+  /** Latest uploads, newest first (max 15). */
+  videos: TrackedVideoSnapshot[];
+}
+
+export interface TrackedChannel {
+  id: string; // `${ownerEmail}:${channelId}` server-side; channelId in API responses
+  channelId: string;
+  name: string;
+  handle: string;
+  avatarUrl: string;
+  url: string;
+  addedAt: string;
+  lastCheckedAt: string;
+  snapshot: ChannelSnapshot;
+  previousSnapshot?: ChannelSnapshot;
+}
+
+export interface OutlierAlert {
+  id: string;
+  channelId: string;
+  channelName: string;
+  channelHandle: string;
+  videoId: string;
+  videoTitle: string;
+  videoUrl: string;
+  thumbnailUrl: string;
+  viewCount: number;
+  /** Median views of the channel's other recent videos at detection time. */
+  baselineMedianViews: number;
+  multiplier: number;
+  detectedAt: string;
+  readAt?: string;
+}
+
+export interface NextVideoIdea {
+  titleOptions: string[];
+  hook: string; // first-3-seconds spoken hook
+  thumbnailText: string;
+  thumbnailVisual: string;
+  outline: string[]; // script beats
+  whyItFits: string;
+  formatName?: string;
+  pillarName?: string;
+}
+
+export interface NextVideoPack {
+  id: string;
+  channelId: string;
+  channelName: string;
+  channelHandle: string;
+  createdAt: string;
+  ideas: NextVideoIdea[];
+  /** Present when the owner created a revocable public share link. */
+  shareToken?: string;
+}
