@@ -27,7 +27,7 @@ export const SampleReportPreview: React.FC = () => (
           <BarChart3 className="w-4 h-4 text-[#9BA3E8]" />
           <h3 className="text-sm font-bold text-[#FAFAFA]">Outlier pattern</h3>
         </div>
-        <div className="space-y-4 text-sm flex-1">
+        <div className="flex flex-col justify-evenly gap-4 text-sm flex-1 py-2">
           {[
             ['“I Lived on $1 a Day for 30 Days” (sample)', '8.4× channel median', '92%'],
             ['“Why Airports Are Designed to Confuse You” (sample)', '5.1× channel median', '64%'],
@@ -44,9 +44,13 @@ export const SampleReportPreview: React.FC = () => (
             </div>
           ))}
         </div>
-        <div className="flex items-center justify-between gap-3 mt-5 pt-4 border-t border-white/[0.06] text-xs">
-          <span className="text-[#8F8F98]">Channel median (sample)</span>
-          <span className="font-mono text-[#D4D4D8]">1.0× baseline · 25 videos</span>
+        <div className="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-white/[0.06] text-center">
+          {[['1.0×','channel median'],['8.4×','top outlier'],['3 of 25','videos ≥3× median']].map(([v,l]) => (
+            <div key={l} className="bg-[#101012] border border-white/[0.06] rounded-lg px-2 py-2.5">
+              <div className="font-mono text-sm font-semibold text-[#FAFAFA]">{v}</div>
+              <div className="text-xs text-[#8F8F98] mt-0.5">{l}</div>
+            </div>
+          ))}
         </div>
         <p className="text-sm text-[#A8A8B0] leading-relaxed mt-4">
           <strong className="text-[#E4E4E7]">Takeaway:</strong> challenge + time-box titles outperform the

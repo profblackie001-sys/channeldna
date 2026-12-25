@@ -260,7 +260,7 @@ export const McpApiView: React.FC = () => {
             className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#5E6AD2] hover:bg-[#4C58B8] text-white shadow-md transition-all shrink-0 cursor-pointer flex items-center justify-center gap-2"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            <span>Upgrade to Pro ($14.99/mo)</span>
+            <span>Get Pro ($14.99/mo)</span>
           </button>
         </div>
       )}

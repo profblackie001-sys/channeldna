@@ -254,7 +254,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                   <span className="text-3xl sm:text-4xl font-semibold text-[#FAFAFA] tabular-nums">$0</span>
                   <span className="text-xs text-[#8F8F98] font-medium">/ month</span>
                 </div>
-                <span className="text-xs text-[#8F8F98] block mt-1">Free account · No card required</span>
+                <span className="text-xs text-[#8F8F98] block mt-1 min-h-[32px]">Free account · No card required</span>
               </div>
 
               <div className="space-y-2.5 border-t border-white/[0.06] pt-5 text-xs text-[#A8A8B0]">
@@ -278,9 +278,17 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                   <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span>Basic JSON Blueprint preview</span>
                 </div>
+                <div className="flex items-start gap-2 text-[#D4D4D8]">
+                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span>Track 1 channel with outlier alerts</span>
+                </div>
                 <div className="flex items-start gap-2 text-[#8F8F98] opacity-60">
                   <X className="w-4 h-4 text-[#8F8F98] shrink-0 mt-0.5" />
                   <span>100-video sampling &amp; Deep Reasoning</span>
+                </div>
+                <div className="flex items-start gap-2 text-[#8F8F98] opacity-60">
+                  <X className="w-4 h-4 text-[#8F8F98] shrink-0 mt-0.5" />
+                  <span>Next-10-Videos pack &amp; MCP / REST API</span>
                 </div>
               </div>
             </div>
@@ -334,7 +342,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                   <span className="text-3xl sm:text-4xl font-semibold text-white tabular-nums">{fmt(creatorPrice)}</span>
                   <span className="text-xs text-[#A8A8B0] font-medium">/ month</span>
                 </div>
-                <span className="text-xs text-[#9BA3E8] font-semibold block mt-1 tabular-nums">
+                <span className="text-xs text-[#9BA3E8] font-semibold block mt-1 tabular-nums min-h-[32px]">
                   Billed monthly via Whop · Cancel anytime · No annual plan currently offered
                 </span>
               </div>
@@ -363,6 +371,10 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 <div className="flex items-start gap-2">
                   <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span>5-Frame Visual Evidence Vision breakdown</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span>Track 5 channels · Next-10 pack 5/day</span>
                 </div>
                 <div className="flex items-start gap-2">
                   <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -422,7 +434,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                   <span className="text-3xl sm:text-4xl font-semibold text-[#FAFAFA] tabular-nums">{fmt(proPrice)}</span>
                   <span className="text-xs text-[#8F8F98] font-medium">/ month</span>
                 </div>
-                <span className="text-xs text-[#9BA3E8] font-semibold block mt-1 tabular-nums">
+                <span className="text-xs text-[#9BA3E8] font-semibold block mt-1 tabular-nums min-h-[32px]">
                   Billed monthly via Whop · Cancel anytime · No annual plan currently offered
                 </span>
               </div>
@@ -455,6 +467,10 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 <div className="flex items-start gap-2">
                   <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span>10-Frame Visual Evidence Vision analysis</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span>Track 20 channels · Next-10 pack 20/day</span>
                 </div>
                 <div className="flex items-start gap-2">
                   <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -496,8 +512,8 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 type="text"
                 value={promoCode}
                 onChange={(e) => setPromoCode(e.target.value)}
-                placeholder="Whop license key or gift pass code"
-                className="flex-1 sm:w-72 px-3.5 py-2.5 bg-[#141416] text-xs text-white placeholder:text-[#8F8F98] rounded-lg border border-white/[0.14] focus:border-[#5E6AD2] focus:outline-none font-mono"
+                placeholder="License key or gift pass"
+                className="flex-1 sm:w-80 px-3.5 py-2.5 bg-[#141416] text-xs text-white placeholder:text-[#8F8F98] rounded-lg border border-white/[0.14] focus:border-[#5E6AD2] focus:outline-none font-mono"
               />
               <button
                 id="btn-verify-license-code"

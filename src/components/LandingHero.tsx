@@ -147,8 +147,8 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 onClick={() => openPricingModal('pro')}
                 className="inline-flex items-center gap-2 whitespace-nowrap text-xs font-semibold text-[#9BA3E8] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] px-3 py-1 rounded-full transition-colors cursor-pointer shrink-0"
               >
-                <span className="whitespace-nowrap">{user ? `${analysesLeft} free analyses left` : '3 free analyses/mo'}</span>
-                <span className="text-white underline">{user ? 'Upgrade' : 'See plans'}</span>
+                <span className="whitespace-nowrap">{user ? `${analysesLeft} free analyses left` : 'See plans'}</span>
+                {user && <span className="text-white underline">Upgrade</span>}
               </button>
             )}
           </div>
@@ -183,7 +183,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
               <div className="flex items-center gap-2 text-xs text-[#D4D4D8]">
                 <LogIn className="w-4 h-4 text-[#9BA3E8] shrink-0" />
                 <span>
-                  You'll be asked to sign in (free, no card) when you tap <strong className="text-white">Analyze Channel</strong>.
+                  3 free analyses/mo with a free account — no card required.
                 </span>
               </div>
               <button
@@ -192,7 +192,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.06] hover:bg-white/[0.1] text-[#FAFAFA] border border-white/[0.1] transition-colors shrink-0 cursor-pointer"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>Sign In / Create Account</span>
+                <span>Sign In</span>
               </button>
             </>
           )}
