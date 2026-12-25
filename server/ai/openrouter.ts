@@ -4,12 +4,29 @@ import {
   AIChatMessage,
   AIChatResponse,
   safeParseAndRepairJSON,
+  combineAbortSignals,
 } from './AIProvider';
 
 /**
  * OpenRouter AI Provider for TubeReverse (ChannelDNA)
  * Communicates with OpenRouter's unified inference gateway.
  */
+/**
+ * Pinned default text model. 'openrouter/free' routes each request to a
+ * random free model (unpredictable quality, malformed JSON), so an unset
+ * or free OPENROUTER_MODEL resolves to Mistral Large — the same model
+ * family used via xKiro for blueprint/title accuracy. NOTE: this is a
+ * PAID model on OpenRouter (see aiPricing estimate $2/$6 per 1M tokens);
+ * it only runs when xKiro fails over, but it is no longer $0.
+ */
+export const OPENROUTER_PINNED_TEXT_MODEL = 'mistralai/mistral-large';
+
+export function resolveOpenRouterModel(model?: string): string {
+  const m = (model || '').trim();
+  if (!m || m.toLowerCase().includes('free')) return OPENROUTER_PINNED_TEXT_MODEL;
+  return m;
+}
+
 export class OpenRouterProvider implements AIProvider {
   readonly providerName = 'openrouter';
   readonly defaultModel: string;
@@ -18,7 +35,7 @@ export class OpenRouterProvider implements AIProvider {
 
   constructor(apiKey?: string, model?: string) {
     this.apiKey = apiKey || process.env.OPENROUTER_API_KEY || '';
-    this.defaultModel = model || process.env.OPENROUTER_MODEL || 'openrouter/free';
+    this.defaultModel = resolveOpenRouterModel(model || process.env.OPENROUTER_MODEL);
   }
 
   private getAuthHeaders(): Record<string, string> {
@@ -89,7 +106,7 @@ export class OpenRouterProvider implements AIProvider {
     options?: AIOptions
   ): Promise<string> {
     const headers = this.getAuthHeaders();
-    const model = options?.model || this.defaultModel;
+    const model = resolveOpenRouterModel(options?.model || this.defaultModel);
 
     const payload = {
       model,
@@ -102,8 +119,9 @@ export class OpenRouterProvider implements AIProvider {
       stream: true,
     };
 
+    // 60s hard cap covering headers AND stream body read.
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 30000);
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
 
     let response: Response;
     try {
@@ -111,10 +129,11 @@ export class OpenRouterProvider implements AIProvider {
         method: 'POST',
         headers,
         body: JSON.stringify(payload),
-        signal: options?.signal || controller.signal,
+        signal: combineAbortSignals(options?.signal, controller.signal),
       });
-    } finally {
+    } catch (err) {
       clearTimeout(timeoutId);
+      throw err;
     }
 
     if (!response.ok) {
@@ -178,6 +197,7 @@ export class OpenRouterProvider implements AIProvider {
         }
       }
     } finally {
+      clearTimeout(timeoutId);
       reader.releaseLock();
     }
 
@@ -190,7 +210,7 @@ export class OpenRouterProvider implements AIProvider {
 
   async chat(messages: AIChatMessage[], options?: AIOptions): Promise<AIChatResponse> {
     const headers = this.getAuthHeaders();
-    const model = options?.model || this.defaultModel;
+    const model = resolveOpenRouterModel(options?.model || this.defaultModel);
 
     const payload: Record<string, any> = {
       model,
@@ -214,7 +234,9 @@ export class OpenRouterProvider implements AIProvider {
     };
 
     let lastErr: any = null;
-    for (let attempt = 0; attempt < 3; attempt++) {
+    // 1 retry (2 attempts total) at 25s each: fail over to the next
+    // provider fast instead of burning ~82s here.
+    for (let attempt = 0; attempt < 2; attempt++) {
       if (attempt > 0) {
         await new Promise((r) => setTimeout(r, 2500 * attempt));
       }
@@ -227,17 +249,17 @@ export class OpenRouterProvider implements AIProvider {
           method: 'POST',
           headers,
           body: JSON.stringify(payload),
-          signal: options?.signal || controller.signal,
+          signal: combineAbortSignals(options?.signal, controller.signal),
         });
       } catch (fetchErr: any) {
         clearTimeout(timeoutId);
         lastErr = fetchErr;
         continue;
-      } finally {
-        clearTimeout(timeoutId);
       }
+      // Timer stays live through body read below (25s total per attempt).
 
       if (!response.ok) {
+        clearTimeout(timeoutId);
         const errorText = await response.text();
         let parsedError = errorText;
         try {
@@ -261,7 +283,7 @@ export class OpenRouterProvider implements AIProvider {
         throw new Error(`OpenRouter API Error (${response.status}): ${parsedError}`);
       }
 
-      const data = await response.json();
+      const data = await response.json().finally(() => clearTimeout(timeoutId));
       const msgObj = data.choices?.[0]?.message;
       let content = (msgObj?.content || '').trim();
 
@@ -334,10 +356,10 @@ export class OpenRouterProvider implements AIProvider {
       },
     ];
 
-    // Prefer a vision capable model if default is basic
-    const visionModel =
-      options?.model ||
-      (this.defaultModel && !this.defaultModel.includes('free') ? this.defaultModel : 'google/gemini-2.0-flash-001');
+    // Vision always uses the pinned Gemini Flash model unless the caller
+    // explicitly requested a model (the text default, Mistral Large, is
+    // not the vision route).
+    const visionModel = options?.model || 'google/gemini-2.0-flash-001';
 
     const resp = await this.chat(messages, {
       ...options,

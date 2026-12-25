@@ -8,6 +8,8 @@ import {
 } from './AIProvider';
 
 const GEMINI_FALLBACK_MODELS = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite', 'gemini-2.5-flash'] as const;
+/** Hard per-model-call timeout so a hung Gemini request fails over instead of stalling the pipeline. */
+export const GEMINI_CALL_TIMEOUT_MS = 60_000;
 const modelCooldownUntil = new Map<string, number>();
 
 function isGeminiRecoverableError(err: any): boolean {
@@ -36,7 +38,10 @@ function isGeminiRecoverableError(err: any): boolean {
     msg.includes('exceeded your current quota') ||
     msg.includes('quota') ||
     msg.includes('rate limit') ||
-    msg.includes('too many requests')
+    msg.includes('too many requests') ||
+    msg.includes('timeout') ||
+    msg.includes('timed out') ||
+    msg.includes('aborted')
   );
 }
 
@@ -106,7 +111,18 @@ export class GeminiProvider implements AIProvider {
 
     for (const model of models) {
       try {
-        const result = await fn(client, model);
+        // NOTE: Promise.race bounds how long we WAIT; the underlying SDK
+        // request is not aborted and may still complete/bill in background.
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const result = await Promise.race([
+          fn(client, model),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(
+              () => reject(new Error(`Gemini call timeout after ${GEMINI_CALL_TIMEOUT_MS / 1000}s on ${model}`)),
+              GEMINI_CALL_TIMEOUT_MS
+            );
+          }),
+        ]).finally(() => clearTimeout(timer));
         return { result, modelUsed: model };
       } catch (err: any) {
         lastError = err;

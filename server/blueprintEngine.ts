@@ -507,6 +507,7 @@ export function buildDeterministicBlueprint(
   };
 
   const blueprint: ChannelBlueprint = {
+    heuristicFallbackSections: analysis.dataQuality?.heuristicFallbackSections ?? [],
     id: `bp_${analysisId}_${Date.now()}`,
     analysisId,
     channelHandle: channel.handle,
@@ -876,7 +877,7 @@ export function formatBlueprintAsMarkdown(bp: ChannelBlueprint): string {
   return `# ${bp.title}
 **Channel:** ${bp.overview.name} (${bp.overview.url})
 **Videos Analyzed:** ${bp.overview.videosAnalyzed} | **Analysis Date:** ${bp.overview.analysisDate}
-**Overall Analytical Confidence:** ${bp.confidence.overall}%
+**Overall Analytical Confidence:** ${bp.confidence.overall}%${bp.heuristicFallbackSections && bp.heuristicFallbackSections.length > 0 ? `\n**Data quality note:** AI analysis was unavailable/incomplete for ${bp.heuristicFallbackSections.join(', ')}; those sections use keyword heuristics, not AI analysis.` : ''}
 
 ---
 

@@ -98,6 +98,19 @@ export interface AIProvider {
   ): Promise<string>;
 }
 
+/** Combine an optional caller signal with a timeout signal (either aborts). */
+export function combineAbortSignals(a?: AbortSignal, b?: AbortSignal): AbortSignal | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  const controller = new AbortController();
+  const forward = (s: AbortSignal) => () => controller.abort(s.reason);
+  if (a.aborted) controller.abort(a.reason);
+  else a.addEventListener('abort', forward(a), { once: true });
+  if (b.aborted) controller.abort(b.reason);
+  else b.addEventListener('abort', forward(b), { once: true });
+  return controller.signal;
+}
+
 /**
  * Safe JSON Extractor & Repair Utility
  * Robustly parses LLM output, strips Markdown fences, fixes trailing commas,

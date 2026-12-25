@@ -5,7 +5,7 @@ import {
   AIChatResponse,
   safeParseAndRepairJSON,
 } from './AIProvider';
-import { OpenRouterProvider } from './openrouter';
+import { OpenRouterProvider, resolveOpenRouterModel } from './openrouter';
 import { GeminiProvider } from './geminiProvider';
 import { XKiroProvider } from './xkiroProvider';
 import { recordAiCall, captureError } from '../measurement';
@@ -56,6 +56,41 @@ async function metered<T>(
 }
 
 const messagesText = (messages: AIChatMessage[]) => messages.map((m) => m.content).join('\n');
+
+/** Truncated, secret-scrubbed provider error reason for logs. */
+export function providerErrorReason(err: any): string {
+  const raw = String(err?.message || err || 'unknown error');
+  return raw
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [redacted]')
+    .replace(/\b(sk-[A-Za-z0-9_-]{8,}|AIza[A-Za-z0-9_-]{8,})\b/g, '[redacted]')
+    .replace(/\s+/g, ' ')
+    .slice(0, 300);
+}
+
+function logProviderFailure(provider: string, method: string, err: any, switching: boolean): void {
+  console.log(
+    `[AI Orchestrator] ${provider} ${method} failed: ${providerErrorReason(err)}${switching ? ' — switching to next provider' : ''}`
+  );
+}
+
+export type AIProviderName = 'xkiro' | 'openrouter' | 'gemini';
+export type AITaskKind = 'text' | 'vision';
+
+/**
+ * Route by task:
+ * - text/structured/stream/chat (blueprint, titles, hooks): xKiro first
+ *   (Mistral Large = trusted accuracy), then pinned OpenRouter Mistral
+ *   Large, then Gemini.
+ * - vision (thumbnails, storyboard frames): Gemini first (reliable
+ *   vision), then OpenRouter Gemini Flash, then xKiro vision last.
+ * A forced provider goes first, remaining providers follow in task order.
+ */
+export function providerOrderForTask(kind: AITaskKind, forced?: AIProviderName): AIProviderName[] {
+  const base: AIProviderName[] =
+    kind === 'vision' ? ['gemini', 'openrouter', 'xkiro'] : ['xkiro', 'openrouter', 'gemini'];
+  if (!forced) return base;
+  return [forced, ...base.filter((n) => n !== forced)];
+}
 
 export function isRateLimitOrQuotaError(err: any): boolean {
   if (!err) return false;
@@ -135,8 +170,9 @@ export function isRecoverableProviderError(err: any): boolean {
 
 /**
  * Resilient Multi-Provider Orchestrator
- * Seamlessly manages primary, secondary, and fallback LLM backends
- * (Gemini -> OpenRouter -> xKiro) with automatic 60s cooldown on quota errors.
+ * Routes by task (see providerOrderForTask): text xKiro -> OpenRouter ->
+ * Gemini; vision Gemini -> OpenRouter -> xKiro. Automatic 60s cooldown
+ * on quota errors; every failure logs provider, method and reason.
  */
 export class ResilientAIProvider implements AIProvider {
   readonly providerName: string;
@@ -154,8 +190,8 @@ export class ResilientAIProvider implements AIProvider {
 
     if (forcedProvider) {
       this.providerName = forcedProvider;
-      this.defaultModel = forcedProvider === 'openrouter' 
-        ? (process.env.OPENROUTER_MODEL || 'openrouter/free') 
+      this.defaultModel = forcedProvider === 'openrouter'
+        ? resolveOpenRouterModel(process.env.OPENROUTER_MODEL)
         : forcedProvider === 'xkiro' 
           ? validXKiroModel 
           : 'gemini-4-hydrogen';
@@ -168,39 +204,21 @@ export class ResilientAIProvider implements AIProvider {
     }
   }
 
-  private getProviderChain(): AIProvider[] {
-    const chain: AIProvider[] = [];
-    const hasGemini = Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 0);
-    const hasOpenRouter = Boolean(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.trim().length > 0);
-    const hasXKiro = Boolean(
-      (process.env.XKIRO_API_KEY && process.env.XKIRO_API_KEY.trim().length > 0) ||
-      (process.env.X_KIRO_API_KEY && process.env.X_KIRO_API_KEY.trim().length > 0)
-    );
+  private getProviderChain(kind: AITaskKind = 'text'): AIProvider[] {
+    const configured: Record<AIProviderName, boolean> = {
+      gemini: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 0),
+      openrouter: Boolean(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.trim().length > 0),
+      xkiro: Boolean(
+        (process.env.XKIRO_API_KEY && process.env.XKIRO_API_KEY.trim().length > 0) ||
+        (process.env.X_KIRO_API_KEY && process.env.X_KIRO_API_KEY.trim().length > 0)
+      ),
+    };
+    const make = (name: AIProviderName): AIProvider =>
+      name === 'xkiro' ? new XKiroProvider() : name === 'openrouter' ? new OpenRouterProvider() : new GeminiProvider();
 
-    if (this.forcedProviderName === 'xkiro') {
-      if (hasXKiro) chain.push(new XKiroProvider());
-      if (hasGemini) chain.push(new GeminiProvider());
-      if (hasOpenRouter) chain.push(new OpenRouterProvider());
-    } else if (this.forcedProviderName === 'openrouter') {
-      if (hasOpenRouter) chain.push(new OpenRouterProvider());
-      if (hasXKiro) chain.push(new XKiroProvider());
-      if (hasGemini) chain.push(new GeminiProvider());
-    } else if (this.forcedProviderName === 'gemini') {
-      if (hasGemini) chain.push(new GeminiProvider());
-      if (hasXKiro) chain.push(new XKiroProvider());
-      if (hasOpenRouter) chain.push(new OpenRouterProvider());
-    } else {
-      // Fastest verified chain: xKiro -> Gemini -> OpenRouter (skipping unset keys)
-      if (hasXKiro) {
-        chain.push(new XKiroProvider());
-      }
-      if (hasGemini) {
-        chain.push(new GeminiProvider());
-      }
-      if (hasOpenRouter) {
-        chain.push(new OpenRouterProvider());
-      }
-    }
+    const chain = providerOrderForTask(kind, this.forcedProviderName)
+      .filter((name) => configured[name])
+      .map(make);
 
     // Fallback safety if none configured so error surfaces cleanly
     if (chain.length === 0) {
@@ -214,7 +232,7 @@ export class ResilientAIProvider implements AIProvider {
   }
 
   async generateText(prompt: string, options?: AIOptions): Promise<string> {
-    const chain = this.getProviderChain();
+    const chain = this.getProviderChain('text');
     let lastError: any = null;
 
     for (const provider of chain) {
@@ -223,10 +241,9 @@ export class ResilientAIProvider implements AIProvider {
       } catch (err: any) {
         lastError = err;
         markProviderCooldown(provider.providerName, err);
-        if (isRecoverableProviderError(err)) {
-          console.log(`[AI Orchestrator] Switching from ${provider.providerName} to next provider...`);
-          continue;
-        }
+        const recoverable = isRecoverableProviderError(err);
+        logProviderFailure(provider.providerName, 'generateText', err, recoverable);
+        if (recoverable) continue;
       }
     }
 
@@ -238,7 +255,7 @@ export class ResilientAIProvider implements AIProvider {
     schemaDescription?: string,
     options?: AIOptions
   ): Promise<T> {
-    const chain = this.getProviderChain();
+    const chain = this.getProviderChain('text');
     let lastError: any = null;
 
     for (const provider of chain) {
@@ -247,11 +264,9 @@ export class ResilientAIProvider implements AIProvider {
       } catch (err: any) {
         lastError = err;
         markProviderCooldown(provider.providerName, err);
-        if (isRecoverableProviderError(err)) {
-          console.log(`[AI Orchestrator] Switching from ${provider.providerName} to next provider...`);
-          continue;
-        }
-        console.log(`[AI Orchestrator] Retrying structured output on next provider after ${provider.providerName}...`);
+        // Structured output: always try the next provider (a malformed-JSON
+        // failure on one model often succeeds on another).
+        logProviderFailure(provider.providerName, 'generateStructured', err, true);
       }
     }
 
@@ -263,7 +278,7 @@ export class ResilientAIProvider implements AIProvider {
     onChunk: (chunk: string) => void,
     options?: AIOptions
   ): Promise<string> {
-    const chain = this.getProviderChain();
+    const chain = this.getProviderChain('text');
     let lastError: any = null;
 
     for (const provider of chain) {
@@ -272,10 +287,9 @@ export class ResilientAIProvider implements AIProvider {
       } catch (err: any) {
         lastError = err;
         markProviderCooldown(provider.providerName, err);
-        if (isRecoverableProviderError(err)) {
-          console.log(`[AI Orchestrator] Switching streamText from ${provider.providerName} to next provider...`);
-          continue;
-        }
+        const recoverable = isRecoverableProviderError(err);
+        logProviderFailure(provider.providerName, 'streamText', err, recoverable);
+        if (recoverable) continue;
       }
     }
 
@@ -287,7 +301,7 @@ export class ResilientAIProvider implements AIProvider {
     onChunk: (chunk: string) => void,
     options?: AIOptions
   ): Promise<string> {
-    const chain = this.getProviderChain();
+    const chain = this.getProviderChain('text');
     let lastError: any = null;
 
     for (const provider of chain) {
@@ -296,10 +310,9 @@ export class ResilientAIProvider implements AIProvider {
       } catch (err: any) {
         lastError = err;
         markProviderCooldown(provider.providerName, err);
-        if (isRecoverableProviderError(err)) {
-          console.log(`[AI Orchestrator] Switching streamChat from ${provider.providerName} to next provider...`);
-          continue;
-        }
+        const recoverable = isRecoverableProviderError(err);
+        logProviderFailure(provider.providerName, 'streamChat', err, recoverable);
+        if (recoverable) continue;
       }
     }
 
@@ -307,7 +320,7 @@ export class ResilientAIProvider implements AIProvider {
   }
 
   async chat(messages: AIChatMessage[], options?: AIOptions): Promise<AIChatResponse> {
-    const chain = this.getProviderChain();
+    const chain = this.getProviderChain('text');
     let lastError: any = null;
 
     for (const provider of chain) {
@@ -316,10 +329,9 @@ export class ResilientAIProvider implements AIProvider {
       } catch (err: any) {
         lastError = err;
         markProviderCooldown(provider.providerName, err);
-        if (isRecoverableProviderError(err)) {
-          console.log(`[AI Orchestrator] Switching chat from ${provider.providerName} to next provider...`);
-          continue;
-        }
+        const recoverable = isRecoverableProviderError(err);
+        logProviderFailure(provider.providerName, 'chat', err, recoverable);
+        if (recoverable) continue;
       }
     }
 
@@ -327,7 +339,7 @@ export class ResilientAIProvider implements AIProvider {
   }
 
   async analyzeImage(imageUrl: string, prompt: string, options?: AIOptions): Promise<string> {
-    const chain = this.getProviderChain();
+    const chain = this.getProviderChain('vision');
     let lastError: any = null;
 
     for (const provider of chain) {
@@ -336,10 +348,9 @@ export class ResilientAIProvider implements AIProvider {
       } catch (err: any) {
         lastError = err;
         markProviderCooldown(provider.providerName, err);
-        if (isRecoverableProviderError(err)) {
-          console.log(`[AI Orchestrator] Switching image analysis from ${provider.providerName} to next provider...`);
-          continue;
-        }
+        const recoverable = isRecoverableProviderError(err);
+        logProviderFailure(provider.providerName, 'analyzeImage', err, recoverable);
+        if (recoverable) continue;
       }
     }
 
@@ -351,7 +362,7 @@ export class ResilientAIProvider implements AIProvider {
     prompt: string,
     options?: AIOptions
   ): Promise<string> {
-    const chain = this.getProviderChain();
+    const chain = this.getProviderChain('vision');
     let lastError: any = null;
 
     for (const provider of chain) {
@@ -361,10 +372,9 @@ export class ResilientAIProvider implements AIProvider {
         } catch (err: any) {
           lastError = err;
           markProviderCooldown(provider.providerName, err);
-          if (isRecoverableProviderError(err)) {
-            console.log(`[AI Orchestrator] Switching multi-image analysis from ${provider.providerName} to next provider...`);
-            continue;
-          }
+          const recoverable = isRecoverableProviderError(err);
+          logProviderFailure(provider.providerName, 'analyzeMultipleImages', err, recoverable);
+          if (recoverable) continue;
         }
       }
     }
@@ -390,6 +400,7 @@ export class ResilientAIProvider implements AIProvider {
       return await metered(gemini, 'analyzeYouTubeVideos', prompt, 5000 * videoUrls.length, () => gemini.analyzeYouTubeVideos(videoUrls, prompt, options), (text) => ({ outputText: text }));
     } catch (err: any) {
       markProviderCooldown('gemini', err);
+      logProviderFailure('gemini', 'analyzeYouTubeVideos', err, false);
       throw err;
     }
   }

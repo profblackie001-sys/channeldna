@@ -4,7 +4,13 @@ import {
   AIChatMessage,
   AIChatResponse,
   safeParseAndRepairJSON,
+  combineAbortSignals,
 } from './AIProvider';
+
+/** Hard per-model timeout: a hung xKiro model fails over in 45s, not minutes. */
+export const XKIRO_CALL_TIMEOUT_MS = 45_000;
+/** Primary model + at most 1 fallback model per chat/stream/vision call. */
+export const XKIRO_MAX_CANDIDATE_MODELS = 2;
 
 export interface XKiroModel {
   id: string;
@@ -328,8 +334,8 @@ export class XKiroProvider implements AIProvider {
   private getCandidateModels(requestedModel: string): string[] {
     const validReq = requestedModel && requestedModel.includes('/') ? requestedModel : 'mistralai/mistral-large-2512';
     const candidates = [
-      XKiroProvider.workingModelCache,
       validReq,
+      XKiroProvider.workingModelCache,
       'mistralai/mistral-large-2512',
       'mistralai/ministral-14b',
       'cohere/command-a-plus',
@@ -343,7 +349,19 @@ export class XKiroProvider implements AIProvider {
     const now = Date.now();
     const ready = unique.filter((m) => (XKiroProvider.modelCooldownUntil.get(m) || 0) <= now);
     const cooling = unique.filter((m) => (XKiroProvider.modelCooldownUntil.get(m) || 0) > now);
-    return [...ready, ...cooling];
+    return [...ready, ...cooling].slice(0, XKIRO_MAX_CANDIDATE_MODELS);
+  }
+
+  /** Per-model 45s timeout combined with any caller signal. */
+  private timedSignal(options?: AIOptions): { signal?: AbortSignal; clear: () => void; timedOut: () => boolean } {
+    const controller = new AbortController();
+    let fired = false;
+    const timer = setTimeout(() => { fired = true; controller.abort(); }, XKIRO_CALL_TIMEOUT_MS);
+    return {
+      signal: combineAbortSignals(options?.signal, controller.signal),
+      clear: () => clearTimeout(timer),
+      timedOut: () => fired,
+    };
   }
 
   async streamChat(
@@ -368,11 +386,14 @@ export class XKiroProvider implements AIProvider {
         stream: true,
       };
 
+      const timed = this.timedSignal(options);
+      let emitted = false;
+      try {
       const response = await fetch(`${this.baseUrl}/chat/completions`, {
         method: 'POST',
         headers,
         body: JSON.stringify(payload),
-        signal: options?.signal,
+        signal: timed.signal,
       });
 
       if (!response.ok) {
@@ -434,6 +455,7 @@ export class XKiroProvider implements AIProvider {
                 const data = JSON.parse(dataStr);
                 const chunkText = data.choices?.[0]?.delta?.content || '';
                 if (chunkText) {
+                  emitted = true;
                   fullText += chunkText;
                   onChunk(chunkText);
                 }
@@ -448,6 +470,18 @@ export class XKiroProvider implements AIProvider {
       }
 
       return fullText;
+      } catch (err: any) {
+        // Timeout/abort before any chunk: try the fallback model. If chunks
+        // already reached the caller, failing over would duplicate output.
+        if (timed.timedOut() && !emitted) {
+          XKiroProvider.markModelCooldown(model, 503);
+          lastErr = new Error(`xKiro timeout after ${XKIRO_CALL_TIMEOUT_MS / 1000}s on ${model} (streamChat)`);
+          continue;
+        }
+        throw err;
+      } finally {
+        timed.clear();
+      }
     }
 
     throw lastErr || new Error('No working xKiro model available for streamChat.');
@@ -481,14 +515,27 @@ export class XKiroProvider implements AIProvider {
         stream: false,
       };
 
-      const response = await fetch(`${this.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payload),
-        signal: options?.signal,
-      });
+      const timed = this.timedSignal(options);
+      let response: Response;
+      try {
+        response = await fetch(`${this.baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+          signal: timed.signal,
+        });
+      } catch (err: any) {
+        timed.clear();
+        if (timed.timedOut()) {
+          XKiroProvider.markModelCooldown(model, 503);
+          lastErr = new Error(`xKiro timeout after ${XKIRO_CALL_TIMEOUT_MS / 1000}s on ${model} (chat)`);
+          continue;
+        }
+        throw err;
+      }
 
       if (!response.ok) {
+        timed.clear();
         const errorText = await response.text();
         let parsedError = errorText;
         try {
@@ -515,7 +562,7 @@ export class XKiroProvider implements AIProvider {
         throw new Error(`xKiro API Error (${response.status}): ${parsedError}`);
       }
 
-      const data = await response.json();
+      const data = await response.json().finally(() => timed.clear());
       const content = data.choices?.[0]?.message?.content || '';
 
       if (content) {
@@ -594,9 +641,9 @@ export class XKiroProvider implements AIProvider {
         ...preferredVisionOrder.filter((id) => catalogIds.includes(id)),
         ...catalogIds.filter((id) => !preferredVisionOrder.includes(id)),
       ];
-      visionCandidates = orderedCatalog.slice(0, 4);
+      visionCandidates = orderedCatalog.slice(0, XKIRO_MAX_CANDIDATE_MODELS);
     } catch {
-      visionCandidates = preferredVisionOrder.slice(0, 4);
+      visionCandidates = preferredVisionOrder.slice(0, XKIRO_MAX_CANDIDATE_MODELS);
     }
 
     if (visionCandidates.length === 0) {

@@ -116,6 +116,24 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                 </div>
               )}
 
+              {/* Heuristic-fallback disclosure */}
+              {!isAnalyzing && analysis?.dataQuality && analysis.dataQuality.heuristicFallbackSections.length > 0 && (
+                <div className="mx-4 sm:mx-8 mt-6 p-4 rounded-xl bg-amber-950/40 border border-amber-500/30 text-amber-200 text-xs flex items-center justify-between gap-3">
+                  <span>
+                    Heads up: AI analysis was unavailable or incomplete for{' '}
+                    {analysis.dataQuality.heuristicFallbackSections.join(', ')}. Those sections use
+                    keyword heuristics, not AI analysis. Re-analyze for full quality.
+                  </span>
+                  <button
+                    onClick={onReanalyze}
+                    className="px-3 py-1 bg-amber-900/60 hover:bg-amber-800 rounded-lg text-white font-medium flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Re-analyze
+                  </button>
+                </div>
+              )}
+
               {/* Main Area: Loading state vs Active Tab Content */}
               <div className="p-4 sm:p-6 lg:p-8 space-y-8 flex-1">
                 {isAnalyzing ? (

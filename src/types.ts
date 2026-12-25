@@ -299,6 +299,14 @@ export interface ChannelAnalysisResult {
   evidenceEngine: EvidenceItem[];
   channelDNA: ChannelDNA;
   productionResearch?: ProductionResearchResult;
+  /**
+   * Sections filled by keyword heuristics because the AI call failed or
+   * returned nothing usable for them. Absent on older saved analyses.
+   */
+  dataQuality?: {
+    heuristicFallbackSections: string[];
+    note: string;
+  };
 }
 
 export interface AnalysisProgressStep {
@@ -524,6 +532,8 @@ export interface ChannelBlueprint {
   channelHandle: string;
   channelName: string;
   title: string;
+  /** Heuristic-fallback sections from the source analysis, if any. */
+  heuristicFallbackSections?: string[];
   overview: {
     name: string;
     url: string;

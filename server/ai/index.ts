@@ -1,5 +1,5 @@
 import { AIProvider } from './AIProvider';
-import { OpenRouterProvider } from './openrouter';
+import { OpenRouterProvider, resolveOpenRouterModel } from './openrouter';
 import { GeminiProvider } from './geminiProvider';
 import { XKiroProvider } from './xkiroProvider';
 import { ResilientAIProvider, isRateLimitOrQuotaError, isRecoverableProviderError } from './resilientProvider';
@@ -28,7 +28,7 @@ export interface AIConfiguration {
 export function getActiveAIConfig(): AIConfiguration {
   const hasGeminiKey = Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 0);
   const hasOpenRouterKey = Boolean(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.trim().length > 0);
-  const openRouterModel = process.env.OPENROUTER_MODEL || 'openrouter/free';
+  const openRouterModel = resolveOpenRouterModel(process.env.OPENROUTER_MODEL);
   const hasXKiroKey = Boolean(
     (process.env.XKIRO_API_KEY && process.env.XKIRO_API_KEY.trim().length > 0) ||
     (process.env.X_KIRO_API_KEY && process.env.X_KIRO_API_KEY.trim().length > 0)
