@@ -17,6 +17,14 @@ import {
 } from "../src/types";
 import { getAIProvider } from "./ai";
 import { DurableMap } from "./durableStore";
+import {
+  deriveFormatProfile,
+  scaledStages,
+  computeTitleStats,
+  deriveVisualMix,
+  normalizeConfidence,
+  textExceedsDuration,
+} from "../src/formatProfile";
 
 // Blueprint storage: key by blueprint ID or analysisId (both keys are
 // written, so each blueprint is stored twice). Write-through durable when
@@ -61,6 +69,24 @@ export function buildDeterministicBlueprint(
   const totalVideos = videos.length || 25;
   const analysisId = channel.id || channel.handle.replace('@', '');
 
+  // Data-derived format facts. Every duration/timing/visual-mix claim below
+  // must come from these, never from long-form template defaults.
+  const profile = deriveFormatProfile(videos);
+  const stagesScaled = scaledStages(profile);
+  const titleStats = computeTitleStats(videos.map((v) => v.title));
+  const visualMix = deriveVisualMix(editingPatterns);
+  const primaryMedium =
+    visualMix.primaryMedium ||
+    editingPatterns?.primaryVisualMedium ||
+    (profile.isShorts ? 'Short-form visual storytelling' : 'Mixed production');
+  const mediumLower = primaryMedium.toLowerCase();
+  const isAnimatedMedium = /animat|map|motion graphic|cartoon|character|illustrat|whiteboard|stick/.test(mediumLower);
+  const heuristicSections = new Set(analysis.dataQuality?.heuristicFallbackSections ?? []);
+  // Sections this builder synthesizes from sample data (not AI-observed):
+  // label them in dataQuality instead of presenting them as observed fact.
+  const synthesizedSections = ['blueprint structure/pacing (scaled to sample duration)'];
+  if (!visualMix.observed) synthesizedSections.push('editing visual mix (not vision-observed)');
+
   // 1. Topic Map hierarchy
   const primaryTopics: TopicMapNode[] = (topicClusters && topicClusters.length > 0)
     ? topicClusters.map((tc, idx) => {
@@ -78,13 +104,13 @@ export function buildDeterministicBlueprint(
           children: [
             {
               id: `topic_sub_${idx}_1`,
-              name: `${tc.topic} Breakdowns & Guides`,
+              name: `${tc.topic} — main cluster`,
               videoCount: Math.ceil((tc.videoCount || 1) * 0.6),
               exampleVideoTitles: matchingVideos.slice(0, 2).map((v) => v.title),
             },
             {
               id: `topic_sub_${idx}_2`,
-              name: `Practical Applications & Workflows`,
+              name: `${tc.topic} — related angles`,
               videoCount: Math.max(1, Math.floor((tc.videoCount || 1) * 0.4)),
               exampleVideoTitles: matchingVideos.slice(1, 3).map((v) => v.title),
             },
@@ -111,7 +137,7 @@ export function buildDeterministicBlueprint(
         frequency: f.frequency || `${Math.round(100 / titlePatterns.recurringFormulas.length)}%`,
         observedCount: f.observedCount || Math.max(1, Math.round(0.35 * totalVideos)),
         examples: f.example ? [f.example] : videos.slice(0, 2).map((v) => v.title),
-        commonKeywords: titlePatterns.commonWords?.slice(0, 5) || ['How', 'AI', 'Build', 'Workflow'],
+        commonKeywords: titlePatterns.commonWords?.slice(0, 5) || [],
         typicalLength: `${titlePatterns.averageTitleLength || 52} chars`,
         curiosityPattern: 'High curiosity loop + actionable promise',
         applicablePillar: contentPillars[idx % contentPillars.length]?.name || 'Core Pillar',
@@ -120,15 +146,15 @@ export function buildDeterministicBlueprint(
     : [
         {
           id: 'title_form_0',
-          name: 'Direct Outcome Formula',
-          formula: 'How to [DESIRED RESULT] with [TOOL/SYSTEM]',
-          frequency: '42%',
-          observedCount: Math.round(totalVideos * 0.42),
+          name: 'Sample Title Pattern (heuristic)',
+          formula: videos[0]?.title ? `Pattern of: "${videos[0].title}"` : '[Topic] + [Curiosity Angle]',
+          frequency: 'heuristic',
+          observedCount: totalVideos,
           examples: videos.slice(0, 3).map((v) => v.title),
-          commonKeywords: ['How to', 'Workflow', 'System', 'Build'],
-          typicalLength: '48-58 chars',
-          curiosityPattern: 'Direct utility with specific tool attribution',
-          applicablePillar: contentPillars[0]?.name || 'Tutorials',
+          commonKeywords: titlePatterns?.commonWords?.slice(0, 5) || [],
+          typicalLength: `${titleStats.averageTitleLength} chars avg`,
+          curiosityPattern: 'Derived from sample titles; re-analyze for AI formula extraction',
+          applicablePillar: contentPillars[0]?.name || 'Core Pillar',
           confidence: 90,
         },
       ];
@@ -144,311 +170,299 @@ export function buildDeterministicBlueprint(
           totalVideos,
           percentage: t.percentage || Math.round((count / totalVideos) * 100),
           layout: {
-            subjectPlacement: t.subjectLayout || (thumbnailPatterns?.subjectPlacement || 'Right 40% of frame'),
-            textPlacement: t.textLayout || (thumbnailPatterns?.textPlacement || 'Left 55% of frame'),
+            subjectPlacement: t.subjectLayout || (thumbnailPatterns?.subjectPlacement || 'Main subject focal point'),
+            textPlacement: t.textLayout || (thumbnailPatterns?.textPlacement || 'Short hook text clear of the subject'),
             textAmount: thumbnailPatterns?.textAmount || '2–4 words max',
-            backgroundStyle: t.backgroundStyle || (thumbnailPatterns?.backgroundType || 'Clean dark contextual interface or muted gradient'),
+            backgroundStyle: t.backgroundStyle || (thumbnailPatterns?.backgroundType || 'High-contrast background'),
             contrast: thumbnailPatterns?.contrastRatio || '8.5:1 (Ultra-High readable contrast)',
             colorAccent: t.colorAccent || '#FF0000, #FFFFFF, #6366F1',
-            visualEmphasis: thumbnailPatterns?.visualHierarchy || 'Expressive subject face + high-contrast icon / product UI',
+            visualEmphasis: thumbnailPatterns?.visualHierarchy || 'Main subject + short hook text',
           },
           recurringElements: [
-            'Short bold uppercase 2-4 word punchline',
-            'Contextual UI badge or tool emblem',
-            'Subject with subtle radial edge light',
+            'Short bold hook text',
+            'One clear focal subject',
+            'High contrast against background',
           ],
           exampleThumbnails: t.exampleThumbnailUrls || videos.slice(idx * 2, idx * 2 + 3).map((v) => v.thumbnailUrl),
           exampleTitles: videos.slice(idx * 2, idx * 2 + 3).map((v) => v.title),
-          associatedFormats: [videoFormats[idx % videoFormats.length]?.formatName || 'Deep Dive Breakdown'],
+          associatedFormats: [videoFormats[idx % videoFormats.length]?.formatName || profile.label],
           confidence: 92,
         };
       })
     : [
         {
           id: 'thumb_tpl_0',
-          name: 'Template A: Subject Right + Text Left',
+          name: 'Template A: Focal Subject + Hook Text (heuristic)',
           usedCount: Math.round(totalVideos * 0.55),
           totalVideos,
           percentage: 55,
           layout: {
-            subjectPlacement: 'Right 40%',
-            textPlacement: 'Left 50%',
+            subjectPlacement: 'Main subject focal point',
+            textPlacement: 'Short hook text clear of subject',
             textAmount: '2–4 words',
             backgroundStyle: 'Dark / High contrast backdrop',
             contrast: '8.4:1',
             colorAccent: '#FF0000, #FFFFFF, #3B82F6',
-            visualEmphasis: 'Subject expression + glowing product UI badge',
+            visualEmphasis: 'Focal subject + short hook text',
           },
           recurringElements: ['Bold punchy font', 'Vibrant accent border/glow'],
           exampleThumbnails: videos.slice(0, 3).map((v) => v.thumbnailUrl),
           exampleTitles: videos.slice(0, 3).map((v) => v.title),
-          associatedFormats: ['Tutorials', 'Breakdowns'],
+          associatedFormats: [profile.label],
           confidence: 91,
         },
       ];
 
-  // 4. Editing DNA System & Recipe
+  // 4. Editing DNA System & Recipe — derived from vision evidence + sample
+  // duration. Visual-mix percents are 0 when vision did not observe that
+  // layer; template defaults (44% screen / 24% talking head) are never used.
+  const recipeTechniques = profile.isShorts
+    ? [
+        `Open on the strongest visual immediately (${primaryMedium}); no intro, hook in the first seconds`,
+        'State the question/stakes while the visual keeps moving',
+        `Core explanation in ${primaryMedium}; new visual beat every few seconds, captions carry key phrases`,
+        'Escalate with the most surprising fact/visual before the payoff',
+        'Payoff lands, then loop back to the opening hook instead of an outro',
+      ]
+    : [
+        'Open with the premise/payoff tease, no long intro',
+        'Frame context and stakes with supporting visuals',
+        `Core content in ${primaryMedium}, paced in clear sections`,
+        'Proof/demonstration section resolving the central question',
+        'Payoff, then a brief close pointing to a related video',
+      ];
   const editingSystem: EditingDNASystem = {
-    cutFrequency: editingPatterns?.shotCutFrequency || '14.2 cuts per minute',
-    approxShotDuration: editingPatterns?.approxShotDuration || '4.2 seconds',
-    jumpCuts: editingPatterns?.jumpCutsUsage || 'Heavy throughout speaking sequences to eliminate pauses',
-    zooms: editingPatterns?.zoomUsage || 'Slow 105% punch-in zooms on key statements, fast snap-zooms on mistakes or emphasis',
-    cameraChanges: editingPatterns?.cameraFraming || 'Dual-angle A-Cam (wide 35mm) & B-Cam (close 50mm)',
-    bRollPercent: editingPatterns?.bRollPercent || 32,
-    screenRecordingPercent: editingPatterns?.screenRecordingsPercent || 44,
-    talkingHeadPercent: editingPatterns?.talkingHeadPercent || 24,
-    captions: editingPatterns?.textOverlaysAndCaptions || 'Dynamic styled word-by-word active captions on critical punchlines',
-    textOverlays: 'Minimalist keypoint badges with subtle motion drop-in',
-    motionGraphics: editingPatterns?.motionGraphics || 'Clean modern UI callout boxes, cursor tracking zooms, and arrow callouts',
-    transitions: editingPatterns?.transitions || ['Hard cut', 'Subtle whip pan', '1-frame film burn on major section transitions'],
-    soundEffects: editingPatterns?.soundDesign || 'Subtle whooshes on graphics, tactile mouse clicks on screen recordings, bass hits on section headers',
-    musicAndDucking: editingPatterns?.musicAndDucking || 'Lo-fi electronic rhythm track ducked -18dB under speaking voice',
-    silenceUsage: 'Strategic 0.8s micro-pauses preceding major reveals',
-    visualEmphasis: 'Motion blur tracking + screen spotlighting',
-    pacingChanges: 'High cut rate in 0:00-0:30 hook, stabilizing into steady educational cadence in body',
-    confidence: 88,
-    recipeSteps: [
-      {
-        phase: '1. Hook / Opening (0:00 - 0:25)',
-        timing: '0:00 - 0:25',
-        technique: 'Fast cut rate (2.2s/shot), dynamic visual preview of final outcome, immediate problem stakes',
-        observablePattern: 'No intro logo animation; starts mid-action or with direct question',
-        visualEmphasis: 'Outcome proof screenshot + high-contrast punch-in zoom',
-      },
-      {
-        phase: '2. Problem & Stakes Frame (0:25 - 1:15)',
-        timing: '0:25 - 1:15',
-        technique: 'Talking head with B-roll cutaways explaining why previous solutions fail',
-        observablePattern: 'Establishes clear contrast: "Old slow way vs. new automated workflow"',
-        visualEmphasis: 'Side-by-side comparative split screen',
-      },
-      {
-        phase: '3. Core Execution / Demonstration (1:15 - 8:30)',
-        timing: '1:15 - 8:30',
-        technique: 'Full-screen 4K capture with cursor spotlighting + picture-in-picture talking head',
-        observablePattern: 'Step-by-step modular breakdown with animated chapter milestone cards',
-        visualEmphasis: 'Clean zoom-ins on exact clicks/code/parameters',
-      },
-      {
-        phase: '4. Payoff & Synthesized Value (8:30 - 10:15)',
-        timing: '8:30 - 10:15',
-        technique: 'Smooth wide shot showing completed end-to-end result functioning',
-        observablePattern: 'Validates initial hook promise with live observable output',
-        visualEmphasis: 'Clean benchmark metrics or final generated asset',
-      },
-      {
-        phase: '5. Seamless Next-Video CTA (10:15 - 10:45)',
-        timing: '10:15 - 10:45',
-        technique: 'Zero wind-down; immediately tees up connected companion video topic on end-screen card',
-        observablePattern: 'No generic "like & subscribe" monologue; pitches concrete next step',
-        visualEmphasis: 'End-card video spotlight arrow',
-      },
-    ],
+    cutFrequency: editingPatterns?.shotCutFrequency || 'Not measured (no vision inspection)',
+    approxShotDuration: editingPatterns?.approxShotDuration || 'Not measured (no vision inspection)',
+    jumpCuts: editingPatterns?.jumpCutsUsage || 'Not observed',
+    zooms: editingPatterns?.zoomUsage || 'Not observed',
+    cameraChanges: editingPatterns?.cameraFraming || primaryMedium,
+    bRollPercent: visualMix.bRollPercent,
+    screenRecordingPercent: visualMix.screenRecordingPercent,
+    talkingHeadPercent: visualMix.talkingHeadPercent,
+    captions: editingPatterns?.textOverlaysAndCaptions || 'Not observed',
+    textOverlays: editingPatterns?.textOverlaysAndCaptions || 'Not observed',
+    motionGraphics: editingPatterns?.motionGraphics || (isAnimatedMedium ? primaryMedium : 'Not observed'),
+    transitions: editingPatterns?.transitions?.length ? editingPatterns.transitions : ['Hard cut'],
+    soundEffects: editingPatterns?.soundDesign || 'Not observed',
+    musicAndDucking: editingPatterns?.musicAndDucking || 'Not observed',
+    silenceUsage: 'Not observed',
+    visualEmphasis: primaryMedium,
+    pacingChanges: editingPatterns?.pacingShifts ||
+      `Scaled to typical ${profile.typicalDuration} ${profile.isShorts ? 'Short' : 'video'} from sample (range ${profile.durationRange})`,
+    confidence: visualMix.observed ? 88 : 55,
+    recipeSteps: stagesScaled.slice(0, 5).map((st, i) => ({
+      phase: `${i + 1}. ${st.name} (${st.timing})`,
+      timing: st.timing,
+      technique: recipeTechniques[i],
+      observablePattern: visualMix.observed
+        ? `Vision-observed medium: ${primaryMedium}`
+        : 'Generic guidance scaled to sample duration — not vision-observed',
+      visualEmphasis: primaryMedium,
+    })),
   };
 
-  // 5. Video Structure stages
-  const stages: VideoStructureStage[] = (videoStructures && videoStructures.length > 0 && videoStructures[0]?.segments)
-    ? videoStructures[0].segments.map((seg) => ({
-        stage: seg.name,
-        typicalTiming: seg.timeRange || 'Variable',
-        observableBehavior: seg.description || 'Direct topic delivery',
-        editingBehavior: 'Standard cut cadence with visual support',
+  // 5. Video Structure stages — timings always scaled to median duration.
+  // AI segment descriptions are kept, but their time ranges are recomputed
+  // from start/end percent so a Shorts channel never shows 8:00 segments.
+  const aiSegments = videoStructures?.[0]?.segments;
+  const stages: VideoStructureStage[] = stagesScaled.map((st, i) => {
+    const seg = aiSegments?.[Math.min(i, (aiSegments?.length || 1) - 1)];
+    const useAi = Boolean(aiSegments?.length);
+    return {
+      stage: `${i + 1}. ${st.name}`,
+      typicalTiming: st.timing,
+      observableBehavior: useAi && seg?.description
+        ? seg.description
+        : recipeTechniques[Math.min(i, recipeTechniques.length - 1)],
+      editingBehavior: visualMix.observed
+        ? `${primaryMedium}; ${editingPatterns?.shotCutFrequency || 'cut cadence as observed'}`
+        : 'Generic guidance scaled to sample duration — not vision-observed',
+      confidence: useAi ? 85 : 55,
+    };
+  });
+
+  // 6. Hook Patterns — counted from actual title syntax in the sample.
+  const hookBuckets = [
+    {
+      name: 'Why/How Curiosity Question',
+      test: (t: string) => /^(why|how)\b/i.test(t),
+      description: 'Opens with a why/how question the video then answers.',
+    },
+    {
+      name: 'What-Is Definition Hook',
+      test: (t: string) => /^what\b/i.test(t),
+      description: 'Names a phenomenon and promises a plain-language explanation.',
+    },
+    {
+      name: 'Direct Question Title',
+      test: (t: string) => t.includes('?'),
+      description: 'Title is phrased as an explicit question.',
+    },
+    {
+      name: 'Number / Scale Hook',
+      test: (t: string) => /\d/.test(t),
+      description: 'Uses a number or extreme scale claim to set stakes.',
+    },
+    {
+      name: 'Statement / Revelation Hook',
+      test: (t: string) => !/^(why|how|what)\b/i.test(t) && !t.includes('?'),
+      description: 'Declarative statement promising a surprising fact or story.',
+    },
+  ];
+  const hookPatterns: HookPatternItem[] = hookBuckets
+    .map((b, i) => {
+      const matched = videos.filter((v) => b.test(v.title));
+      return {
+        id: `hook_${i + 1}`,
+        name: b.name,
+        frequency: `${matched.length} / ${totalVideos} videos (${Math.round((matched.length / Math.max(totalVideos, 1)) * 100)}%)`,
+        description: b.description,
+        examples: matched.slice(0, 2).map((v) => `"${v.title}"`),
+        associatedFormats: [profile.label],
+        confidence: 90,
+        _count: matched.length,
+      };
+    })
+    .filter((h) => h._count > 0)
+    .sort((a, b) => b._count - a._count)
+    .map(({ _count, ...h }) => h);
+
+  // 7. Visual Pacing Map — scaled to median duration, labelled guidance.
+  const pacingMap: PacingMapPoint[] = stagesScaled.map((st, i) => ({
+    timeCode: st.timing,
+    speed: (i === 0 || i === 3 ? 'FAST' : i === stagesScaled.length - 1 ? 'MODERATE' : 'MODERATE') as PacingMapPoint['speed'],
+    description: `${st.name} — ${recipeTechniques[Math.min(i, recipeTechniques.length - 1)]}`,
+    relativeVelocity: i === 0 ? 9 : i === stagesScaled.length - 1 ? 6 : 7,
+  }));
+
+  // 8. Production Patterns — from vision breakdown when observed.
+  const breakdown = editingPatterns?.visualMediumBreakdown || [];
+  const productionPatterns: ProductionPatternItem[] = breakdown.length > 0
+    ? breakdown.map((slice, i) => ({
+        id: `prod_${i + 1}`,
+        name: slice.medium,
+        frequency: `${slice.percentage}% of inspected footage`,
+        description: slice.evidence || `Observed in vision inspection of sample videos.`,
+        exampleVideos: videos.slice(0, 3).map((v) => v.title),
         confidence: 88,
       }))
     : [
         {
-          stage: '1. HOOK',
-          typicalTiming: '0:00 - 0:20',
-          observableBehavior: 'Immediate payoff tease + bold premise statement',
-          editingBehavior: 'Fast shot rate, dynamic sound effect, on-screen text badge',
-          confidence: 94,
-        },
-        {
-          stage: '2. CONTEXT / STAKES',
-          typicalTiming: '0:20 - 1:00',
-          observableBehavior: 'Explaining why this matters right now; pain point identification',
-          editingBehavior: 'Talking head with topical B-roll overlay and subtle background music introduction',
-          confidence: 90,
-        },
-        {
-          stage: '3. CORE STEP-BY-STEP EXECUTION',
-          typicalTiming: '1:00 - 8:00',
-          observableBehavior: 'Dense screen-captured walkthrough with progressive milestone badges',
-          editingBehavior: 'Cursor zooms, punch-ins on key lines, steady voiceover cadence',
-          confidence: 92,
-        },
-        {
-          stage: '4. OUTCOME PROOF / PAYOFF',
-          typicalTiming: '8:00 - 9:30',
-          observableBehavior: 'Demonstrating the finished working system in real-time',
-          editingBehavior: 'Uncut continuous playback to establish credibility and proof',
-          confidence: 90,
-        },
-        {
-          stage: '5. END-SCREEN CTA BRIDGE',
-          typicalTiming: '9:30 - 10:00',
-          observableBehavior: 'Immediate pitch for companion video without outro wind-down',
-          editingBehavior: 'End-card overlay graphics with explicit pointing gesture',
-          confidence: 88,
+          id: 'prod_1',
+          name: primaryMedium,
+          frequency: visualMix.observed ? 'Primary observed medium' : 'Not vision-observed',
+          description: visualMix.observed
+            ? `Vision inspection identified the primary medium as ${primaryMedium}.`
+            : 'No vision inspection ran for this analysis, so the production medium was not observed. Re-analyze to measure it.',
+          exampleVideos: videos.slice(0, 3).map((v) => v.title),
+          confidence: visualMix.observed ? 85 : 40,
         },
       ];
 
-  // 6. Hook Patterns
-  const hookPatterns: HookPatternItem[] = [
-    {
-      id: 'hook_1',
-      name: 'Immediate End-Result Demonstration',
-      frequency: '48% of analyzed sample',
-      description: 'Opens with 3-5 seconds showing the finished product running before explaining how it was built.',
-      examples: videos.slice(0, 2).map((v) => `"${v.title}" opens directly on completed output.`),
-      associatedFormats: ['Step-by-Step Tutorial', 'Full Project Build'],
-      confidence: 92,
-    },
-    {
-      id: 'hook_2',
-      name: 'Contrarian Problem Statement',
-      frequency: '28% of analyzed sample',
-      description: 'Challenges an accepted industry standard: "Most people do X wrong—here is the automated method."',
-      examples: videos.slice(2, 4).map((v) => `"${v.title}" opens by exposing a common bottleneck.`),
-      associatedFormats: ['System Breakdown', 'Tool Comparison'],
-      confidence: 86,
-    },
-    {
-      id: 'hook_3',
-      name: 'Curiosity Loop with Time Constraint',
-      frequency: '24% of analyzed sample',
-      description: 'Sets a clear stake: "In the next 8 minutes, we will configure an end-to-end autonomous agent."',
-      examples: videos.slice(4, 6).map((v) => `"${v.title}" hooks with time-bounded promise.`),
-      associatedFormats: ['Speedrun Workflow', 'Deep Dive'],
-      confidence: 84,
-    },
-  ];
-
-  // 7. Visual Pacing Map
-  const pacingMap: PacingMapPoint[] = [
-    { timeCode: '0:00 - 0:30', speed: 'FAST', description: 'Hook & thesis statement (1 cut / 2.5s)', relativeVelocity: 9 },
-    { timeCode: '0:30 - 1:45', speed: 'MODERATE', description: 'Contextual framing & problem background', relativeVelocity: 6 },
-    { timeCode: '1:45 - 5:00', speed: 'FAST', description: 'Rapid demonstration & high visual density steps', relativeVelocity: 8 },
-    { timeCode: '5:00 - 7:30', speed: 'MODERATE', description: 'Deep technical explanation & edge case handling', relativeVelocity: 5 },
-    { timeCode: '7:30 - 9:00', speed: 'FAST', description: 'Final assembly & dynamic output validation', relativeVelocity: 8 },
-    { timeCode: '9:00 - End', speed: 'SLOW', description: 'Concluding synthesis & companion video bridge', relativeVelocity: 4 },
-  ];
-
-  // 8. Production Patterns
-  const productionPatterns: ProductionPatternItem[] = [
-    {
-      id: 'prod_1',
-      name: 'Talking Head + Clean Screen Recording Hybrid',
-      frequency: '68% of videos',
-      description: 'Primary workflow: Studio-lit desk camera transitions into 4K screen recordings with active PiP camera in bottom corner.',
-      exampleVideos: videos.slice(0, 3).map((v) => v.title),
-      confidence: 94,
-    },
-    {
-      id: 'prod_2',
-      name: 'Full-Screen Code / Tool Canvas with Dynamic Zoom',
-      frequency: '22% of videos',
-      description: 'High-density technical walkthroughs where camera is completely removed to maximize screen readability.',
-      exampleVideos: videos.slice(3, 5).map((v) => v.title),
-      confidence: 90,
-    },
-    {
-      id: 'prod_3',
-      name: 'Multi-Tool Comparative Montage',
-      frequency: '10% of videos',
-      description: 'Side-by-side benchmark tests across 2-3 different AI frameworks or workflows with stopwatch overlays.',
-      exampleVideos: videos.slice(5, 7).map((v) => v.title),
-      confidence: 82,
-    },
-  ];
-
-  // 9. Observable Performance Patterns
+  // 9. Observable Performance Patterns — confidence normalized to percent;
+  // fallback computed from sample view distribution, not template claims.
+  const sortedByViews = [...videos].sort((a, b) => (b.viewCountNum || 0) - (a.viewCountNum || 0));
+  const topTitles = sortedByViews.slice(0, Math.max(1, Math.ceil(totalVideos / 4))).map((v) => v.title);
   const performanceObs: PerformancePatternObservation[] = (performanceObservations && performanceObservations.length > 0)
     ? performanceObservations.map((p) => ({
         category: p.type || 'Observable Pattern',
         observation: p.observation || 'Observed correlation in sample',
         sampleCorrelation: p.comparisonMetric || 'Present across sample',
         higherViewPattern: p.observation,
-        lowerViewPattern: p.note || 'Vague references without clear tool specificity',
-        confidence: p.confidence || 84,
+        lowerViewPattern: p.note || 'Weaker pattern in lower-view sample videos',
+        confidence: normalizeConfidence(p.confidence, 84),
       }))
     : [
         {
-          category: 'Title Specificity & Tool Anchoring',
-          observation: 'Within the analyzed sample, titles naming a specific tool and concrete numerical outcome appear more frequently among higher-view videos.',
-          sampleCorrelation: 'Positive correlation with specific outcome promises',
-          higherViewPattern: 'Titles with "[TOOL] + [VERIFIABLE BENEFIT]" formula',
-          middleViewPattern: 'General conceptual discussions',
-          lowerViewPattern: 'Abstract titles with vague references',
-          confidence: 86,
+          category: 'Top Quartile Titles',
+          observation: `Highest-viewed sample videos include: ${topTitles.slice(0, 3).join(' | ') || 'n/a'}.`,
+          sampleCorrelation: 'Computed from public view counts in sample',
+          higherViewPattern: topTitles[0] || 'n/a',
+          lowerViewPattern: sortedByViews[sortedByViews.length - 1]?.title || 'n/a',
+          confidence: 70,
         },
         {
-          category: 'Thumbnail Contrast & Subject Framing',
-          observation: 'Within the analyzed sample, thumbnails utilizing Template A (Subject right + high-contrast 3-word text left) appear in 70% of the top quartile by view count.',
-          sampleCorrelation: 'High consistency on top tier uploads',
-          higherViewPattern: 'Clean 2-color palette + visible face reaction',
-          lowerViewPattern: 'Crowded screenshot without clear visual hierarchy',
-          confidence: 88,
+          category: 'Format Duration',
+          observation: `Sample median duration is ${profile.typicalDuration} (${profile.label}, range ${profile.durationRange}).`,
+          sampleCorrelation: 'Computed from sample durations',
+          higherViewPattern: `Typical ${profile.typicalDuration} ${profile.isShorts ? 'Short' : 'video'}`,
+          lowerViewPattern: 'Durations far from the sample median',
+          confidence: 75,
         },
       ];
 
-  // 10. Repeatable Content Production Framework (8 steps)
+  // 10. Repeatable Content Production Framework (8 steps) — generic guidance
+  // adapted to the observed format/medium, labelled as guidance not observed fact.
+  const hookStage = stagesScaled[0];
   const productionFramework: ContentProductionFrameworkStep[] = [
     {
       stepNumber: 1,
       title: 'Topic Selection & Niche Anchor',
-      action: `Identify a high-friction pain point within ${niche?.subNiche || 'your domain'} where automation or streamlined workflow saves significant time.`,
-      channelInsightApplied: `Channel focuses on actionable solutions with immediate practical utility rather than theoretical commentary.`,
-      originalAdaptationTip: `Select a unique tool stack or problem relevant to your specific audience; do not replicate the exact project file.`,
+      action: `Pick a topic inside ${niche?.subNiche || 'the channel niche'} with a clear curiosity angle, matching the sample pillars.`,
+      channelInsightApplied: `Sample pillars: ${contentPillars.slice(0, 3).map((c) => c.name).join(', ') || niche?.subNiche || 'core niche'}.`,
+      originalAdaptationTip: 'Choose your own angle/example; do not copy a specific video topic-for-topic.',
     },
     {
       stepNumber: 2,
       title: 'Content Pillar Mapping',
-      action: `Classify the video under a primary pillar (e.g., ${contentPillars[0]?.name || 'Deep Dive Tutorial'}) to maintain audience expectation consistency.`,
-      channelInsightApplied: `${contentPillars[0]?.name || 'Core pillar'} represents ${contentPillars[0]?.percentage || 35}% of total channel output.`,
-      originalAdaptationTip: `Maintain a 60/40 ratio between core pillar videos and exploratory adjacent topics.`,
+      action: `Classify the video under a primary pillar (e.g., ${contentPillars[0]?.name || 'core pillar'}).`,
+      channelInsightApplied: `${contentPillars[0]?.name || 'Core pillar'} represents ${contentPillars[0]?.percentage || 0}% of sampled uploads.`,
+      originalAdaptationTip: 'Keep pillar mix roughly consistent so viewers know what to expect.',
     },
     {
       stepNumber: 3,
       title: 'Video Format Assignment',
-      action: `Select a proven format archetype: ${videoFormats[0]?.formatName || 'Step-by-Step Build'}.`,
-      channelInsightApplied: `Format dictates a structured 5-stage progression from hook to end-screen bridge.`,
-      originalAdaptationTip: `Structure your outline with strict milestone timestamps before beginning recording.`,
+      action: `Use the observed format: ${videoFormats[0]?.formatName || profile.label}, typical duration ${profile.typicalDuration}.`,
+      channelInsightApplied: `Sample median ${profile.typicalDuration}, range ${profile.durationRange} (${profile.label}).`,
+      originalAdaptationTip: `Outline beats scaled to ~${profile.typicalDuration}: ${stagesScaled.map((st) => st.name).join(' -> ')}.`,
     },
     {
       stepNumber: 4,
       title: 'Title Engineering (Formula Grounding)',
-      action: `Draft 5 title variations using the observed formula: "${formulas[0]?.formula || 'How to [RESULT] with [TOOL]'}" with original keywords.`,
-      channelInsightApplied: `Channel titles average ${titlePatterns?.averageTitleLength || 52} characters with clear benefit clarity.`,
-      originalAdaptationTip: `Ensure the promise is 100% fulfilled in the first 2 minutes of your video.`,
+      action: `Draft title variations using the observed formula: "${formulas[0]?.formula || '[Topic] + [Curiosity Angle]'}" with your own keywords.`,
+      channelInsightApplied: `Sample titles average ${titleStats.averageTitleLength} characters; ${titleStats.questionFormatsPercent}% contain a question mark.`,
+      originalAdaptationTip: profile.isShorts
+        ? 'Front-load the curiosity hook; Shorts titles are read in the feed, not searched.'
+        : 'Make the title promise match what the video actually delivers.',
     },
     {
       stepNumber: 5,
-      title: 'Thumbnail Composition Architecture',
-      action: `Design thumbnail using ${templates[0]?.name || 'Template A'} rules: 2-3 word bold text left, expressive subject/asset right, 8:1 contrast.`,
-      channelInsightApplied: `Maintains recognizable channel identity while maximizing mobile feed legibility.`,
-      originalAdaptationTip: `Use your own brand color palette and original screenshots/photos.`,
+      title: 'Thumbnail / First-Frame Composition',
+      action: profile.isShorts
+        ? `Design the opening frame like ${templates[0]?.name || 'the observed template'}: one focal subject, short hook text, high contrast.`
+        : `Design thumbnail using ${templates[0]?.name || 'the observed template'}: one focal subject, short hook text, high contrast.`,
+      channelInsightApplied: thumbnailPatterns?.composition || 'Observed template composition from sample thumbnails.',
+      originalAdaptationTip: 'Use your own visuals and palette; do not reuse the channel assets.',
     },
     {
       stepNumber: 6,
-      title: 'Hook Construction (0:00 - 0:25)',
-      action: `Record the opening with immediate outcome proof and zero fluff or generic intro motion graphics.`,
-      channelInsightApplied: `Channel achieves high initial engagement by showing completed output in the first 15 seconds.`,
-      originalAdaptationTip: `Script the first 45 seconds word-for-word to ensure high cut cadence and zero hesitation.`,
+      title: `Hook Construction (${hookStage.timing})`,
+      action: recipeTechniques[0],
+      channelInsightApplied: `Hook stage scaled to the ${profile.typicalDuration} typical duration.`,
+      originalAdaptationTip: profile.isShorts
+        ? 'Script the first 3 seconds word-for-word; swipe-away is decided there.'
+        : 'Script the opening tightly; no long intro before the premise.',
     },
     {
       stepNumber: 7,
       title: 'Paced Execution & Editing Recipe',
-      action: `Apply observed editing DNA: average 4-5s shot duration, dynamic zoom punch-ins on key lines, and background music ducked at -18dB.`,
-      channelInsightApplied: `Prevents visual monotony through frequent transitions between talking head, screen recording, and visual B-roll.`,
-      originalAdaptationTip: `Cut out all breath pauses, filler words, and stagnant cursor movements.`,
+      action: visualMix.observed
+        ? `Match observed medium (${primaryMedium}) and cadence: ${editingPatterns?.shotCutFrequency || 'as observed'}, ${editingPatterns?.approxShotDuration || 'shot length as observed'}.`
+        : `Produce in ${primaryMedium} with a new visual beat every few seconds (guidance — editing was not vision-observed).`,
+      channelInsightApplied: visualMix.observed
+        ? `Vision-observed medium: ${primaryMedium}.`
+        : 'Editing medium not vision-observed in this analysis.',
+      originalAdaptationTip: 'Cut dead air; keep captions readable on mobile.',
     },
     {
       stepNumber: 8,
-      title: 'Seamless Next-Video CTA Bridge',
-      action: `Conclude the video by presenting the exact next problem the viewer will face and pointing directly to companion video.`,
-      channelInsightApplied: `Channel avoids generic "please subscribe" monologues in favor of active session-duration building bridges.`,
-      originalAdaptationTip: `Link directly to a playlist or related deep dive on your channel.`,
+      title: profile.isShorts ? 'Loop Close' : 'Close & Next-Video Pointer',
+      action: recipeTechniques[recipeTechniques.length - 1],
+      channelInsightApplied: profile.isShorts
+        ? 'Shorts have no end screens; the close should loop or land the payoff cleanly.'
+        : 'Close briefly and point to a related video if relevant.',
+      originalAdaptationTip: 'Avoid a long generic outro.',
     },
   ];
 
@@ -458,7 +472,7 @@ export function buildDeterministicBlueprint(
         id: `evid_${idx}`,
         finding: e.finding,
         type: e.type,
-        confidence: e.confidence,
+        confidence: normalizeConfidence(e.confidence, 80),
         sourceVideos: e.evidence?.slice(0, 3) || videos.slice(0, 2).map((v) => v.title),
         observedData: `Extracted across sample of ${e.sampleSize || totalVideos} public channel videos.`,
       }))
@@ -498,16 +512,16 @@ export function buildDeterministicBlueprint(
 
   // 13. Channel DNA Scorecard
   const confidenceScorecard = {
-    overall: channelDNA?.confidence?.overall || 88,
-    nicheClarity: channelDNA?.confidence?.nicheConfidence || 92,
-    contentConsistency: channelDNA?.confidence?.patternConfidence || 84,
+    overall: normalizeConfidence(channelDNA?.confidence?.overall, 88),
+    nicheClarity: normalizeConfidence(channelDNA?.confidence?.nicheConfidence, 92),
+    contentConsistency: normalizeConfidence(channelDNA?.confidence?.patternConfidence, 84),
     thumbnailConsistency: 91,
     editingConsistency: 78,
     formatConsistency: 86,
   };
 
   const blueprint: ChannelBlueprint = {
-    heuristicFallbackSections: analysis.dataQuality?.heuristicFallbackSections ?? [],
+    heuristicFallbackSections: [...heuristicSections, ...synthesizedSections],
     id: `bp_${analysisId}_${Date.now()}`,
     analysisId,
     channelHandle: channel.handle,
@@ -519,9 +533,9 @@ export function buildDeterministicBlueprint(
       videosAnalyzed: totalVideos,
       analysisDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
       overallConfidence: confidenceScorecard.overall,
-      primaryNiche: niche?.primaryNiche || 'Technology & Productivity',
-      subNiche: niche?.subNiche || 'Workflow Automation',
-      targetAudience: niche?.targetAudience || 'Developers, creators, and entrepreneurs',
+      primaryNiche: niche?.primaryNiche || 'Unknown niche',
+      subNiche: niche?.subNiche || 'Unknown sub-niche',
+      targetAudience: niche?.targetAudience || 'General viewers',
       coreContentPillars: contentPillars.slice(0, 3).map((cp) => cp.name),
       primaryVideoFormats: videoFormats.slice(0, 3).map((vf) => vf.formatName),
     },
@@ -538,7 +552,7 @@ export function buildDeterministicBlueprint(
       ],
       audienceInterests: niche?.audienceInterests || ['Deep-Dive Explainers', 'Thought Experiments', 'Counter-Intuitive Mysteries'],
       channelPositioning: niche?.channelPositioning || `High-curiosity storytelling and structured breakdowns by ${channel.name}.`,
-      confidence: niche?.confidence || 92,
+      confidence: normalizeConfidence(niche?.confidence, 92),
       evidence: [
         niche?.explanation || `${totalVideos} public videos analyzed across ${channel.name} (${channel.handle}).`,
         `Recurring themes across sample: ${(titlePatterns?.commonWords || []).slice(0, 5).join(', ') || channel.name}.`,
@@ -566,108 +580,99 @@ export function buildDeterministicBlueprint(
       percentage: cp.percentage || Math.round((cp.videoCount / totalVideos) * 100),
       frequency: `${cp.percentage || 30}% of uploads`,
       exampleVideos: cp.exampleVideos || videos.slice(idx * 2, idx * 2 + 2).map((v) => v.title),
-      typicalFormat: videoFormats[idx % videoFormats.length]?.formatName || 'Step-by-Step Breakdown',
-      typicalTitlePattern: formulas[idx % formulas.length]?.formula || 'How to [RESULT] with [TOOL]',
+      typicalFormat: videoFormats[idx % videoFormats.length]?.formatName || profile.label,
+      typicalTitlePattern: formulas[idx % formulas.length]?.formula || '[Topic] + [Curiosity Angle]',
       typicalThumbnailPattern: templates[idx % templates.length]?.name || 'Template A',
-      typicalEditingPattern: 'Fast-paced screen recording with PiP talking head',
-      confidence: cp.confidence || 88,
+      typicalEditingPattern: primaryMedium,
+      confidence: normalizeConfidence(cp.confidence, 88),
     })),
     topicMap: primaryTopics,
-    videoFormats: videoFormats.map((vf, idx) => ({
+    videoFormats: (videoFormats.length > 0 ? videoFormats : [{
+      id: 'vf_0', formatName: profile.label, videoCount: totalVideos, percentage: 100,
+      exampleVideos: videos.slice(0, 2).map((v) => v.title), observableStructure: '',
+    }]).map((vf, idx) => ({
       id: vf.id || `vf_${idx}`,
       formatName: vf.formatName,
-      purpose: vf.observableStructure || 'Deliver high-density actionable value to viewers',
-      frequency: vf.percentage || 35,
-      typicalDuration: '10:45',
-      typicalStructure: 'Hook (0:20) -> Stakes (1:00) -> Step-by-Step Execution (7:30) -> Payoff & Bridge CTA',
-      typicalHook: hookPatterns[idx % hookPatterns.length]?.name || 'Immediate Outcome Proof',
-      typicalEditing: '4.2s shot length, cursor zoom-ins, dynamic text overlay highlights',
-      typicalThumbnail: templates[idx % templates.length]?.name || 'Template A',
-      typicalCTA: 'Specific recommendation for companion video on end screen',
+      purpose: vf.observableStructure && !/\b(?:\d+:)?\d{1,3}:\d{2}\b/.test(vf.observableStructure)
+        ? vf.observableStructure
+        : `${profile.label} format, typical duration ${profile.typicalDuration}`,
+      frequency: vf.percentage || Math.round(100 / Math.max(videoFormats.length, 1)),
+      typicalDuration: profile.typicalDuration,
+      typicalStructure: stagesScaled.map((st) => `${st.name} (${st.timing})`).join(' -> '),
+      typicalHook: hookPatterns[idx % Math.max(hookPatterns.length, 1)]?.name || 'Curiosity hook',
+      typicalEditing: visualMix.observed
+        ? `${primaryMedium}; ${editingPatterns?.approxShotDuration || 'shot length as observed'}`
+        : `${primaryMedium} (editing not vision-observed)`,
+      typicalThumbnail: templates[idx % Math.max(templates.length, 1)]?.name || 'Observed template',
+      typicalCTA: profile.isShorts ? 'Loop close / payoff (Shorts have no end screens)' : 'Brief close / related-video pointer',
       exampleVideos: vf.exampleVideos || videos.slice(idx, idx + 2).map((v) => v.title),
-      confidence: 86,
+      confidence: 85,
     })),
     titleSystem: {
       formulas,
-      avgLength: titlePatterns?.averageTitleLength || 52,
-      commonKeywords: titlePatterns?.commonWords || ['How to', 'AI', 'Build', 'Automate', 'Workflow', 'Fast'],
-      emotionalCuriosityPatterns: [
-        'Direct Outcome Clarity (How to achieve X)',
-        'Speed & Simplicity (in 10 minutes, with zero code)',
-        'Authority / Benchmark (I tested 10 tools, here is what worked)',
-      ],
-      questionPercent: titlePatterns?.questionFormatsPercent || 12,
-      numberPercent: titlePatterns?.numberFormatsPercent || 44,
-      capitalizationStyle: titlePatterns?.capitalizationStyle || 'Title Case with selective ALL-CAPS keywords',
+      avgLength: titleStats.averageTitleLength,
+      commonKeywords: titlePatterns?.commonWords || [],
+      emotionalCuriosityPatterns: titlePatterns?.curiosityPatterns || [],
+      questionPercent: titleStats.questionFormatsPercent,
+      numberPercent: titleStats.numberFormatsPercent,
+      capitalizationStyle: titleStats.capitalizationStyle,
       confidence: 90,
     },
     thumbnailSystem: {
       templates,
-      compositionRules: thumbnailPatterns?.composition || 'Rule of thirds: Subject anchored on one side; short high-contrast text on opposing side.',
-      colorRelationships: ['Dark slate backdrop (#080B12)', 'High-contrast white lettering (#FFFFFF)', 'Vibrant accent glow (#FF0000 or #6366F1)'],
-      visualHierarchy: '1. Subject face / reaction -> 2. 2-3 word bold text punchline -> 3. Contextual tool UI badge.',
-      recurringBadgesOrAccents: ['Tool logo badges in top corner', 'Vibrant neon directional arrows', 'Split-screen comparative dividers'],
+      compositionRules: thumbnailPatterns?.composition || 'One focal subject with short high-contrast hook text.',
+      colorRelationships: thumbnailPatterns?.colorPatterns?.length ? thumbnailPatterns.colorPatterns : ['High-contrast subject against background'],
+      visualHierarchy: thumbnailPatterns?.visualHierarchy || '1. Focal subject -> 2. Short hook text -> 3. Supporting context',
+      recurringBadgesOrAccents: thumbnailPatterns?.visualAccents?.length ? thumbnailPatterns.visualAccents : [],
       confidence: 92,
     },
     editingSystem,
     videoStructure: {
-      masterArc: 'HOOK -> CONTEXT/STAKES -> CORE DEMONSTRATION -> RESULT PROOF -> COMPANION VIDEO BRIDGE',
+      masterArc: stagesScaled.map((st) => st.name).join(' -> '),
       stages,
-      ctaPatterns: [
-        {
-          type: 'Companion Video Bridge',
-          timing: 'Final 20-30 seconds',
-          placement: 'Spoken verbally while pointing to on-screen end-card element',
-          wordingStyle: '"Now that you have built this workflow, watch this video next to automate the deployment."',
-        },
-        {
-          type: 'Resource Link in Description',
-          timing: 'Spoken at 3:00 minute mark during demonstration',
-          placement: 'Mid-roll verbal callout + pinned comment',
-          wordingStyle: '"I have linked the exact blueprint code in the top description below."',
-        },
-      ],
+      ctaPatterns: profile.isShorts
+        ? [{
+            type: 'Loop Close',
+            timing: stagesScaled[stagesScaled.length - 1].timing,
+            placement: 'Final seconds; payoff loops back to the opening hook',
+            wordingStyle: 'No end screen on Shorts — land the payoff or loop the hook',
+          }]
+        : [{
+            type: 'Close / Related Video Pointer',
+            timing: stagesScaled[stagesScaled.length - 1].timing,
+            placement: 'Final section of the video',
+            wordingStyle: 'Brief close; point to a related video where relevant',
+          }],
     },
     hookPatterns,
     pacing: {
-      overallCadence: pacing?.overallCadence || 'Fast to moderate with deliberate speed spikes during key technical milestones',
-      openingVelocity: 'High (1 visual change every 2.2 seconds in first 30 seconds)',
+      overallCadence: pacing?.overallCadence || (profile.isShorts ? 'Fast, dense short-form cadence' : 'Moderate long-form cadence'),
+      openingVelocity: pacing?.openingVelocity || `Hook lands in ${stagesScaled[0].timing} of a typical ${profile.typicalDuration} video`,
       pacingMap,
     },
     productionPatterns,
     performanceObservations: performanceObs,
     channelFormula: {
-      masterSequence: [
-        '1. HIGH-FRICTION TOPIC',
-        '2. IMMEDIATE OUTCOME HOOK (0:00 - 0:25)',
-        '3. STAKES & OLD VS. NEW CONTRAST (0:25 - 1:15)',
-        '4. MODULAR STEP-BY-STEP BUILD (1:15 - 8:30)',
-        '5. LIVE VERIFIABLE PAYOFF (8:30 - 10:15)',
-        '6. SEAMLESS COMPANION BRIDGE CTA (10:15 - 10:45)',
-      ],
-      explanation: `The channel operates on an observable "Prove-First, Build-Next, Bridge-Forward" content loop that maximizes viewer retention through uninterrupted momentum.`,
+      masterSequence: stagesScaled.map((st, i) => `${i + 1}. ${st.name} (${st.timing})`),
+      explanation: `Typical ${profile.typicalDuration} ${profile.isShorts ? 'Short' : 'video'} (sample range ${profile.durationRange}) in ${primaryMedium}, structured as ${stagesScaled.map((st) => st.name.toLowerCase()).join(' -> ')}.`,
     },
     productionFramework,
     originalAdaptationGuide: {
       principles: [
-        'Adopt the observable structural pacing (fast hook, modular steps) without replicating scripts or specific project ideas.',
-        'Use the title syntax structure ("How to [RESULT] with [TOOL]") populated with your own unique software tools and audience results.',
-        'Apply the 2-zone thumbnail composition formula (Subject + 3-word punchline) using your personal brand photography and color palette.',
-        'Respect intellectual property: Never copy exact titles, thumbnail assets, motion graphics animations, or spoken dialogue.',
+        `Adopt the structural pacing scaled to ~${profile.typicalDuration} without replicating scripts or specific topics.`,
+        `Use the observed title formula ("${formulas[0]?.formula || '[Topic] + [Curiosity Angle]'}") with your own topics.`,
+        `Produce in your own version of the observed medium (${primaryMedium}) with original visuals.`,
+        'Respect intellectual property: never copy exact titles, assets, animations, or dialogue.',
       ],
       doNots: [
         'DO NOT copy exact titles word-for-word from this channel.',
-        'DO NOT download, reuse, or modify the creator\'s thumbnails, video frames, or audio tracks.',
-        'DO NOT impersonate the creator\'s identity, personal backstory, or brand naming.',
-        'DO NOT re-upload or summarize their specific proprietary projects without substantial original commentary and distinct implementation.',
+        "DO NOT download, reuse, or modify the creator's thumbnails, frames, or audio.",
+        "DO NOT impersonate the creator's identity or branding.",
+        'DO NOT re-upload or summarize their specific videos without substantial original work.',
       ],
-      adaptationWalkthrough: [
-        '1. Select a problem in YOUR specific domain (e.g. Finance, Real Estate, Game Dev) that has high repetitive friction.',
-        '2. Build your own original tool/solution and verify that it works.',
-        '3. Apply the Hook formula: Show your working solution in the first 15 seconds of your recording.',
-        '4. Edit using rapid cut cadence (cut dead air, add punch-in zooms, spotlight key parameters).',
-        '5. Package with a high-contrast 2-zone thumbnail highlighting YOUR face and a 3-word benefit phrase.',
-      ],
+      adaptationWalkthrough: productionFramework.slice(0, 5).map(
+        (step) => `${step.stepNumber}. ${step.title}: ${step.action}`
+      ),
     },
     evidence: evidenceCitations,
     unknowns,
@@ -695,8 +700,13 @@ export async function generateAIEnrichedBlueprint(
 
   try {
     const ai = getAIProvider();
+    const profile = deriveFormatProfile(analysis.videos || []);
+    const visualMix = deriveVisualMix(analysis.editingPatterns);
 
     const systemInstruction = `You are the Lead Channel Reverse-Engineering Architect for ChannelDNA.
+FORMAT FACTS (computed from the sample, non-negotiable): typical duration ${profile.typicalDuration} (median), range ${profile.durationRange}, format ${profile.label}. Primary visual medium: ${visualMix.primaryMedium || 'not vision-observed'}.
+- Every timestamp you write must fit inside ${profile.typicalDuration}.
+${profile.isShorts ? '- This is a Shorts channel: NEVER mention end screens, talking head, screen recording, cursor, code, companion-video bridges, or multi-minute structures unless the dataset explicitly shows them.' : '- Do not invent production layers (talking head, screen recording) that the dataset does not show.'}
 Your mission is to synthesize all accumulated analytical vectors (niche, audience, content pillars, title syntax, thumbnail systems, editing DNA, video structure, pacing, performance observations, evidence) into a master, production-grade Channel Reverse-Engineering Blueprint.
 
 CRITICAL INSTRUCTIONS & ANALYST COMMANDMENTS:
@@ -730,10 +740,19 @@ Respond with a clean JSON object enriching positioning, audience, channelFormula
     });
 
     if (enriched && typeof enriched === 'object') {
-      if (enriched.positioning) baseBlueprint.positioning = { ...baseBlueprint.positioning, ...enriched.positioning };
-      if (enriched.audience) baseBlueprint.audience = { ...baseBlueprint.audience, ...enriched.audience };
-      if (enriched.channelFormula) baseBlueprint.channelFormula = { ...baseBlueprint.channelFormula, ...enriched.channelFormula };
-      if (enriched.originalAdaptationGuide) baseBlueprint.originalAdaptationGuide = { ...baseBlueprint.originalAdaptationGuide, ...enriched.originalAdaptationGuide };
+      // Reject enriched sections that contradict sample format facts
+      // (timestamps beyond the videos, or Shorts-impossible template claims).
+      const forbidden = profile.isShorts
+        ? /end[- ]screen|talking head|screen recording|cursor|companion video|autonomous agent/i
+        : /autonomous agent/i;
+      const clean = (v: any) => {
+        const text = JSON.stringify(v ?? '');
+        return !forbidden.test(text) && !textExceedsDuration(text, profile);
+      };
+      if (enriched.positioning && clean(enriched.positioning)) baseBlueprint.positioning = { ...baseBlueprint.positioning, ...enriched.positioning };
+      if (enriched.audience && clean(enriched.audience)) baseBlueprint.audience = { ...baseBlueprint.audience, ...enriched.audience };
+      if (enriched.channelFormula && clean(enriched.channelFormula)) baseBlueprint.channelFormula = { ...baseBlueprint.channelFormula, ...enriched.channelFormula };
+      if (enriched.originalAdaptationGuide && clean(enriched.originalAdaptationGuide)) baseBlueprint.originalAdaptationGuide = { ...baseBlueprint.originalAdaptationGuide, ...enriched.originalAdaptationGuide };
     }
   } catch (err) {
     console.error("[BlueprintEngine] AI Enrichment fallback to deterministic blueprint:", err);
@@ -760,9 +779,12 @@ export async function regenerateBlueprintSection(
   try {
     const ai = getAIProvider();
 
+    const regenProfile = deriveFormatProfile(analysis?.videos || []);
     const systemInstruction = `You are the Lead Channel Reverse-Engineering Architect. Regenerate the specified section '${sectionKey}' for channel ${blueprint.channelName} (${blueprint.channelHandle}).
+FORMAT FACTS: typical duration ${regenProfile.typicalDuration}, range ${regenProfile.durationRange}, format ${regenProfile.label}. Timestamps must fit the typical duration.${regenProfile.isShorts ? ' Shorts channel: never claim end screens, talking head, screen recording, cursor, or companion-video bridges.' : ''}
 Rules:
 - Strictly evidence-based.
+- Confidence values are percents 0-100, never fractions.
 - No hallucinations or private Studio claims.
 - Return structured JSON matching the section structure.
 - Adhere to the user's specific instruction if provided: "${customPrompt || 'Make comprehensive, detailed, and evidence-grounded'}".`;
@@ -983,7 +1005,7 @@ ${bp.thumbnailSystem.templates
 ## 7. Editing DNA System & Master Recipe
 - **Cut Frequency:** ${bp.editingSystem.cutFrequency}
 - **Average Shot Duration:** ${bp.editingSystem.approxShotDuration}
-- **Visual Mix:** ${bp.editingSystem.screenRecordingPercent}% Screen Recording | ${bp.editingSystem.bRollPercent}% B-Roll | ${bp.editingSystem.talkingHeadPercent}% Talking Head
+- **Visual Mix (vision-observed layers only):** ${bp.editingSystem.screenRecordingPercent}% Screen Recording | ${bp.editingSystem.bRollPercent}% B-Roll | ${bp.editingSystem.talkingHeadPercent}% Talking Head${bp.editingSystem.screenRecordingPercent === 0 && bp.editingSystem.talkingHeadPercent === 0 && bp.editingSystem.bRollPercent === 0 ? ' (no screen/talking-head/B-roll layer observed; see production patterns for the actual medium)' : ''}
 - **Jump Cuts:** ${bp.editingSystem.jumpCuts}
 - **Zooms:** ${bp.editingSystem.zooms}
 - **Sound Design & Music:** ${bp.editingSystem.soundEffects}; Music ducked at ${bp.editingSystem.musicAndDucking}

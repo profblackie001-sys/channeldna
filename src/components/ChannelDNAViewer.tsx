@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Dna, Copy, Download, Check, ShieldCheck, Filter, FileCode } from 'lucide-react';
 import { ChannelDNA, EvidenceItem } from '../types';
+import { formatConfidencePercent } from '../formatProfile';
 
 interface ChannelDNAViewerProps {
   channelDNA: ChannelDNA;
@@ -179,7 +180,7 @@ export const ChannelDNAViewer: React.FC<ChannelDNAViewerProps> = ({
                       {item.type}
                     </span>
                     <span className="text-xs font-mono text-[#94A3B8]">
-                      Confidence: {Math.round(item.confidence * 100)}% • Sample: {item.sampleSize}
+                      Confidence: {formatConfidencePercent(item.confidence)} • Sample: {item.sampleSize}
                     </span>
                   </div>
 

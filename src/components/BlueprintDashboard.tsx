@@ -5,6 +5,7 @@ import {
   SavedInsight,
   VideoItem,
 } from '../types';
+import { formatConfidencePercent, normalizeConfidence } from '../formatProfile';
 import {
   Sparkles,
   FileText,
@@ -595,7 +596,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                       <div className="px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-center">
                         <div className="text-[10px] font-mono text-emerald-400">Sample Confidence</div>
                         <div className="text-base font-mono font-bold text-emerald-300">
-                          {blueprint.confidence.overall}%
+                          {formatConfidencePercent(blueprint.confidence.overall)}
                         </div>
                       </div>
                     </div>
@@ -614,11 +615,11 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
 
                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                       {[
-                        { label: 'Niche Clarity', score: blueprint.confidence.nicheClarity },
-                        { label: 'Content Consistency', score: blueprint.confidence.contentConsistency },
-                        { label: 'Thumbnail System', score: blueprint.confidence.thumbnailConsistency },
-                        { label: 'Editing Cadence', score: blueprint.confidence.editingConsistency },
-                        { label: 'Format Rigor', score: blueprint.confidence.formatConsistency },
+                        { label: 'Niche Clarity', score: normalizeConfidence(blueprint.confidence.nicheClarity) },
+                        { label: 'Content Consistency', score: normalizeConfidence(blueprint.confidence.contentConsistency) },
+                        { label: 'Thumbnail System', score: normalizeConfidence(blueprint.confidence.thumbnailConsistency) },
+                        { label: 'Editing Cadence', score: normalizeConfidence(blueprint.confidence.editingConsistency) },
+                        { label: 'Format Rigor', score: normalizeConfidence(blueprint.confidence.formatConsistency) },
                       ].map((item, i) => (
                         <div
                           key={i}
@@ -663,7 +664,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                       onClick={() => openEvidenceFor('Niche')}
                       className="px-2.5 py-1 text-[11px] font-semibold text-[#6366F1] bg-[#6366F1]/10 rounded-lg border border-[#6366F1]/20 transition-colors cursor-pointer"
                     >
-                      Evidence ({blueprint.niche.confidence}%)
+                      Evidence ({formatConfidencePercent(blueprint.niche.confidence)})
                     </button>
                   </div>
                 </div>
@@ -837,7 +838,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                     onClick={() => openEvidenceFor('Title')}
                     className="px-2.5 py-1 text-[11px] font-semibold text-[#6366F1] bg-[#6366F1]/10 rounded-lg border border-[#6366F1]/20 transition-colors cursor-pointer"
                   >
-                    Evidence ({blueprint.titleSystem.confidence}%)
+                    Evidence ({formatConfidencePercent(blueprint.titleSystem.confidence)})
                   </button>
                 </div>
 
@@ -921,7 +922,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                     onClick={() => openEvidenceFor('Thumbnail')}
                     className="px-2.5 py-1 text-[11px] font-semibold text-[#6366F1] bg-[#6366F1]/10 rounded-lg border border-[#6366F1]/20 transition-colors cursor-pointer"
                   >
-                    Evidence ({blueprint.thumbnailSystem.confidence}%)
+                    Evidence ({formatConfidencePercent(blueprint.thumbnailSystem.confidence)})
                   </button>
                 </div>
 
@@ -945,7 +946,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                     onClick={() => openEvidenceFor('Editing')}
                     className="px-2.5 py-1 text-[11px] font-semibold text-[#6366F1] bg-[#6366F1]/10 rounded-lg border border-[#6366F1]/20 transition-colors cursor-pointer"
                   >
-                    Evidence ({blueprint.editingSystem.confidence}%)
+                    Evidence ({formatConfidencePercent(blueprint.editingSystem.confidence)})
                   </button>
                 </div>
 
@@ -1137,7 +1138,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                       <div className="flex items-center justify-between">
                         <h4 className="text-xs font-bold text-white">{po.category}</h4>
                         <span className="text-[10px] font-mono text-emerald-400 font-bold">
-                          Confidence: {po.confidence}%
+                          Confidence: {formatConfidencePercent(po.confidence)}
                         </span>
                       </div>
                       <p className="text-xs text-[#CBD5E1] leading-relaxed">

@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { WorkspaceTab, ChannelAnalysisResult } from '../types';
+import { formatConfidencePercent } from '../formatProfile';
 import { NicheCard } from './NicheCard';
 import { ThumbnailGallery } from './ThumbnailGallery';
 import { EditingTimeline } from './EditingTimeline';
@@ -357,7 +358,7 @@ export const VectorDetailView: React.FC<VectorDetailViewProps> = ({
                   {obs.type} Correlation
                 </span>
                 <span className="text-xs font-mono text-[#10B981]">
-                  Confidence: {Math.round(obs.confidence * 100)}%
+                  Confidence: {formatConfidencePercent(obs.confidence)}
                 </span>
               </div>
               <p className="text-sm font-semibold text-[#F8FAFC]">

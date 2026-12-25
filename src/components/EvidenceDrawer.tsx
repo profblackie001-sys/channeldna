@@ -1,5 +1,6 @@
 import React from 'react';
 import { EvidenceCitationItem } from '../types';
+import { formatConfidencePercent } from '../formatProfile';
 import { X, ShieldCheck, Video, Database, AlertCircle, Sparkles } from 'lucide-react';
 
 interface EvidenceDrawerProps {
@@ -84,7 +85,7 @@ export const EvidenceDrawer: React.FC<EvidenceDrawerProps> = ({
                     {item.type || 'OBSERVED PATTERN'}
                   </span>
                   <span className="text-[11px] font-mono text-[#94A3B8]">
-                    Confidence: <strong className="text-white">{item.confidence}%</strong>
+                    Confidence: <strong className="text-white">{formatConfidencePercent(item.confidence)}</strong>
                   </span>
                 </div>
 
