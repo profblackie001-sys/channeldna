@@ -26,6 +26,16 @@ const WHOP_PRO_CHECKOUT_URL = 'https://whop.com/checkout/plan_x4jXFG2ZCnxPr';
 type FeatureRow = { text: React.ReactNode; included: boolean; strong?: boolean };
 
 /**
+ * Both paid CTAs share one filled-accent style so neither plan looks
+ * disabled/secondary; "Most Popular" is what distinguishes Creator.
+ * Free/Active Plan stays muted.
+ */
+const PAID_CTA_CLASS =
+  'mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-[#5E6AD2] hover:bg-[#4C58B8] text-white whitespace-nowrap';
+const ACTIVE_PLAN_CLASS =
+  'mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold bg-white/[0.08] text-[#A8A8B0] border border-white/10 cursor-default whitespace-nowrap';
+
+/**
  * Every tier renders the SAME number of rows in the SAME categories
  * (analyses, sampling, chat, reasoning, exports, vision, tracking,
  * packs, API, priority) so cards stay content-balanced with no void
@@ -394,7 +404,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 id="btn-upgrade-creator"
                 type="button"
                 disabled
-                className="mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold bg-white/[0.08] text-[#A8A8B0] border border-white/10 cursor-default whitespace-nowrap"
+                className={ACTIVE_PLAN_CLASS}
               >
                 Active Plan
               </button>
@@ -404,7 +414,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 href={creatorCheckoutHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-[#5E6AD2] hover:bg-[#4C58B8] text-white whitespace-nowrap"
+                className={PAID_CTA_CLASS}
               >
                 <span>Get Creator ({fmt(creatorPrice)}/mo)</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -453,7 +463,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 id="btn-upgrade-pro"
                 type="button"
                 disabled
-                className="mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold bg-white/[0.08] text-[#A8A8B0] border border-white/10 cursor-default whitespace-nowrap"
+                className={ACTIVE_PLAN_CLASS}
               >
                 Active Plan
               </button>
@@ -463,7 +473,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                 href={proCheckoutHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-6 w-full py-3 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.14] text-white whitespace-nowrap"
+                className={PAID_CTA_CLASS}
               >
                 <span>Get Pro ({fmt(proPrice)}/mo)</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
