@@ -48,7 +48,8 @@ const DEFAULT_STEPS: AnalysisProgressStep[] = [
   { id: '3', label: 'Collecting Representative Video Sample', status: 'pending' },
   { id: '4', label: 'Classifying Niche, Content Pillars & Formats', status: 'pending' },
   { id: '5', label: 'Deconstructing Title Formulas & Thumbnail Systems', status: 'pending' },
-  { id: '6', label: 'Synthesizing Channel DNA & Strategy Playbook', status: 'pending' },
+  { id: '6', label: 'Inspecting Video Frames (Vision Evidence)', status: 'pending' },
+  { id: '7', label: 'Synthesizing Channel DNA & Strategy Playbook', status: 'pending' },
 ];
 
 // Restore last view + analysis on reload instead of always landing fresh.
@@ -88,7 +89,7 @@ function AppContent() {
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
   const [progressSteps, setProgressSteps] = useState<AnalysisProgressStep[]>(DEFAULT_STEPS);
-  const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [analysisStartedAt, setAnalysisStartedAt] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [analysisResult, setAnalysisResult] = useState<ChannelAnalysisResult | null>(
@@ -309,23 +310,15 @@ function AppContent() {
     // Reset steps
     const steps = DEFAULT_STEPS.map((s) => ({ ...s, status: 'pending' as const }));
     setProgressSteps(steps);
-    setCurrentStepIndex(0);
-
-    // Step progression timer
-    const stepInterval = setInterval(() => {
-      setCurrentStepIndex((prev) => {
-        if (prev < steps.length - 1) return prev + 1;
-        return prev;
-      });
-    }, 1200);
+    // Progress is elapsed-time based (asymptotic, capped <100%) in
+    // AnalysisProgressBar; no fake step timer racing to the last step.
+    setAnalysisStartedAt(Date.now());
 
     try {
       // 1. Check 24h shared Firestore channel cache first (skip for explicit Deep mode)
       if (newSettings.depth !== 'Deep') {
         const cacheHit = await getSharedChannelCache(url, newSettings.videoCount);
         if (cacheHit?.analysis) {
-          clearInterval(stepInterval);
-          setCurrentStepIndex(DEFAULT_STEPS.length - 1);
           setAnalysisResult(cacheHit.analysis);
           saveAnalysisToHistory(cacheHit.analysis);
           void syncAnalysisToCloud(cacheHit.analysis);
@@ -339,7 +332,6 @@ function AppContent() {
 
       // 2. Enforce monthly analysis allowance before hitting live backend
       if (!canAnalyze) {
-        clearInterval(stepInterval);
         setIsLoading(false);
         setLoadingMessage('');
         setErrorMessage('Monthly channel analysis limit reached.');
@@ -357,8 +349,6 @@ function AppContent() {
           persistedRemaining: subscription?.credits?.analysesRemaining,
         }),
       });
-
-      clearInterval(stepInterval);
 
       if (response.status === 401) {
         setIsLoading(false);
@@ -382,7 +372,6 @@ function AppContent() {
       }
 
       const data: ChannelAnalysisResult = await response.json();
-      setCurrentStepIndex(DEFAULT_STEPS.length - 1);
       setAnalysisResult(data);
       saveAnalysisToHistory(data);
       void syncAnalysisToCloud(data);
@@ -395,7 +384,6 @@ function AppContent() {
         setLoadingMessage('');
       }, 500);
     } catch (err: any) {
-      clearInterval(stepInterval);
       console.error("Analysis execution error:", err);
       setErrorMessage(err.message || 'Failed to complete channel reverse-engineering.');
       setIsLoading(false);
@@ -581,7 +569,7 @@ function AppContent() {
             analysis={analysisResult}
             isAnalyzing={isLoading}
             progressSteps={progressSteps}
-            currentStepIndex={currentStepIndex}
+            analysisStartedAt={analysisStartedAt}
             errorMessage={errorMessage}
             onBackToDashboard={() => setCurrentView('landing')}
             onReanalyze={() => handleStartAnalysis(channelUrl, settings)}

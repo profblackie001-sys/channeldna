@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ChannelAnalysisResult,
   ChannelBlueprint,
@@ -48,7 +48,8 @@ import { BlueprintChatDrawer } from './BlueprintChatDrawer';
 import { useCloudSync } from '../context/CloudSyncContext';
 import { toValidDocId } from '../firebase';
 import { authFetch } from '../utils/authFetch';
-import { isCurrentBlueprint } from '../analysisVersion';
+import { BLUEPRINT_SCHEMA_VERSION, isCurrentBlueprint } from '../analysisVersion';
+import { shouldAutoGenerateBlueprint } from '../analysisProgress';
 
 interface BlueprintDashboardProps {
   analysis: ChannelAnalysisResult;
@@ -85,13 +86,31 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
   const channelId = analysis.channel.id || analysis.channel.handle.replace('@', '');
   const { user, cloudBlueprints, syncBlueprintToCloud } = useCloudSync();
   const validBpId = toValidDocId(channelId);
+  // Auto-generate once per analysis+schema when entering the tab with no
+  // current blueprint. Generation consumes feature quota, so guards matter:
+  // wait for cloud+server cache check, single in-flight, one attempt per key.
+  const autoKey = `${channelId}:${analysis.channel.analyzedAt || ''}:bpv${BLUEPRINT_SCHEMA_VERSION}`;
+  const [loadCheckedKey, setLoadCheckedKey] = useState<string | null>(null);
+  const [generationError, setGenerationError] = useState<string | null>(null);
+  const generationInFlightRef = useRef(false);
+  const autoAttemptedKeyRef = useRef<string | null>(null);
+  const cloudBlueprintsRef = useRef(cloudBlueprints);
+  cloudBlueprintsRef.current = cloudBlueprints;
 
-  // Load existing blueprint from Cloud Sync first, then server endpoint
+  // Load existing blueprint from Cloud Sync first, then server endpoint.
+  // loadCheckedKey only set after both checks, so auto-generation below
+  // never races a cached blueprint (generation consumes quota).
   useEffect(() => {
     let isMounted = true;
-    const syncedBp = cloudBlueprints[validBpId];
+    // Channel changed while mounted: drop the previous channel's blueprint
+    // so it neither displays nor blocks auto-generation for the new one.
+    setBlueprint((prev) =>
+      prev && prev.analysisId !== channelId && prev.channelHandle !== analysis.channel.handle
+        ? null
+        : prev
+    );
+    const syncedBp = cloudBlueprintsRef.current[validBpId];
     if (syncedBp && isCurrentBlueprint(syncedBp)) {
-      // Never let a cloud snapshot overwrite a newer locally generated blueprint.
       setBlueprint((prev) => {
         if (prev && isCurrentBlueprint(prev)) {
           const prevTs = Date.parse(prev.updatedAt || prev.createdAt || '') || 0;
@@ -100,10 +119,10 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
         }
         return syncedBp;
       });
+      setLoadCheckedKey(autoKey);
       return;
     }
-    // Stale (pre-fix) cloud blueprint: ignore it; user regenerates from analysis.
-
+    // Stale (pre-fix) cloud blueprint: ignore it; auto-regenerate from analysis.
     const fetchBlueprint = async () => {
       try {
         const res = await authFetch(`/api/blueprint/${channelId}`);
@@ -112,17 +131,42 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
           if (isMounted && isCurrentBlueprint(data)) setBlueprint(data);
         }
       } catch (e) {
-        console.warn('No cached blueprint found, awaiting manual or auto generation.');
+        console.warn('No cached blueprint found; auto-generation will run.');
+      } finally {
+        // Grace window for the cloud snapshot listener to deliver a cached
+        // blueprint before we spend quota generating a duplicate.
+        setTimeout(() => {
+          if (isMounted) setLoadCheckedKey(autoKey);
+        }, user ? 1500 : 0);
       }
     };
-    fetchBlueprint();
+    void fetchBlueprint();
     return () => {
       isMounted = false;
     };
-  }, [channelId, validBpId, cloudBlueprints]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [channelId, validBpId, autoKey]);
+
+  // Cloud snapshot arriving after the initial check still wins over
+  // auto-generation if it is current and newer.
+  useEffect(() => {
+    const syncedBp = cloudBlueprints[validBpId];
+    if (!syncedBp || !isCurrentBlueprint(syncedBp)) return;
+    setBlueprint((prev) => {
+      if (prev && isCurrentBlueprint(prev)) {
+        const prevTs = Date.parse(prev.updatedAt || prev.createdAt || '') || 0;
+        const syncedTs = Date.parse(syncedBp.updatedAt || syncedBp.createdAt || '') || 0;
+        if (prevTs >= syncedTs) return prev;
+      }
+      return syncedBp;
+    });
+  }, [cloudBlueprints, validBpId]);
 
   // Master Generator Handler with SSE streaming
   const handleGenerateBlueprint = async () => {
+    if (generationInFlightRef.current) return;
+    generationInFlightRef.current = true;
+    setGenerationError(null);
     setIsGenerating(true);
     setGenerationPercent(5);
     setGenerationStep('Collecting Channel DNA & Evidence vectors...');
@@ -138,6 +182,10 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
         }),
       });
 
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `Blueprint generation failed (${res.status}).`);
+      }
       if (!res.body) {
         throw new Error('No streaming response body received');
       }
@@ -160,7 +208,8 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
               const data = JSON.parse(line.slice(6));
               if (data.type === 'progress') {
                 setGenerationStep(data.step);
-                setGenerationPercent(data.percent);
+                // Cap below 100 until the complete event lands.
+                setGenerationPercent(Math.min(94, data.percent));
               } else if (data.type === 'complete') {
                 setBlueprint(data.blueprint);
                 if (user && data.blueprint) {
@@ -185,34 +234,36 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
       }
     } catch (err: any) {
       console.error('Blueprint generation error:', err);
-      // Fallback to fast synchronous endpoint if SSE fails
-      try {
-        const fallbackRes = await authFetch('/api/blueprint/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ analysis, analysisId: channelId, stream: false }),
-        });
-        if (fallbackRes.ok) {
-          const fbData = await fallbackRes.json();
-          setBlueprint(fbData.blueprint);
-          if (user && fbData.blueprint) {
-            void syncBlueprintToCloud(
-              {
-                id: analysis.channel.id || analysis.channel.handle,
-                handle: analysis.channel.handle,
-                name: analysis.channel.name,
-              },
-              fbData.blueprint
-            );
-          }
-        }
-      } catch (fbErr) {
-        console.error('Fallback generation also failed:', fbErr);
-      }
+      // No automatic fallback retry: the generate endpoint consumes feature
+      // quota per call, so a silent second call double-charges the user.
+      setGenerationError(
+        err?.message || 'Blueprint generation failed. Use Generate to retry.'
+      );
     } finally {
+      generationInFlightRef.current = false;
       setIsGenerating(false);
     }
   };
+
+  // Auto-generate on first enter when analysis exists and no current
+  // blueprint was found in cloud/server cache. One attempt per autoKey;
+  // manual Regenerate remains available afterwards.
+  const generateRef = useRef(handleGenerateBlueprint);
+  generateRef.current = handleGenerateBlueprint;
+  useEffect(() => {
+    if (
+      shouldAutoGenerateBlueprint({
+        loadChecked: loadCheckedKey === autoKey,
+        hasCurrentBlueprint: !!blueprint && isCurrentBlueprint(blueprint),
+        isGenerating,
+        attemptedKey: autoAttemptedKeyRef.current,
+        autoKey,
+      })
+    ) {
+      autoAttemptedKeyRef.current = autoKey;
+      void generateRef.current();
+    }
+  }, [loadCheckedKey, autoKey, blueprint, isGenerating]);
 
   // Copy Blueprint to Clipboard
   const handleCopyBlueprint = async () => {
@@ -1541,10 +1592,18 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
               </div>
               <div>
                 <h3 className="text-lg font-bold text-white">
-                  Channel Reverse-Engineering Blueprint
+                  {isGenerating
+                    ? 'Generating your blueprint...'
+                    : loadCheckedKey !== autoKey
+                      ? 'Loading blueprint...'
+                      : 'Channel Reverse-Engineering Blueprint'}
                 </h3>
                 <p className="text-xs text-[#A8A8B0] mt-2 leading-relaxed">
-                  Synthesize {analysis.channel.name}'s niche positioning, content pillars, title syntax, thumbnail rules, editing recipe, and production framework into a comprehensive 21-section blueprint.
+                  {generationError
+                    ? generationError
+                    : isGenerating
+                      ? `Synthesizing ${analysis.channel.name}'s niche positioning, content pillars, title syntax, thumbnail rules, editing recipe, and production framework. This starts automatically — no need to click anything.`
+                      : `Synthesize ${analysis.channel.name}'s niche positioning, content pillars, title syntax, thumbnail rules, editing recipe, and production framework into a comprehensive 21-section blueprint.`}
                 </p>
               </div>
 
@@ -1558,7 +1617,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                 ) : (
                   <Sparkles className="w-4 h-4 text-amber-300" />
                 )}
-                <span>Generate Master Channel Blueprint</span>
+                <span>{generationError ? 'Retry Blueprint Generation' : 'Generate Master Channel Blueprint'}</span>
               </button>
             </div>
           )}

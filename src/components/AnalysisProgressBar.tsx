@@ -1,40 +1,62 @@
-import React from 'react';
-import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Loader2, CheckCircle2, Clock } from 'lucide-react';
 import { AnalysisProgressStep } from '../types';
+import {
+  formatElapsed,
+  progressHintForElapsed,
+  progressPercentForElapsed,
+  stepIndexForElapsed,
+} from '../analysisProgress';
 
 interface AnalysisProgressBarProps {
   steps: AnalysisProgressStep[];
-  currentStepIndex: number;
   channelInput: string;
+  /** Epoch ms when the analysis request started; survives tab remounts. */
+  startedAt: number | null;
 }
 
 export const AnalysisProgressBar: React.FC<AnalysisProgressBarProps> = ({
   steps,
-  currentStepIndex,
   channelInput,
+  startedAt,
 }) => {
-  const percent = Math.min(100, Math.round(((currentStepIndex + 1) / steps.length) * 100));
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, []);
+
+  const elapsedMs = startedAt ? Math.max(0, now - startedAt) : 0;
+  // Never 100% before the response returns: percent is asymptotic, capped.
+  const percent = progressPercentForElapsed(elapsedMs);
+  const currentStepIndex = stepIndexForElapsed(elapsedMs, steps.length);
 
   return (
     <div
       id="analysis-progress-card"
       className="bg-[#141416] border border-white/[0.12] rounded-2xl p-6 sm:p-8 max-w-2xl mx-auto shadow-[0_20px_50px_rgba(0,0,0,0.5)] space-y-6"
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/[0.1]">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/[0.1] shrink-0">
             <Loader2 className="w-5 h-5 text-[#9BA3E8] animate-spin" />
           </div>
-          <div>
+          <div className="min-w-0">
             <span className="text-xs font-mono uppercase text-[#9BA3E8] font-bold">
               Analysis Engine Running
             </span>
-            <h3 className="text-base sm:text-lg font-bold text-[#FAFAFA]">
+            <h3 className="text-base sm:text-lg font-bold text-[#FAFAFA] truncate">
               Reverse-Engineering "{channelInput}"
             </h3>
           </div>
         </div>
-        <span className="text-lg font-mono font-bold text-[#10B981]">{percent}%</span>
+        <div className="text-right shrink-0">
+          <span className="text-lg font-mono font-bold text-[#10B981]">{percent}%</span>
+          <div className="flex items-center justify-end gap-1 text-xs font-mono text-[#8F8F98]">
+            <Clock className="w-3 h-3" />
+            <span>{formatElapsed(elapsedMs)} elapsed</span>
+          </div>
+        </div>
       </div>
 
       {/* Progress Bar Track */}
@@ -44,6 +66,8 @@ export const AnalysisProgressBar: React.FC<AnalysisProgressBarProps> = ({
           style={{ width: `${percent}%` }}
         />
       </div>
+
+      <p className="text-xs text-[#A8A8B0]">{progressHintForElapsed(elapsedMs)}</p>
 
       {/* Steps List */}
       <div className="space-y-2.5 pt-2">
@@ -73,7 +97,7 @@ export const AnalysisProgressBar: React.FC<AnalysisProgressBarProps> = ({
                 <span className="font-medium">{step.label}</span>
               </div>
               <span className="text-xs font-mono text-[#8F8F98]">
-                {step.detail || (isDone ? 'Completed' : isCurrent ? 'Computing...' : 'Pending')}
+                {step.detail || (isDone ? 'Completed' : isCurrent ? 'Working...' : 'Pending')}
               </span>
             </div>
           );

@@ -27,7 +27,7 @@ interface AnalysisWorkspaceProps {
   analysis: ChannelAnalysisResult | null;
   isAnalyzing: boolean;
   progressSteps: AnalysisProgressStep[];
-  currentStepIndex: number;
+  analysisStartedAt: number | null;
   errorMessage: string | null;
   onBackToDashboard: () => void;
   onReanalyze: () => void;
@@ -41,7 +41,7 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
   analysis,
   isAnalyzing,
   progressSteps,
-  currentStepIndex,
+  analysisStartedAt,
   errorMessage,
   onBackToDashboard,
   onReanalyze,
@@ -140,7 +140,7 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                   <div className="py-12">
                     <AnalysisProgressBar
                       steps={progressSteps}
-                      currentStepIndex={currentStepIndex}
+                      startedAt={analysisStartedAt}
                       channelInput={channelHandle}
                     />
                   </div>
