@@ -18,6 +18,7 @@ import { AnalysisSettings, VideoCountOption, AnalysisDepth } from '../types';
 import { useSubscription } from '../context/SubscriptionContext';
 import { useCloudSync } from '../context/CloudSyncContext';
 import { validateChannelInput } from '../channelInput';
+import { detectNigerianLocale, formatApproxNgn } from '../pricingLocale';
 
 interface LandingHeroProps {
   onStartAnalysis: (url: string, settings: AnalysisSettings) => void;
@@ -32,7 +33,12 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
   loadingMessage,
   onOpenAuthPage,
 }) => {
-  const { subscription, isPaid, isCreator, isPro, analysesLeft, openPricingModal } = useSubscription();
+  const { subscription, plans, isPaid, isCreator, isPro, analysesLeft, openPricingModal } = useSubscription();
+  // Nigerian visitors see approximate naira equivalents (Whop charges in
+  // naira at checkout); USD stays primary. See pricingLocale.ts.
+  const isNigerian = detectNigerianLocale();
+  const creatorPrice = plans?.find((pl) => pl.id === 'creator')?.price?.month ?? 7.99;
+  const proPrice = plans?.find((pl) => pl.id === 'pro')?.price?.month ?? 14.99;
   const { user, signOutCloud } = useCloudSync();
   const [urlInput, setUrlInput] = useState('');
   const [inputError, setInputError] = useState<string | null>(null);
@@ -385,6 +391,19 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
           )}
         </form>
       </div>
+
+      {/* Nigerian pricing hint: USD primary, approx naira underneath */}
+      {isNigerian && !isPro && (
+        <button
+          type="button"
+          onClick={() => openPricingModal('creator')}
+          className="relative z-10 mt-4 text-xs text-[#8F8F98] hover:text-[#E4E4E7] transition-colors cursor-pointer tabular-nums"
+        >
+          Creator ${creatorPrice.toFixed(2)}/mo ({formatApproxNgn(creatorPrice)}) · Pro $
+          {proPrice.toFixed(2)}/mo ({formatApproxNgn(proPrice)}) — naira amounts approximate,
+          charged in naira at Whop checkout
+        </button>
+      )}
     </div>
   );
 };

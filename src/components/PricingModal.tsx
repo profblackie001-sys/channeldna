@@ -18,6 +18,11 @@ import { useSubscription } from '../context/SubscriptionContext';
 import { useCloudSync } from '../context/CloudSyncContext';
 import { SubscriptionTier } from '../types';
 import { LegalTab } from './LegalModal';
+import {
+  detectNigerianLocale,
+  formatApproxNgn,
+  NGN_PRICING_DISCLAIMER,
+} from '../pricingLocale';
 
 const WHOP_CREATOR_CHECKOUT_URL = 'https://whop.com/checkout/plan_5DoNjac2aYnun';
 const WHOP_PRO_CHECKOUT_URL = 'https://whop.com/checkout/plan_x4jXFG2ZCnxPr';
@@ -152,6 +157,9 @@ export const PricingModal: React.FC<PricingModalProps> = ({
   const creatorPrice = plans?.find((pl) => pl.id === 'creator')?.price?.month ?? 7.99;
   const proPrice = plans?.find((pl) => pl.id === 'pro')?.price?.month ?? 14.99;
   const fmt = (n: number) => `$${n.toFixed(2)}`;
+  // Nigerian visitors: USD stays primary (Whop plan currency), with an
+  // approximate naira equivalent underneath — Whop charges them in naira.
+  const isNigerian = detectNigerianLocale();
   const isSignedInVerified = Boolean(user && user.emailVerified);
   const userEmailParam = user?.email ? `?email=${encodeURIComponent(user.email)}` : '';
   const creatorCheckoutHref = `${WHOP_CREATOR_CHECKOUT_URL}${userEmailParam}`;
@@ -308,6 +316,9 @@ export const PricingModal: React.FC<PricingModalProps> = ({
               : 'Use your Google account email at checkout for instant activation'}
           </span>
         </div>
+        {isNigerian && (
+          <p className="px-6 sm:px-8 pt-2 text-xs text-[#8F8F98]">{NGN_PRICING_DISCLAIMER}</p>
+        )}
 
         {/* Pricing Cards Grid */}
         <div className="p-4 sm:p-8 grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
@@ -391,6 +402,11 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                   <span className="text-3xl sm:text-4xl font-semibold text-white tabular-nums">{fmt(creatorPrice)}</span>
                   <span className="text-xs text-[#A8A8B0] font-medium">/ month</span>
                 </div>
+                {isNigerian && (
+                  <span className="text-sm text-[#E4E4E7] font-semibold block mt-1 tabular-nums">
+                    {formatApproxNgn(creatorPrice)}/month in Nigeria
+                  </span>
+                )}
                 <span className="text-xs text-[#9BA3E8] font-semibold block mt-1 tabular-nums min-h-[32px]">
                   Billed monthly via Whop · Cancel anytime · No annual plan currently offered
                 </span>
@@ -450,6 +466,11 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                   <span className="text-3xl sm:text-4xl font-semibold text-[#FAFAFA] tabular-nums">{fmt(proPrice)}</span>
                   <span className="text-xs text-[#8F8F98] font-medium">/ month</span>
                 </div>
+                {isNigerian && (
+                  <span className="text-sm text-[#E4E4E7] font-semibold block mt-1 tabular-nums">
+                    {formatApproxNgn(proPrice)}/month in Nigeria
+                  </span>
+                )}
                 <span className="text-xs text-[#9BA3E8] font-semibold block mt-1 tabular-nums min-h-[32px]">
                   Billed monthly via Whop · Cancel anytime · No annual plan currently offered
                 </span>
