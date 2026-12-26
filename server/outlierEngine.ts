@@ -252,7 +252,7 @@ Return ONLY valid JSON array:
 /**
  * Main Outlier Radar & Viral Niche Discovery Pipeline
  */
-export async function scanYouTubeOutliers(rawParams: Partial<OutlierFilterParams>): Promise<OutlierScanResult> {
+function normalizeOutlierScanParams(rawParams: Partial<OutlierFilterParams>) {
   const preset = OUTLIER_RADAR_PRESETS.find((p) => p.id === rawParams.presetId);
   const customQuery = (rawParams.query || '').trim();
 
@@ -274,6 +274,19 @@ export async function scanYouTubeOutliers(rawParams: Partial<OutlierFilterParams
 
   const queryDisplay = customQuery || activePreset?.label || 'Speculative Science & Paradoxes';
   const cacheKey = JSON.stringify({ seedQueries, filters });
+  return { customQuery, filters, activePreset, seedQueries, queryDisplay, cacheKey };
+}
+
+/** True when an identical scan is still fresh in cache (no API cost to serve). */
+export function hasFreshCachedOutlierScan(rawParams: Partial<OutlierFilterParams>): boolean {
+  const { cacheKey } = normalizeOutlierScanParams(rawParams);
+  const cached = outlierScanCache.get(cacheKey);
+  return Boolean(cached && Date.now() - cached.timestamp < CACHE_TTL_MS);
+}
+
+export async function scanYouTubeOutliers(rawParams: Partial<OutlierFilterParams>): Promise<OutlierScanResult> {
+  const { filters, activePreset, seedQueries, queryDisplay, cacheKey } =
+    normalizeOutlierScanParams(rawParams);
 
   const cached = outlierScanCache.get(cacheKey);
   if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {

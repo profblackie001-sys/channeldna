@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Loader2, CheckCircle2, Clock } from 'lucide-react';
 import { AnalysisProgressStep } from '../types';
 import {
+  completionPercent,
   formatElapsed,
   progressHintForElapsed,
   progressPercentForElapsed,
@@ -13,23 +14,40 @@ interface AnalysisProgressBarProps {
   channelInput: string;
   /** Epoch ms when the analysis request started; survives tab remounts. */
   startedAt: number | null;
+  /** Response is in hand: animate the bar to 100% before revealing results. */
+  completing?: boolean;
 }
 
 export const AnalysisProgressBar: React.FC<AnalysisProgressBarProps> = ({
   steps,
   channelInput,
   startedAt,
+  completing = false,
 }) => {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 500);
+    const timer = setInterval(() => setNow(Date.now()), completing ? 50 : 500);
     return () => clearInterval(timer);
-  }, []);
+  }, [completing]);
 
   const elapsedMs = startedAt ? Math.max(0, now - startedAt) : 0;
   // Never 100% before the response returns: percent is asymptotic, capped.
-  const percent = progressPercentForElapsed(elapsedMs);
-  const currentStepIndex = stepIndexForElapsed(elapsedMs, steps.length);
+  // Once completing, ease from the current percent to exactly 100.
+  const [completionStart] = useState(() => ({ at: 0, from: 0 }));
+  if (completing && completionStart.at === 0) {
+    completionStart.at = Date.now();
+    completionStart.from = progressPercentForElapsed(elapsedMs);
+  }
+  if (!completing && completionStart.at !== 0) {
+    completionStart.at = 0;
+    completionStart.from = 0;
+  }
+  const percent = completing
+    ? completionPercent(completionStart.from, now - completionStart.at)
+    : progressPercentForElapsed(elapsedMs);
+  const currentStepIndex = completing
+    ? steps.length - 1
+    : stepIndexForElapsed(elapsedMs, steps.length);
 
   return (
     <div
@@ -67,13 +85,15 @@ export const AnalysisProgressBar: React.FC<AnalysisProgressBarProps> = ({
         />
       </div>
 
-      <p className="text-xs text-[#A8A8B0]">{progressHintForElapsed(elapsedMs)}</p>
+      <p className="text-xs text-[#A8A8B0]">
+        {completing ? 'Analysis complete — preparing your workspace.' : progressHintForElapsed(elapsedMs)}
+      </p>
 
       {/* Steps List */}
       <div className="space-y-2.5 pt-2">
         {steps.map((step, idx) => {
-          const isDone = idx < currentStepIndex;
-          const isCurrent = idx === currentStepIndex;
+          const isDone = completing ? percent >= 100 || idx < currentStepIndex : idx < currentStepIndex;
+          const isCurrent = !isDone && idx === currentStepIndex;
 
           return (
             <div

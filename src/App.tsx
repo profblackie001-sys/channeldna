@@ -91,6 +91,7 @@ function AppContent() {
   const [loadingMessage, setLoadingMessage] = useState('');
   const [progressSteps, setProgressSteps] = useState<AnalysisProgressStep[]>(DEFAULT_STEPS);
   const [analysisStartedAt, setAnalysisStartedAt] = useState<number | null>(null);
+  const [analysisCompleting, setAnalysisCompleting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [analysisResult, setAnalysisResult] = useState<ChannelAnalysisResult | null>(
@@ -299,6 +300,7 @@ function AppContent() {
     forceReanalyze = false
   ) => {
     setIsLoading(true);
+    setAnalysisCompleting(false);
     setErrorMessage(null);
     setLoadingMessage('Initializing analysis pipeline...');
     setSettings(newSettings);
@@ -332,10 +334,12 @@ function AppContent() {
           setAnalysisResult(cacheHit.analysis);
           saveAnalysisToHistory(cacheHit.analysis);
           void syncAnalysisToCloud(cacheHit.analysis);
+          setAnalysisCompleting(true);
           setTimeout(() => {
             setIsLoading(false);
+            setAnalysisCompleting(false);
             setLoadingMessage('');
-          }, 350);
+          }, 650);
           return;
         }
       }
@@ -390,10 +394,14 @@ function AppContent() {
       await recordFreshAnalysisUsage();
       void refreshSubscription();
 
+      // Animate progress to 100% (600ms) before revealing the result,
+      // instead of jumping straight from ~90% to the workspace.
+      setAnalysisCompleting(true);
       setTimeout(() => {
         setIsLoading(false);
+        setAnalysisCompleting(false);
         setLoadingMessage('');
-      }, 500);
+      }, 650);
     } catch (err: any) {
       console.error("Analysis execution error:", err);
       setErrorMessage(err.message || 'Failed to complete channel reverse-engineering.');
@@ -582,6 +590,7 @@ function AppContent() {
         {currentView === 'outliers' && (
           <OutlierRadarView
             onReverseEngineerChannel={(url) => handleStartAnalysis(url, settings)}
+            onUpgrade={() => openPricingModal('creator')}
           />
         )}
 
@@ -595,6 +604,7 @@ function AppContent() {
             isAnalyzing={isLoading}
             progressSteps={progressSteps}
             analysisStartedAt={analysisStartedAt}
+            analysisCompleting={analysisCompleting}
             errorMessage={errorMessage}
             onBackToDashboard={() => setCurrentView('landing')}
             onReanalyze={() => handleStartAnalysis(channelUrl, settings, { forceReanalyze: true })}

@@ -11,13 +11,36 @@
 
 export const ANALYSIS_PROGRESS_CAP = 94;
 
-/** Elapsed-ms thresholds at which each step becomes the current one. */
-export const ANALYSIS_STEP_START_MS = [0, 4_000, 12_000, 25_000, 45_000, 70_000, 100_000];
+/**
+ * Elapsed-ms thresholds at which each step becomes the current one.
+ * Calibrated to a typical 60–90s analysis: the last (synthesis) step
+ * starts around 65s so the bar is in the low-90s when the result lands,
+ * instead of jumping 70% -> done.
+ */
+export const ANALYSIS_STEP_START_MS = [0, 3_000, 8_000, 18_000, 32_000, 48_000, 65_000];
+
+/** How long the finishing 94% -> 100% animation runs once the response returns. */
+export const ANALYSIS_COMPLETION_ANIMATION_MS = 600;
 
 export function progressPercentForElapsed(elapsedMs: number): number {
   if (!Number.isFinite(elapsedMs) || elapsedMs <= 0) return 2;
-  const pct = ANALYSIS_PROGRESS_CAP * (1 - Math.exp(-elapsedMs / 38_000));
+  // Tau 21s: ~59% at 20s, ~80% at 40s, ~89% at 60s, ~92% at 75s,
+  // ~93% at 90s, approaching the 94% cap — never 100% before done.
+  const pct = ANALYSIS_PROGRESS_CAP * (1 - Math.exp(-elapsedMs / 21_000));
   return Math.max(2, Math.min(ANALYSIS_PROGRESS_CAP, Math.round(pct)));
+}
+
+/**
+ * Percent during the finishing animation after the response has returned:
+ * eases from wherever the bar was (typically low-90s) to exactly 100
+ * over ANALYSIS_COMPLETION_ANIMATION_MS. Only call once data is in hand.
+ */
+export function completionPercent(fromPercent: number, completingElapsedMs: number): number {
+  const from = Math.max(0, Math.min(100, fromPercent));
+  if (!Number.isFinite(completingElapsedMs) || completingElapsedMs <= 0) return Math.round(from);
+  const t = Math.min(1, completingElapsedMs / ANALYSIS_COMPLETION_ANIMATION_MS);
+  const eased = 1 - Math.pow(1 - t, 3);
+  return Math.round(from + (100 - from) * eased);
 }
 
 export function stepIndexForElapsed(elapsedMs: number, stepCount: number): number {
@@ -37,13 +60,13 @@ export function formatElapsed(elapsedMs: number): string {
 }
 
 export function progressHintForElapsed(elapsedMs: number): string {
-  if (elapsedMs >= 120_000) {
+  if (elapsedMs >= 100_000) {
     return 'Still working — larger samples and vision inspection can take a few minutes. Keep this tab open.';
   }
-  if (elapsedMs >= 45_000) {
+  if (elapsedMs >= 35_000) {
     return 'Inspecting video frames and synthesizing — vision inspection can take a minute or more.';
   }
-  if (elapsedMs >= 20_000) {
+  if (elapsedMs >= 15_000) {
     return 'Analyzing titles, thumbnails and editing patterns from the sample.';
   }
   return 'Fetching channel data and collecting the video sample.';

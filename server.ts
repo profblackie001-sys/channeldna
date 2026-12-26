@@ -3,7 +3,7 @@ import cors from "cors";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import { discoverChannelData, normalizeChannelInput, validateChannelInput, isYouTubeApiConfigured } from "./server/youtubeService";
-import { OUTLIER_RADAR_PRESETS, scanYouTubeOutliers } from "./server/outlierEngine";
+import { OUTLIER_RADAR_PRESETS, scanYouTubeOutliers, hasFreshCachedOutlierScan } from "./server/outlierEngine";
 import { runChannelReverseEngineering } from "./server/analysisEngine";
 import { ChannelAnalysisResult } from "./src/types";
 
@@ -64,6 +64,7 @@ import {
   refundIpFreeAnalysisLimit,
   checkAndConsumeFeatureQuota,
   refundFeatureQuota,
+  getOutlierRadarQuota,
   getPlanLimits,
   createWhopCheckoutSession,
   getWhopCreatorPlanId,
@@ -527,22 +528,86 @@ async function startServer() {
     res.json({ presets: OUTLIER_RADAR_PRESETS });
   });
 
+  app.get("/api/outliers/quota", requireFirebaseAuth, (req, res) => {
+    res.json({ quota: getOutlierRadarQuota(req.firebaseUser!.email) });
+  });
+
   app.post("/api/outliers/scan", requireFirebaseAuth, async (req, res) => {
+    const email = req.firebaseUser!.email;
+    const isCustomScan = typeof req.body?.query === "string" && req.body.query.trim().length > 0;
+    // Identical scan still fresh in cache costs no YouTube quota: serve it
+    // without burning the user's daily scan allowance.
+    const servedFromCache = hasFreshCachedOutlierScan(req.body || {});
+    let consumedScan = false;
+    let consumedCustom = false;
     try {
-      const quota = checkAndConsumeFeatureQuota("outliers", req.firebaseUser!.email);
-      if (!quota.allowed) {
-        return res.status(402).json({
-          error: quota.reason,
-          requiresUpgrade: true,
-          currentTier: quota.tier,
-        });
+      if (!servedFromCache) {
+        // Peek first so a blocked custom scan doesn't burn a general scan.
+        const status = getOutlierRadarQuota(email);
+        if (!status.isVip && status.scansRemaining <= 0) {
+          return res.status(402).json({
+            error: `Daily limit of ${status.scansPerDay} Outlier Radar scans reached on your ${status.tier.toUpperCase()} plan. Upgrade to Creator ($7.99/mo) for 40 scans/day and full results.`,
+            requiresUpgrade: true,
+            currentTier: status.tier,
+            quota: status,
+          });
+        }
+        if (isCustomScan && !status.isVip && status.customScansRemaining <= 0) {
+          return res.status(402).json({
+            error: `Daily limit of ${status.customScansPerDay} custom-niche scan${status.customScansPerDay === 1 ? "" : "s"} reached on your ${status.tier.toUpperCase()} plan. Preset radars still work, or upgrade to Creator ($7.99/mo) for unlimited custom niches.`,
+            requiresUpgrade: true,
+            currentTier: status.tier,
+            quota: status,
+          });
+        }
+        const quota = checkAndConsumeFeatureQuota("outliers", email);
+        if (!quota.allowed) {
+          return res.status(402).json({
+            error: quota.reason,
+            requiresUpgrade: true,
+            currentTier: quota.tier,
+            quota: getOutlierRadarQuota(email),
+          });
+        }
+        consumedScan = true;
+        if (isCustomScan) {
+          const customQuota = checkAndConsumeFeatureQuota("outliers_custom", email);
+          if (!customQuota.allowed) {
+            refundFeatureQuota("outliers", email);
+            consumedScan = false;
+            return res.status(402).json({
+              error: customQuota.reason,
+              requiresUpgrade: true,
+              currentTier: customQuota.tier,
+              quota: getOutlierRadarQuota(email),
+            });
+          }
+          consumedCustom = true;
+        }
       }
       const result = await scanYouTubeOutliers(req.body || {});
-      res.json(result);
+      const quota = getOutlierRadarQuota(email);
+      const resultsTotal = result.outliers.length;
+      const shown = quota.isVip ? result.outliers : result.outliers.slice(0, quota.resultsPreview);
+      res.json({
+        ...result,
+        outliers: shown,
+        quota: {
+          ...quota,
+          resultsTotal,
+          resultsShown: shown.length,
+          previewCapped: shown.length < resultsTotal,
+          cached: servedFromCache,
+        },
+      });
     } catch (err: any) {
+      // A failed scan must not burn the user's daily allowance.
+      if (consumedScan) refundFeatureQuota("outliers", email);
+      if (consumedCustom) refundFeatureQuota("outliers_custom", email);
       console.log("[OutlierRadar] Scan error:", err?.message || err);
       res.status(500).json({
         error: err?.message || "Failed to scan YouTube for breakout outlier channels.",
+        quota: getOutlierRadarQuota(email),
       });
     }
   });

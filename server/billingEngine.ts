@@ -155,6 +155,7 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       { text: 'Basic JSON Blueprint preview', included: true },
       { text: 'Unlimited 24h cached channel lookups', included: true },
       { text: 'Track 1 competitor channel with outlier alerts', included: true },
+      { text: 'Outlier Radar: 3 scans/day, top 5 results', included: true },
       { text: 'Next-10-Videos pack (AI video ideas from a blueprint)', included: false, tooltip: 'Requires Creator ($7.99/mo)' },
       { text: '100-video sampling & Deep Reasoning', included: false, tooltip: 'Requires Creator ($7.99/mo)' },
       { text: 'Standard & Full Blueprint exports', included: false, tooltip: 'Requires Creator ($7.99/mo)' },
@@ -196,6 +197,7 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       { text: 'Model Context Protocol (MCP) & API (1k req/mo)', included: true },
       { text: '5-Frame Visual Evidence Vision breakdown', included: true },
       { text: 'Track 5 competitor channels with outlier alerts', included: true, highlight: true },
+      { text: 'Outlier Radar: 40 scans/day, full results', included: true },
       { text: 'Next-10-Videos packs (5/day)', included: true, highlight: true },
       { text: '200-video sweeps & Full PDF exports', included: false, tooltip: 'Requires Pro ($14.99/mo)' },
     ],
@@ -235,6 +237,7 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       { text: '10-Frame Visual Evidence Vision analysis', included: true },
       { text: 'Priority AI compute queue & Webhook alerts', included: true },
       { text: 'Track 20 competitor channels with outlier alerts', included: true, highlight: true },
+      { text: 'Outlier Radar: 150 scans/day, full results', included: true },
       { text: 'Next-10-Videos packs (20/day)', included: true, highlight: true },
     ],
   },
@@ -540,10 +543,13 @@ export function activateSignedGiftPass(
 const MAX_FREE_ANALYSES_PER_IP_PER_DAY = 6;
 
 const FEATURE_DAILY_LIMITS: Record<
-  'outliers' | 'visual_evidence' | 'production_research' | 'regenerate_vector' | 'blueprint' | 'next_video_pack',
+  'outliers' | 'outliers_custom' | 'visual_evidence' | 'production_research' | 'regenerate_vector' | 'blueprint' | 'next_video_pack',
   Record<SubscriptionTier, number>
 > = {
-  outliers: { free: 5, creator: 40, pro: 150 },
+  outliers: { free: 3, creator: 40, pro: 150 },
+  // Custom-niche scans are the expensive/arbitrary ones: free gets 1/day,
+  // paid tiers are bounded by the overall outliers limit above.
+  outliers_custom: { free: 1, creator: 40, pro: 150 },
   visual_evidence: { free: 3, creator: 30, pro: 100 },
   production_research: { free: 3, creator: 30, pro: 100 },
   regenerate_vector: { free: 3, creator: 30, pro: 100 },
@@ -637,7 +643,7 @@ export function refundIpFreeAnalysisLimit(ip: string | undefined, email: string)
 }
 
 export function checkAndConsumeFeatureQuota(
-  feature: 'outliers' | 'visual_evidence' | 'production_research' | 'regenerate_vector' | 'blueprint' | 'next_video_pack',
+  feature: 'outliers' | 'outliers_custom' | 'visual_evidence' | 'production_research' | 'regenerate_vector' | 'blueprint' | 'next_video_pack',
   email: string
 ): { allowed: boolean; reason?: string; remaining: number; tier: SubscriptionTier } {
   const sub = getUserSubscription(email);
@@ -666,6 +672,7 @@ export function checkAndConsumeFeatureQuota(
   if (entry.count >= limit) {
     const labelMap: Record<typeof feature, string> = {
       outliers: 'Outlier Radar scans',
+      outliers_custom: 'custom-niche Outlier Radar scans',
       visual_evidence: 'Visual Evidence screenshot analyses',
       production_research: 'Production workflow researches',
       regenerate_vector: 'AI vector regenerations',
@@ -686,7 +693,7 @@ export function checkAndConsumeFeatureQuota(
 
 /** Refund one daily feature-quota unit (e.g. pack generation failed). */
 export function refundFeatureQuota(
-  feature: 'outliers' | 'visual_evidence' | 'production_research' | 'regenerate_vector' | 'blueprint' | 'next_video_pack',
+  feature: 'outliers' | 'outliers_custom' | 'visual_evidence' | 'production_research' | 'regenerate_vector' | 'blueprint' | 'next_video_pack',
   email: string
 ): void {
   if (isVipEmail(email)) return;
@@ -695,6 +702,47 @@ export function refundFeatureQuota(
   if (entry && entry.date === getUtcDateKey() && entry.count > 0) {
     featureDailyUsage.bumpDailyCounter(bucketKey, entry.date, -1);
   }
+}
+
+/** Outlier Radar tier limits: daily scans, daily custom-niche scans, results shown. */
+export const OUTLIER_RADAR_LIMITS: Record<
+  SubscriptionTier,
+  { scansPerDay: number; customScansPerDay: number; resultsPreview: number }
+> = {
+  free: { scansPerDay: 3, customScansPerDay: 1, resultsPreview: 5 },
+  creator: { scansPerDay: 40, customScansPerDay: 40, resultsPreview: 15 },
+  pro: { scansPerDay: 150, customScansPerDay: 150, resultsPreview: 15 },
+};
+
+/** Peek at a daily feature quota without consuming it. */
+export function getFeatureQuotaStatus(
+  feature: 'outliers' | 'outliers_custom' | 'visual_evidence' | 'production_research' | 'regenerate_vector' | 'blueprint' | 'next_video_pack',
+  email: string
+): { tier: SubscriptionTier; limit: number; used: number; remaining: number; isVip: boolean } {
+  const sub = getUserSubscription(email);
+  const limit = FEATURE_DAILY_LIMITS[feature][sub.tier] ?? FEATURE_DAILY_LIMITS[feature].free;
+  if (isVipEmail(email)) {
+    return { tier: sub.tier, limit, used: 0, remaining: limit, isVip: true };
+  }
+  const entry = featureDailyUsage.get(`${canonicalizeEmailForQuota(email)}:${feature}`);
+  const used = entry && entry.date === getUtcDateKey() ? entry.count : 0;
+  return { tier: sub.tier, limit, used, remaining: Math.max(0, limit - used), isVip: false };
+}
+
+/** Combined Outlier Radar quota snapshot for the UI / scan response. */
+export function getOutlierRadarQuota(email: string) {
+  const scans = getFeatureQuotaStatus('outliers', email);
+  const custom = getFeatureQuotaStatus('outliers_custom', email);
+  const limits = OUTLIER_RADAR_LIMITS[scans.tier];
+  return {
+    tier: scans.tier,
+    isVip: scans.isVip,
+    scansPerDay: limits.scansPerDay,
+    scansRemaining: scans.remaining,
+    customScansPerDay: limits.customScansPerDay,
+    customScansRemaining: custom.remaining,
+    resultsPreview: limits.resultsPreview,
+  };
 }
 
 /** Plan limits for a tier (single source of truth: SUBSCRIPTION_PLANS). */

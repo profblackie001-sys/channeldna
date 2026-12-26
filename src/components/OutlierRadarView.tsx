@@ -21,12 +21,16 @@ import {
   OutlierFilterParams,
   OutlierCandidateItem,
   OutlierScanResult,
+  OutlierQuotaInfo,
 } from '../types';
 import { authFetch } from '../utils/authFetch';
 
 interface OutlierRadarViewProps {
   onReverseEngineerChannel: (channelUrl: string) => void;
+  onUpgrade?: () => void;
 }
+
+const LAST_SCAN_STORAGE_KEY = 'channeldna_outlier_last_scan';
 
 const DEFAULT_PRESETS: OutlierRadarPreset[] = [
   {
@@ -83,6 +87,7 @@ type SortCriterion = 'multiplier' | 'score' | 'velocity' | 'smallestSubs';
 
 export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
   onReverseEngineerChannel,
+  onUpgrade,
 }) => {
   const [presets, setPresets] = useState<OutlierRadarPreset[]>(DEFAULT_PRESETS);
   const [selectedPresetId, setSelectedPresetId] = useState<string>('speculative-science');
@@ -98,6 +103,8 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
   const [scanError, setScanError] = useState<string | null>(null);
   const [scanResult, setScanResult] = useState<OutlierScanResult | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [quota, setQuota] = useState<OutlierQuotaInfo | null>(null);
+  const [upgradeRequired, setUpgradeRequired] = useState<boolean>(false);
 
   useEffect(() => {
     fetch('/api/outliers/presets')
@@ -138,11 +145,19 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
       });
 
       const data = await res.json().catch(() => ({}));
+      if (data.quota) setQuota(data.quota as OutlierQuotaInfo);
       if (!res.ok) {
+        if (res.status === 402 || data.requiresUpgrade) setUpgradeRequired(true);
         throw new Error(data.error || `Failed to scan YouTube outliers (${res.status})`);
       }
 
+      setUpgradeRequired(false);
       setScanResult(data as OutlierScanResult);
+      try {
+        sessionStorage.setItem(LAST_SCAN_STORAGE_KEY, JSON.stringify(data));
+      } catch {
+        // ignore storage errors
+      }
     } catch (err: any) {
       setScanError(err.message || 'Could not complete YouTube outlier scan.');
     } finally {
@@ -150,8 +165,28 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
     }
   };
 
-  // Run initial scan on mount
+  // Show remaining allowance; restore the last scan from this session
+  // instead of auto-scanning (and burning a daily scan) on every visit.
   useEffect(() => {
+    authFetch('/api/outliers/quota')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.quota) setQuota(data.quota as OutlierQuotaInfo);
+      })
+      .catch(() => {});
+    try {
+      const saved = sessionStorage.getItem(LAST_SCAN_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as OutlierScanResult;
+        if (parsed?.outliers?.length) {
+          setScanResult(parsed);
+          if (parsed.quota) setQuota(parsed.quota);
+          return;
+        }
+      }
+    } catch {
+      // fall through to initial scan
+    }
     executeScan({ presetId: 'speculative-science', query: '' });
   }, []);
 
@@ -218,6 +253,9 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
             <form onSubmit={handleCustomSearchSubmit} className="w-full lg:w-[440px]">
               <label htmlFor="outlier-custom-query" className="block text-xs font-medium text-[#A8A8B0] mb-1.5">
                 Scan Any Custom Topic, Seed Keyword, or Micro-Niche
+                {quota && !quota.isVip && quota.tier === 'free' && (
+                  <span className="text-amber-300"> · Free: {quota.customScansRemaining} of {quota.customScansPerDay} custom scan left today</span>
+                )}
               </label>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <div className="relative flex-1 min-w-0">
@@ -251,6 +289,37 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
               </div>
             </form>
           </div>
+
+          {quota && (
+            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#A8A8B0]">
+              <span className="px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.08] font-semibold text-white uppercase">
+                {quota.isVip ? 'Pro' : quota.tier} plan
+              </span>
+              {quota.isVip ? (
+                <span>Full Outlier Radar access</span>
+              ) : (
+                <>
+                  <span>
+                    <strong className={quota.scansRemaining > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                      {quota.scansRemaining} of {quota.scansPerDay}
+                    </strong>{' '}
+                    scans left today
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>Showing top {quota.resultsPreview} results per scan</span>
+                  {quota.tier === 'free' && onUpgrade && (
+                    <button
+                      type="button"
+                      onClick={onUpgrade}
+                      className="text-[#9BA3E8] hover:text-white font-semibold cursor-pointer"
+                    >
+                      Upgrade for 40 scans/day + full results
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
 
           {/* Curated High-RPM Breakout Radar Presets */}
           <div className="mt-6">
@@ -499,13 +568,23 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
         {scanError && !isScanning && (
           <div className="p-6 rounded-xl bg-rose-500/10 border border-rose-500/30 text-center">
             <p className="text-sm font-semibold text-rose-300">{scanError}</p>
-            <button
-              type="button"
-              onClick={() => executeScan()}
-              className="mt-3 px-4 py-2 bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
-            >
-              Retry Scan
-            </button>
+            {upgradeRequired && onUpgrade ? (
+              <button
+                type="button"
+                onClick={onUpgrade}
+                className="mt-3 px-4 py-2 bg-[#5E6AD2] hover:bg-[#4C58B8] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+              >
+                Upgrade to Creator — 40 scans/day, full results
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => executeScan()}
+                className="mt-3 px-4 py-2 bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+              >
+                Retry Scan
+              </button>
+            )}
           </div>
         )}
 
@@ -710,6 +789,29 @@ export const OutlierRadarView: React.FC<OutlierRadarViewProps> = ({
                 </article>
               );
             })}
+          </div>
+        )}
+
+        {/* Free preview cap: more results exist behind the paid tiers */}
+        {!isScanning && scanResult?.quota?.previewCapped && (
+          <div className="mt-5 p-6 rounded-xl bg-[#101012] border border-[#5E6AD2]/40 text-center">
+            <p className="text-sm font-bold text-white">
+              +{(scanResult.quota.resultsTotal || 0) - (scanResult.quota.resultsShown || 0)} more breakout
+              channels found in this scan
+            </p>
+            <p className="text-xs text-[#A8A8B0] mt-1">
+              Free shows the top {scanResult.quota.resultsPreview}. Creator and Pro see the full
+              results with 40–150 scans per day.
+            </p>
+            {onUpgrade && (
+              <button
+                type="button"
+                onClick={onUpgrade}
+                className="mt-3 px-4 py-2 bg-[#5E6AD2] hover:bg-[#4C58B8] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+              >
+                Upgrade to Creator ($7.99/mo)
+              </button>
+            )}
           </div>
         )}
       </div>

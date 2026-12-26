@@ -1076,7 +1076,24 @@ export interface OutlierCandidateItem {
   aiInsight: OutlierAIInsight;
 }
 
+export interface OutlierQuotaInfo {
+  tier: 'free' | 'creator' | 'pro';
+  isVip: boolean;
+  scansPerDay: number;
+  scansRemaining: number;
+  customScansPerDay: number;
+  customScansRemaining: number;
+  resultsPreview: number;
+  /** Present on scan responses: how many results exist vs were shown. */
+  resultsTotal?: number;
+  resultsShown?: number;
+  previewCapped?: boolean;
+  /** True when served from cache without consuming quota. */
+  cached?: boolean;
+}
+
 export interface OutlierScanResult {
+  quota?: OutlierQuotaInfo;
   queryUsed: string;
   presetLabel?: string;
   scannedVideosCount: number;
