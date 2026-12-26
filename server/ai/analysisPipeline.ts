@@ -1000,8 +1000,14 @@ function sanitizeEditingPayload(
     transitions: Array.isArray(raw.transitions)
       ? raw.transitions.map((t: any) => toCleanString(t, '')).filter(Boolean)
       : undefined,
-    soundDesign: toCleanString(raw.soundDesign, '') || undefined,
-    musicAndDucking: toCleanString(raw.musicAndDucking, '') || undefined,
+    // Only native video+audio inspection can observe audio. Storyboard /
+    // thumbnail frames are silent: force not-observable, drop hallucination.
+    soundDesign: method === 'gemini-native-video'
+      ? (toCleanString(raw.soundDesign, '') || undefined)
+      : 'Not observable from silent frames',
+    musicAndDucking: method === 'gemini-native-video'
+      ? (toCleanString(raw.musicAndDucking, '') || undefined)
+      : 'Not observable from silent frames',
     pacingShifts: toCleanString(raw.pacingShifts, '') || undefined,
     formatSpecific: (() => {
       const out: Record<string, string> = {};
@@ -1009,6 +1015,7 @@ function sanitizeEditingPayload(
         for (const [k, v] of Object.entries(raw.formatSpecific)) {
           const t = toCleanString(v, '');
           // Unknowns are omitted, never stored as specs.
+          if (method !== 'gemini-native-video' && (k === 'sfxStyle' || k === 'voiceDeadSpace')) continue;
           if (t && !/^(not observed|not observable|not visible|unknown|n\/a|none|cannot determine)/i.test(t)) out[k] = t;
         }
       }
@@ -1068,7 +1075,7 @@ Determine from the real video pixels what exact visual production medium this ch
 
 THUMBNAIL vs IN-VIDEO SEPARATION (CRITICAL): Thumbnails and in-video frames often use DIFFERENT character designs and styles (e.g. countryball faces on thumbnails vs pawn characters inside videos). Character/subject design, era styles, camera and captions must come ONLY from in-video frames. If the images provided are thumbnails, report thumbnail composition separately in thumbnailVsInVideo and write "Not observed" for in-video character/era/camera/caption keys. Never report a thumbnail character as the in-video character.
 ERA/STYLE VARIANTS: List ALL distinct visual styles across the sample videos and which topics/eras each appears in (e.g. parchment+relief for history topics, bright satellite for present-day). Never collapse multiple styles into "single style" — only say single style if every inspected video truly shares one style.
-CAMERA/TEXTURE: State camera tilt/perspective (flat overhead vs tilted relief), surface texture (parchment/satellite/flat vector/photo), and movement. If fly-ins/zooms/pans are visible, never describe the background/map as "static".
+CAMERA/TEXTURE + TILT VERDICT (CRITICAL, UNIVERSAL): For every scene/background (map, set, plate, gameplay, desk) state tilt/perspective WITH the cues you used. Tilted/perspective cues: visible horizon line, foreshortening (far edge compressed), vanishing lines, relief shading / mountain or object shadows cast to one side, scale gradient (objects/labels larger at bottom of frame than top), ocean/ground gradient or vignette deepening toward horizon, characters/props standing on a ground plane seen at an angle. Flat top-down cues: uniform scale across the whole frame, north-up grid-like layout, no horizon, no foreshortening, no relief shading. Only claim "flat overhead/top-down" when flat cues are actually present; only claim "tilted relief/perspective" when tilt cues are present. If cues are ambiguous or cropped out, write "tilt/perspective not determinable from frames" — NEVER default to flat overhead. State surface texture (parchment/satellite/flat vector/photo) and movement separately. If fly-ins/zooms/pans are visible, never describe the background/map as "static".
 CHARACTER IDENTIFICATION (LITERAL FIRST): Before naming any character archetype, describe literally what is visible: overall shape/proportions, head/body, clothing (hat, coat, uniform), arms/hands/props, shading style. Only then, if it clearly matches, name an archetype. "Countryball" means ONLY a spherical ball with flag colours and eyes and nothing else — a character with a hat, coat, body, arms or props is NOT a countryball; describe it literally (e.g. "pawn-like figure, large round head, bell-shaped coat, hat, stick arms") and never use the word countryball for it.
 CAPTION MEASUREMENT (GRID METHOD): Imagine the frame divided into 20 equal horizontal bands; each band is 5% of frame height. Caption text height = how many bands the glyph height spans (half-band = 2.5%). Measure per frame, report the RANGE across frames (e.g. "4-6%"), never a single precise guess. Do not confuse label/title text or thumbnail text with captions.
 PER-VIDEO CLASSIFICATION: Classify EACH inspected video separately in perVideoStyles (medium, characterLiteral, backgroundStyle, palette, captionSpec with grid-measured height range, eraStyle) using only that video's frames. Different videos may use different styles — that is expected; list each honestly and let aggregation count variants. Never blend contradictory styles into one description.
@@ -1090,7 +1097,7 @@ Return ONLY valid JSON matching this schema:
   "approxShotDuration": "Observed seconds per shot/scene (e.g. '2.5 - 4.0 seconds')",
   "jumpCutsUsage": "How jump cuts or scene switches happen on screen",
   "zoomUsage": "Observed zooms, camera pans, or Ken Burns motion",
-  "cameraFraming": "Observed framing, aspect presentation, or animation perspective",
+  "cameraFraming": "Observed framing + tilt verdict with cues (tilted relief/perspective vs flat top-down vs not determinable) — never default flat overhead",
   "bRollPercent": 0,
   "screenRecordingsPercent": 0,
   "talkingHeadPercent": 0,
@@ -1101,7 +1108,7 @@ Return ONLY valid JSON matching this schema:
   "musicAndDucking": "Observed background music behavior (or state 'Not observable from silent frames' if inspecting still frames only)",
   "pacingShifts": "How visual scene density shifts from opening hook into the body",
   "perVideoStyles": [
-    { "videoTitle": "Exact title of inspected video", "medium": "This video's visual medium", "characterLiteral": "Literal shape/clothing/props description before any archetype name — or Not observed", "backgroundStyle": "This video's background/map/set style incl. tilt/texture", "palette": "Dominant colours in this video", "captionSpec": "Grid-measured caption height range % + words per chunk + case/position — or Not observed", "eraStyle": "Style variant this video uses (e.g. parchment history vs bright satellite present) — or Not observed" }
+    { "videoTitle": "Exact title of inspected video", "medium": "This video's visual medium", "characterLiteral": "Literal shape/clothing/props description before any archetype name — or Not observed", "backgroundStyle": "This video's background/map/set style incl. tilt verdict + cues (horizon/foreshortening/relief shading/scale gradient vs uniform scale/no horizon) and texture — or tilt not determinable", "palette": "Dominant colours in this video", "captionSpec": "Grid-measured caption height range % + words per chunk + case/position — or Not observed", "eraStyle": "Style variant this video uses (e.g. parchment history vs bright satellite present) — or Not observed" }
   ],
   "formatSpecific": {
     "subjectFraming": "Universal: subject size/position/shot scale — or Not observed",
@@ -1121,7 +1128,7 @@ Return ONLY valid JSON matching this schema:
     "micSetup": "ASMR/podcast only — or Not observed",
     "captionMeasurements": "Caption height % of frame, words per chunk, case, position, outline, keyword color — or Not observed",
     "eraStyleVariants": "Map only: each map style variant and when used — or Not observed",
-    "mapPaletteTextureTilt": "Map only — or Not observed",
+    "mapPaletteTextureTilt": "Map only: palette + texture + tilt verdict WITH cues (tilted relief vs flat top-down vs not determinable) — or Not observed",
     "highlightFillRule": "Map only — or Not observed",
     "routeLabelFlagStyle": "Map only — or Not observed",
     "characterAnchoring": "Map only — or Not observed",
@@ -1373,8 +1380,8 @@ Return strictly valid JSON with this schema:
   "textOverlaysAndCaptions": "Typography, captions, and lower-third style",
   "motionGraphics": "2D/3D diagrams, animations, and visual callouts",
   "transitions": ["Transition 1", "Transition 2", "Transition 3", "Transition 4"],
-  "soundDesign": "Foley, risers, whooshes, and audio layering",
-  "musicAndDucking": "Music selection, pacing, and dialogue ducking",
+  "soundDesign": "Not observable from silent frames",
+  "musicAndDucking": "Not observable from silent frames",
   "pacingShifts": "How pacing evolves from cold open hook through body to payoff"
 }`;
 
@@ -1398,8 +1405,9 @@ Return strictly valid JSON with this schema:
       textOverlaysAndCaptions: res.textOverlaysAndCaptions && res.textOverlaysAndCaptions !== 'UNKNOWN' ? res.textOverlaysAndCaptions : fallback.textOverlaysAndCaptions,
       motionGraphics: res.motionGraphics && res.motionGraphics !== 'UNKNOWN' ? res.motionGraphics : fallback.motionGraphics,
       transitions: Array.isArray(res.transitions) && res.transitions.length > 0 ? res.transitions : fallback.transitions,
-      soundDesign: res.soundDesign && res.soundDesign !== 'UNKNOWN' ? res.soundDesign : fallback.soundDesign,
-      musicAndDucking: res.musicAndDucking && res.musicAndDucking !== 'UNKNOWN' ? res.musicAndDucking : fallback.musicAndDucking,
+      // Metadata inference hears nothing: audio claims are hallucinated.
+      soundDesign: 'Not observable from silent frames',
+      musicAndDucking: 'Not observable from silent frames',
       pacingShifts: res.pacingShifts && res.pacingShifts !== 'UNKNOWN' ? res.pacingShifts : fallback.pacingShifts,
     };
   } catch (err) {
@@ -1821,7 +1829,7 @@ Verified Visual Layer Breakdown from Real Video Frames:
 ${visualBreakdownText || '- Standard visual footage with post-production editing'}
 Observed Text Overlays & Captions: "${editing.textOverlaysAndCaptions || 'On-screen text callouts and dynamic subtitles'}"
 Observed Motion Graphics & Callouts: "${editing.motionGraphics || 'Directional arrows and composited callout overlays'}"
-Observed Sound Design: "${editing.soundDesign || 'Layered SFX and voiceover/audio pacing'}"
+Observed Sound Design: "${editing.inspectionMethod === 'gemini-native-video' ? (editing.soundDesign || 'Not observed') : 'Not observable from silent frames — do not claim SFX/music/ducking'}"
 
 TASK:
 Because no public YouTube tutorial specifically breaks down "${channel.name}" by name yet, deduce the exact, realistic creation and post-production workflow directly from the verified visual evidence above.
@@ -2371,6 +2379,11 @@ Return ONLY valid JSON with this exact structure:
       screenRecordingsPercent: visualMix.screenRecordingPercent,
       talkingHeadPercent: visualMix.talkingHeadPercent,
       inspectionMethod: videoEditing?.inspectionMethod || 'metadata-inferred',
+      // Unified text model cannot hear audio; only native inspection can.
+      soundDesign: videoEditing?.inspectionMethod === 'gemini-native-video'
+        ? mergedEditingRaw.soundDesign : 'Not observable from silent frames',
+      musicAndDucking: videoEditing?.inspectionMethod === 'gemini-native-video'
+        ? mergedEditingRaw.musicAndDucking : 'Not observable from silent frames',
       inspectionNotes:
         videoEditing?.inspectionNotes ||
         'Estimated from video titles, chapters, and spoken transcripts',

@@ -546,5 +546,65 @@ check('export markdown: no verified/GEOlayers assets/96% coverage/static',
   !/### Assets Needed\n- (Adobe|GEOlayers|ElevenLabs|Deep Glow)/.test(oldMd));
 check('export markdown: production workflow labelled GUIDANCE', /\*\*Production Workflow\*\* \[GUIDANCE/.test(oldMd));
 
+
+// --- Contradiction cleanup: audio / gaps / tilt ---
+// Storyboard (silent) analysis with hallucinated audio claims.
+const contra = makeAnalysis(geoTitles, geoDurations, { ...visionEditing,
+  soundDesign: 'Upbeat rhythmic music, localized SFX for character actions',
+  musicAndDucking: 'Music ducks significantly during voiceover',
+  formatSpecific: {
+    captionMeasurements: 'Caption height 5-8% of frame height, 3-6 words per chunk, measured across 5 inspected video(s)',
+    routeLabelFlagStyle: 'Text labels with associated flag icons',
+    mapPaletteTextureTilt: 'Satellite texture, flat overhead projection',
+  } });
+const cbp2 = buildDeterministicBlueprint(contra); const contraVr = cbp2.visualRecipe!;
+const cmd = formatBlueprintAsMarkdown(cbp2);
+check('audio: editingSystem scrubbed when silent frames',
+  /not observable/i.test(cbp2.editingSystem.soundEffects) && /not observable/i.test(cbp2.editingSystem.musicAndDucking));
+check('audio: markdown has no ducking/SFX claim',
+  !/ducks significantly|localized SFX|Music ducked at/i.test(cmd) && /Not observable from silent frames/.test(cmd));
+check('audio: recipe basis not-observed agrees', contraVr.audioSpec.basis === 'not-observed');
+const nativeBp = buildDeterministicBlueprint(makeAnalysis(geoTitles, geoDurations,
+  { ...visionEditing, inspectionMethod: 'gemini-native-video' }));
+check('audio: native inspection keeps observed claims',
+  nativeBp.editingSystem.soundEffects === 'Whooshes' && /Ducked/.test(nativeBp.editingSystem.musicAndDucking));
+check('gaps: no caption-not-stored gap when measurements present',
+  !contraVr.gaps.some((g) => /caption size\/position\/keyword-color not stored/i.test(g)) &&
+  /5-8%/.test(contraVr.captionSpec.spec) && !/are not stored/.test(contraVr.captionSpec.spec));
+check('gaps: no label-not-observed gap when route/label observed',
+  !contraVr.gaps.some((g) => /label\/overlay style not observed/i.test(g)) &&
+  contraVr.labelAndOverlaySpec.basis === 'observed' && /flag icons/.test(contraVr.labelAndOverlaySpec.spec));
+const noMeas = buildDeterministicBlueprint(makeAnalysis(geoTitles, geoDurations, visionEditing)).visualRecipe!;
+check('gaps: caption gap kept when truly unmeasured',
+  noMeas.gaps.some((g) => /caption size\/position\/keyword-color not stored/i.test(g)));
+const tiltF = contraVr.formatFields.find((f) => f.key === 'mapPaletteTextureTilt')!;
+check('tilt: bare flat-overhead softened + downgraded',
+  /tilt\/perspective not verified/i.test(tiltF.field.spec) && tiltF.field.basis === 'inferred');
+const tiltOk = buildDeterministicBlueprint(makeAnalysis(geoTitles, geoDurations, { ...visionEditing,
+  formatSpecific: { mapPaletteTextureTilt: 'Flat top-down: uniform scale, north-up, no horizon, no relief shading' } }))
+  .visualRecipe!.formatFields.find((f) => f.key === 'mapPaletteTextureTilt')!;
+check('tilt: flat with stated cues stays observed',
+  tiltOk.field.basis === 'observed' && !/not verified/i.test(tiltOk.field.spec));
+const tiltRelief = buildDeterministicBlueprint(makeAnalysis(geoTitles, geoDurations, { ...visionEditing,
+  formatSpecific: { mapPaletteTextureTilt: 'Tilted relief: horizon visible, relief shading, labels larger at bottom (scale gradient)' } }))
+  .visualRecipe!.formatFields.find((f) => f.key === 'mapPaletteTextureTilt')!;
+check('tilt: tilted relief with cues stays observed', tiltRelief.field.basis === 'observed');
+// Stored blueprint: hallucinated editing audio + stale gaps scrubbed on read.
+const storedContra: any = JSON.parse(JSON.stringify(cbp2));
+storedContra.editingSystem.soundEffects = 'Upbeat music with SFX';
+storedContra.editingSystem.musicAndDucking = 'Ducks under voiceover';
+storedContra.visualRecipe.gaps = [...storedContra.visualRecipe.gaps,
+  'Caption size/position/keyword-color not stored as structured measurements.',
+  'In-video label/overlay style not observed; only thumbnail text placement is known.'];
+storedContra.visualRecipe.captionSpec.spec += ' Structured caption measurements are not stored — match them against reference frames.';
+const sc2 = sanitizeStoredBlueprint(storedContra);
+check('sanitize: stored editing audio scrubbed to match recipe',
+  /not observable/i.test(sc2.editingSystem.soundEffects) && /not observable/i.test(sc2.editingSystem.musicAndDucking));
+check('sanitize: stale caption/label gaps removed',
+  !sc2.visualRecipe!.gaps.some((g) => /not stored as structured|label\/overlay style not observed/i.test(g)) &&
+  !/are not stored/.test(sc2.visualRecipe!.captionSpec.spec));
+check('sanitize: stored markdown no ducking claim',
+  !/Ducks under voiceover|Music ducked at/i.test(formatBlueprintAsMarkdown(storedContra)));
+
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);

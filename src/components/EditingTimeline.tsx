@@ -564,9 +564,9 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
           </span>
           <p
             className="text-xs font-semibold text-[#F59E0B] line-clamp-2 leading-snug"
-            title={editingPatterns.musicAndDucking}
+            title={editingPatterns.inspectionMethod === 'gemini-native-video' ? editingPatterns.musicAndDucking : 'Audio not inspected (silent frames)'}
           >
-            {/not observable/i.test(editingPatterns.musicAndDucking || '')
+            {editingPatterns.inspectionMethod !== 'gemini-native-video' || /not observable/i.test(editingPatterns.musicAndDucking || '')
               ? 'Visual-only scan (silent frames)'
               : editingPatterns.musicAndDucking}
           </p>

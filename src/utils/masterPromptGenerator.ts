@@ -138,7 +138,7 @@ ${templateBreakdown || '  1. High-Contrast Focal Subject + Minimal Curiosity Tex
 - Visual Production Mix: ${editingPatterns.bRollPercent}% B-Roll/Illustration | ${editingPatterns.screenRecordingsPercent}% Diagrams/Screen | ${editingPatterns.talkingHeadPercent}% Presenter/Avatar
 - Text Overlays & Captions: ${editingPatterns.textOverlaysAndCaptions}
 - Motion Graphics Style: ${editingPatterns.motionGraphics}
-- Sound Design & Music Ducking: ${editingPatterns.soundDesign} (${editingPatterns.musicAndDucking})
+- Sound Design & Music Ducking: ${editingPatterns.inspectionMethod === 'gemini-native-video' ? `${editingPatterns.soundDesign} (${editingPatterns.musicAndDucking})` : 'Not observable from silent frames (audio not inspected — do not assume SFX/music/ducking)'}
 ${visualMediumSummary ? `\nVerified Visual Production Layers (Match all [VISUAL] script cues to these exact mediums):\n${visualMediumSummary}\n` : ''}
 Observed Video Structural Arc:
 ${timelineSegments}

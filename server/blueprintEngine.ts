@@ -192,6 +192,25 @@ const NOT_OBSERVED_SPEC =
 
 /** Strip 'static' claims when camera movement was observed (live bug:
  * "Static satellite Earth texture" alongside frequent fly-ins). */
+export const AUDIO_NOT_OBSERVABLE = 'Not observable from silent frames (audio not inspected)';
+/** Audio claims are only evidence when native video+audio inspection ran.
+ * Storyboard/thumbnail/metadata paths are silent — any SFX/music/ducking
+ * text there is hallucinated and must never reach blueprint/markdown/UI. */
+export function scrubAudioClaim(value: unknown, audible: boolean): string {
+  if (!audible) return AUDIO_NOT_OBSERVABLE;
+  const t = String(value ?? '').trim();
+  return t && !/^not (observed|observable)/i.test(t) ? t : AUDIO_NOT_OBSERVABLE;
+}
+const FLAT_OVERHEAD_CLAIM = /\b(flat overhead|overhead projection|top[- ]down|flat (map|projection)|no tilt)\b/i;
+const TILT_EVIDENCE = /horizon|foreshorten|vanishing|relief shading|mountain shadow|scale gradient|uniform scale|north[- ]up|no horizon|perspective cues?|tilted|angled (view|camera)|oblique/i;
+/** A bare "flat overhead" with no stated perspective cues is a default
+ * guess, not a measurement (live bug: tilted relief read as flat).
+ * Keep the claim visible but mark tilt unverified so nobody builds flat. */
+export function softenFlatOverheadClaim(spec: string): string {
+  if (!FLAT_OVERHEAD_CLAIM.test(spec) || TILT_EVIDENCE.test(spec)) return spec;
+  if (/tilt not verified/i.test(spec)) return spec;
+  return `${spec.replace(/\.?\s*$/, '')} (tilt/perspective not verified — no horizon, foreshortening or relief-shading cues were stated; confirm tilted relief vs flat top-down against reference frames before building).`;
+}
 export function stripStaticClaim(spec: string, cameraMoves: boolean): string {
   if (!cameraMoves) return spec;
   return spec
@@ -479,7 +498,12 @@ export function buildVisualRecipe(
     editingText(editing.zoomUsage), editingText(editing.textOverlaysAndCaptions),
   ].filter(Boolean).join(' | ');
   const fsField = (key: string, label: string, fallback?: () => VisualRecipeField | null): VisualRecipeFormatField => {
-    if (fs[key]) return { key, label, field: field(stripStatic(fs[key]), 'observed', editingSource) };
+    if (fs[key]) {
+      const spec = softenFlatOverheadClaim(stripStatic(fs[key]));
+      const tiltUnverified = /tilt\/perspective not verified/i.test(spec);
+      if (tiltUnverified) gaps.push('Camera tilt/perspective not verified (flat-overhead claim stated no horizon/foreshortening/relief cues); confirm against reference frames.');
+      return { key, label, field: field(spec, tiltUnverified ? 'inferred' : 'observed', tiltUnverified ? `${editingSource}; tilt unverified` : editingSource) };
+    }
     const fb = fallback ? fallback() : null;
     if (fb) {
       // Thumbnail-only evidence can never make an in-video field observed.
@@ -575,7 +599,7 @@ export function buildVisualRecipe(
   let cameraAndMovement: VisualRecipeField;
   if (framing || zooms) {
     const parts: string[] = [];
-    if (framing) parts.push(`Framing: ${framing}.`);
+    if (framing) parts.push(`Framing: ${softenFlatOverheadClaim(framing)}.`);
     if (zooms) parts.push(`Movement/zooms: ${zooms}.`);
     if (transitions.length > 0) parts.push(`Transitions: ${transitions.join(', ')}.`);
     if (!visionObserved) {
@@ -674,20 +698,24 @@ export function buildVisualRecipe(
   // 6. Caption spec.
   const captions = editingText(editing.textOverlaysAndCaptions);
   let captionSpec: VisualRecipeField;
-  if (captions) {
-    captionSpec = field(
-      `${captions}. Structured caption measurements (size relative to frame, words per chunk, position, outline, keyword-highlight color) are not stored — match them against reference frames before rendering.`,
-      editingBasis,
-      editingSource
-    );
-    gaps.push('Caption size/position/keyword-color not stored as structured measurements.');
+  if (captions || fs.captionMeasurements) {
+    // Gap derives from the actual fields: structured measurements present
+    // (e.g. grid-measured 5-8%, 3-6 words) means no "not stored" gap.
+    const parts = [captions, fs.captionMeasurements ? `Measured: ${fs.captionMeasurements}` : ''].filter(Boolean);
+    if (!fs.captionMeasurements) {
+      parts.push('Structured caption measurements (size relative to frame, words per chunk, position, outline, keyword-highlight color) are not stored — match them against reference frames before rendering.');
+      gaps.push('Caption size/position/keyword-color not stored as structured measurements.');
+    }
+    captionSpec = field(parts.join('. '), fs.captionMeasurements ? 'observed' : editingBasis, editingSource);
   } else {
     captionSpec = notObserved('captions not inspected in analysis');
     gaps.push('Caption spec not observed.');
   }
 
   // 7. Label & overlay spec.
+  const inVideoLabelStyle = fs.routeLabelFlagStyle || fs.labelStyle || '';
   const labelEvidence = [
+    ...(inVideoLabelStyle ? [inVideoLabelStyle] : []),
     ...visualAccents.filter((a) => /label|flag|badge|arrow|callout|number|text/i.test(a)),
     ...(motionGraphics && /label|flag|callout|overlay/i.test(motionGraphics) ? [motionGraphics] : []),
   ];
@@ -703,7 +731,9 @@ export function buildVisualRecipe(
       gaps.push('In-video label/overlay style not observed; only thumbnail text placement is known.');
     }
     if (thumbTextSpec) parts.push(`Thumbnail text: ${thumbTextSpec}.`);
-    labelAndOverlaySpec = field(parts.join(' '), 'inferred', 'thumbnail/editing analysis');
+    labelAndOverlaySpec = inVideoLabelStyle
+      ? field(parts.join(' '), 'observed', editingSource)
+      : field(parts.join(' '), 'inferred', 'thumbnail/editing analysis');
   } else {
     labelAndOverlaySpec = notObserved('no label/overlay data in analysis');
     gaps.push('Label/overlay spec not observed.');
@@ -984,7 +1014,7 @@ export function buildVisualRecipe(
   }
   const universalFields: VisualRecipeFormatField[] = [
     uni('subjectFraming', 'Subject & framing', fs.subjectFraming ? field(stripStatic(fs.subjectFraming), 'observed', editingSource) : characterAndSubject),
-    uni('backgroundSet', 'Background / set', fs.backgroundSet ? field(stripStatic(fs.backgroundSet), thumbnailOnlyVision ? 'inferred' : 'observed', thumbnailOnlyVision ? 'thumbnail inspection only' : editingSource) : paletteAndBackground),
+    uni('backgroundSet', 'Background / set', fs.backgroundSet ? field(softenFlatOverheadClaim(stripStatic(fs.backgroundSet)), thumbnailOnlyVision || /tilt\/perspective not verified/i.test(softenFlatOverheadClaim(fs.backgroundSet)) ? 'inferred' : 'observed', thumbnailOnlyVision ? 'thumbnail inspection only' : editingSource) : paletteAndBackground),
     uni('lightingColourGrade', 'Lighting & colour grade', fs.lightingColourGrade ? field(fs.lightingColourGrade, 'observed', editingSource)
       : field('Lighting/colour grade not separately measured — palette field is thumbnail-reported only; measure grade from in-video frames.', 'not-observed', 'no lighting/grade observation')),
     uni('cameraMovement', 'Camera movement', cameraAndMovement),
@@ -1269,8 +1299,10 @@ export function buildDeterministicBlueprint(
     textOverlays: editingPatterns?.textOverlaysAndCaptions || 'Not observed',
     motionGraphics: editingPatterns?.motionGraphics || (isAnimatedMedium ? primaryMedium : 'Not observed'),
     transitions: editingPatterns?.transitions?.length ? editingPatterns.transitions : ['Hard cut'],
-    soundEffects: editingPatterns?.soundDesign || 'Not observed',
-    musicAndDucking: editingPatterns?.musicAndDucking || 'Not observed',
+    // Silent-frame/metadata inspection cannot observe audio: scrub any
+    // SFX/music/ducking claim unless native video+audio inspection ran.
+    soundEffects: scrubAudioClaim(editingPatterns?.soundDesign, editingPatterns?.inspectionMethod === 'gemini-native-video'),
+    musicAndDucking: scrubAudioClaim(editingPatterns?.musicAndDucking, editingPatterns?.inspectionMethod === 'gemini-native-video'),
     silenceUsage: 'Not observed',
     visualEmphasis: primaryMedium,
     pacingChanges: editingPatterns?.pacingShifts ||
@@ -2058,6 +2090,39 @@ export function sanitizeStoredBlueprint(input: ChannelBlueprint): ChannelBluepri
     }
   }
 
+  // Editing DNA audio must agree with the recipe audio spec: if audio was
+  // not observable, stored SFX/ducking claims are hallucinated — scrub.
+  const audioNotObservable = vr.audioSpec?.basis === 'not-observed' ||
+    /not observable from silent frames|audio not (inspected|observed)/i.test(String(vr.audioSpec?.spec || ''));
+  if (audioNotObservable && bp.editingSystem) {
+    bp.editingSystem.soundEffects = AUDIO_NOT_OBSERVABLE;
+    bp.editingSystem.musicAndDucking = AUDIO_NOT_OBSERVABLE;
+  }
+  // Outdated gap notes: derive from actual stored fields. Structured
+  // caption measurements / observed label style present => gap is stale.
+  const captionMeasured = [...(vr.universalFields || []), ...(vr.formatFields || [])]
+    .some((f: any) => /caption/i.test(f.key || '') && /\d+\s*[-–]\s*\d+%|\d+% of frame/i.test(String(f.field?.spec || '')));
+  const labelObserved = [...(vr.universalFields || []), ...(vr.formatFields || [])]
+    .some((f: any) => /routeLabelFlag|labelStyle/i.test(f.key || '') && f.field?.basis === 'observed') ||
+    (vr.labelAndOverlaySpec?.basis === 'observed');
+  if (captionMeasured && vr.captionSpec?.spec) {
+    vr.captionSpec.spec = vr.captionSpec.spec
+      .replace(/\s*Structured caption measurements[^.]*are not stored[^.]*\./i, '')
+      .trim();
+  }
+  if (Array.isArray(vr.gaps)) {
+    vr.gaps = vr.gaps.filter((g: string) =>
+      !(captionMeasured && /caption size\/position\/keyword-color not stored/i.test(g)) &&
+      !(labelObserved && /in-video label\/overlay style not observed/i.test(g)));
+  }
+  // Bare flat-overhead claims in stored fields get tilt-unverified note.
+  for (const f of allFields) {
+    if (f && typeof f.spec === 'string') {
+      const softened = softenFlatOverheadClaim(f.spec);
+      if (softened !== f.spec) { f.spec = softened; if (f.basis === 'observed') f.basis = 'inferred'; }
+    }
+  }
+
   // Recompute coverage/counts/summary from scrubbed fields (builder formula).
   const specFields: VisualRecipeField[] = [
     ...coreKeys.map((k) => vr[k]).filter(Boolean),
@@ -2255,7 +2320,7 @@ ${bp.thumbnailSystem.templates
 - **Visual Mix (vision-observed layers only):** ${bp.editingSystem.screenRecordingPercent}% Screen Recording | ${bp.editingSystem.bRollPercent}% B-Roll | ${bp.editingSystem.talkingHeadPercent}% Talking Head${bp.editingSystem.screenRecordingPercent === 0 && bp.editingSystem.talkingHeadPercent === 0 && bp.editingSystem.bRollPercent === 0 ? ' (no screen/talking-head/B-roll layer observed; see production patterns for the actual medium)' : ''}
 - **Jump Cuts:** ${bp.editingSystem.jumpCuts}
 - **Zooms:** ${bp.editingSystem.zooms}
-- **Sound Design & Music:** ${bp.editingSystem.soundEffects}; Music ducked at ${bp.editingSystem.musicAndDucking}
+- **Sound Design & Music:** ${/not observable/i.test(bp.editingSystem.soundEffects) ? bp.editingSystem.soundEffects : `${bp.editingSystem.soundEffects}; Music/ducking: ${bp.editingSystem.musicAndDucking}`}
 
 ### 5-Step Observed Editing Recipe:
 ${bp.editingSystem.recipeSteps
