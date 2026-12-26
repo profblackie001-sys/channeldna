@@ -1013,24 +1013,8 @@ export function buildVisualRecipe(
     productionWorkflow,
     ...formatFields.map((f) => f.field),
   ];
-  // Coverage counts only SPECIFIC observed fields at full value; generic
-  // pass-through text and duplicate specs are discounted, guidance = 0
-  // toward observed coverage.
-  const seenSpecs = new Set<string>();
-  const fieldScore = (f: VisualRecipeField): number => {
-    const key = f.spec.toLowerCase().replace(/\s+/g, ' ').slice(0, 160);
-    if (seenSpecs.has(key)) return 0;
-    seenSpecs.add(key);
-    if (f.basis === 'observed') return isSpecificSpec(f.spec) ? 100 : 35;
-    if (f.basis === 'inferred') return isSpecificSpec(f.spec) ? 50 : 20;
-    return 0;
-  };
-  const coverage = Math.round(
-    specFields.reduce((sum, f) => sum + fieldScore(f), 0) / specFields.length
-  );
-  const observedFieldCount = specFields.filter((f) => f.basis === 'observed' && isSpecificSpec(f.spec)).length;
-  const inferredFieldCount = specFields.filter((f) => f.basis === 'inferred').length;
-  const missingFieldCount = specFields.filter((f) => f.basis === 'not-observed').length;
+  const { coverage, observedFieldCount, inferredFieldCount, missingFieldCount } =
+    computeRecipeCoverage(specFields);
 
   return {
     summary:
@@ -1945,11 +1929,159 @@ How to answer:
   };
 }
 
+
+/**
+ * Coverage counts only SPECIFIC observed fields at full value; generic
+ * pass-through text and duplicate specs are discounted, guidance = 0
+ * toward observed coverage. Shared by the builder and the stored-blueprint
+ * sanitizer so a stored 96% can never survive a read/export.
+ */
+export function computeRecipeCoverage(specFields: VisualRecipeField[]): {
+  coverage: number; observedFieldCount: number; inferredFieldCount: number; missingFieldCount: number;
+} {
+  const seenSpecs = new Set<string>();
+  const fieldScore = (f: VisualRecipeField): number => {
+    const key = String(f?.spec || '').toLowerCase().replace(/\s+/g, ' ').slice(0, 160);
+    if (!key || seenSpecs.has(key)) return 0;
+    seenSpecs.add(key);
+    if (f.basis === 'observed') return isSpecificSpec(f.spec) ? 100 : 35;
+    if (f.basis === 'inferred') return isSpecificSpec(f.spec) ? 50 : 20;
+    return 0;
+  };
+  const coverage = specFields.length
+    ? Math.round(specFields.reduce((sum, f) => sum + fieldScore(f), 0) / specFields.length)
+    : 0;
+  return {
+    coverage,
+    observedFieldCount: specFields.filter((f) => f.basis === 'observed' && isSpecificSpec(f.spec)).length,
+    inferredFieldCount: specFields.filter((f) => f.basis === 'inferred').length,
+    missingFieldCount: specFields.filter((f) => f.basis === 'not-observed').length,
+  };
+}
+
+const UNVERIFIED_TOOL_ASSET =
+  /^(adobe\s+)?(after effects|premiere( pro)?|illustrator|photoshop)|^geolayers(\s*\d*)?$|^deep glow$|^elevenlabs$|^capcut$|^davinci resolve$/i;
+
+/**
+ * Defence in depth for stored blueprints (live bug 2026-12-26: after the
+ * recipe-accuracy deploy, a regenerated/exported blueprint was byte-identical
+ * to the pre-fix one — Coverage 96%, OBSERVED verified-from-tutorials
+ * GEOlayers stack, Countryball, single-era, static satellite — because the
+ * stored v2 object was served/exported as-is and BLUEPRINT_SCHEMA_VERSION
+ * had not moved). The version bump (v3) makes those objects stale; this
+ * sanitizer additionally scrubs any stored object that reaches a read,
+ * copy, export or chat path, whatever its version stamp says:
+ * - production research is never OBSERVED/verified; tools are unverified
+ *   guidance and never required assets;
+ * - 'static' claims die when camera movement is in the same recipe;
+ * - silent-frame audio is not-observed, never observed;
+ * - single-era claims contradicted by the blueprint's own example titles
+ *   are downgraded to inferred with the contradiction named;
+ * - coverage/counts/summary are recomputed from the scrubbed fields.
+ * Returns a sanitized clone; the stored object is not mutated.
+ */
+export function sanitizeStoredBlueprint(input: ChannelBlueprint): ChannelBlueprint {
+  if (!input || typeof input !== 'object') return input;
+  const bp: ChannelBlueprint = JSON.parse(JSON.stringify(input));
+  const vr: any = bp.visualRecipe;
+  if (!vr) return bp;
+
+  const coreKeys = ['paletteAndBackground','textureAndMedium','cameraAndMovement',
+    'highlightAndAccentRule','characterAndSubject','captionSpec','labelAndOverlaySpec',
+    'audioSpec','pacingAndVisualChange','productionWorkflow'];
+  const allFields: VisualRecipeField[] = [
+    ...coreKeys.map((k) => vr[k]).filter(Boolean),
+    ...((vr.universalFields || []).map((f: any) => f.field).filter(Boolean)),
+    ...((vr.formatFields || []).map((f: any) => f.field).filter(Boolean)),
+  ];
+
+  const cameraMoves = allFields.some((f) =>
+    /fly[- ]?in|fly[- ]?to|zoom|pan|tracking|dolly|push[- ]?in|camera movement/i.test(String(f.spec || '')) &&
+    !/no camera movement/i.test(String(f.spec || '')));
+
+  const scrubVerified = (t: string) => String(t || '')
+    .replace(/verified[- ]from[- ]tutorials/gi, 'third-party tutorials (unverified)')
+    .replace(/verified from[^.]*/gi, 'suggested by third-party tutorials (unverified)')
+    .replace(/\bverified\b/gi, 'unverified')
+    .replace(/detected tools\/stack/gi, 'possible tools (unverified)');
+
+  for (const f of allFields) {
+    if (!f || typeof f.spec !== 'string') continue;
+    if (cameraMoves) f.spec = stripStaticClaim(f.spec, true);
+    const isProduction = /production research|verified[- ]from[- ]tutorials|detected tools/i.test(`${f.source || ''} ${f.spec}`);
+    if (isProduction && (f.basis === 'observed' || /verified/i.test(f.spec) || /verified/i.test(String(f.source || '')))) {
+      f.spec = scrubVerified(f.spec);
+      if (!/unverified/i.test(f.spec)) f.spec += ' Creator stack unverified — guidance only, not required assets.';
+      f.basis = 'guidance';
+      f.source = 'production research guidance (third-party tutorials; creator stack unverified)';
+    }
+    if (/not observable from silent frames|not observed/i.test(f.spec) &&
+        /sound|music|sfx|audio/i.test(f.spec) && f.basis === 'observed' &&
+        !/words per minute|wpm/i.test(f.spec)) {
+      f.basis = 'not-observed';
+    }
+  }
+
+  // Era single-style claim vs the blueprint's own example/reference titles.
+  const titles: string[] = [
+    ...((bp.contentPillars || []).flatMap((cp: any) => cp.exampleVideos || [])),
+    ...((vr.referenceThumbnails || []).map((r: any) => r.title || '')),
+  ];
+  const hist = titles.filter((t) => /split|bought|war|union|confederacy|empire|kingdom|century|\b1[0-9]{3}\b|history|historical|ancient|colon/i.test(t));
+  const present = titles.filter((t) => /snow|christmas|today|now|modern|gets the most|island|manhattan|broadway/i.test(t));
+  for (const ff of vr.formatFields || []) {
+    if (ff?.field && /single style|only one style|one style/i.test(String(ff.field.spec || '')) &&
+        hist.length > 0 && present.length > 0) {
+      ff.field.spec =
+        `Vision reported a single style, but the sample spans historical topics (${hist.slice(0, 3).map((t) => `"${t}"`).join(', ')}) ` +
+        `and present-day topics (${present.slice(0, 3).map((t) => `"${t}"`).join(', ')}). ` +
+        'Era/style variants were not reliably separated in this stored blueprint — re-analyze to measure each variant; do not assume one style.';
+      ff.field.basis = 'inferred';
+      ff.field.source = 'stored blueprint sanitized on read (single-style claim contradicted by sample titles)';
+    }
+  }
+
+  // Unverified tutorial tools are never required assets.
+  if (Array.isArray(vr.assetsNeeded)) {
+    vr.assetsNeeded = vr.assetsNeeded.filter((a: string) =>
+      !UNVERIFIED_TOOL_ASSET.test(String(a || '').trim()));
+    if (vr.assetsNeeded.length === 0) {
+      vr.assetsNeeded = ['Animation/editing editor capable of the observed camera moves and compositing (tool choice is yours; tutorial-suggested tools are unverified)'];
+    }
+  }
+  if (Array.isArray(vr.gaps) && !vr.gaps.some((g: string) => /unverified/i.test(g))) {
+    // Only add when production research was actually scrubbed above.
+    if (vr.productionWorkflow?.basis === 'guidance') {
+      vr.gaps.push('Creator production stack unverified — tutorial-suggested tools are guidance, not required assets.');
+    }
+  }
+
+  // Recompute coverage/counts/summary from scrubbed fields (builder formula).
+  const specFields: VisualRecipeField[] = [
+    ...coreKeys.map((k) => vr[k]).filter(Boolean),
+    ...((vr.formatFields || []).map((f: any) => f.field).filter(Boolean)),
+  ];
+  const { coverage, observedFieldCount, inferredFieldCount, missingFieldCount } =
+    computeRecipeCoverage(specFields);
+  vr.coverage = coverage;
+  vr.confidence = coverage;
+  vr.observedFieldCount = observedFieldCount;
+  vr.totalFieldCount = specFields.length;
+  if (typeof vr.summary === 'string') {
+    vr.summary = vr.summary
+      .replace(/\d+\/\d+ look fields vision-observed/, `${observedFieldCount}/${specFields.length} look fields vision-observed`)
+      .replace(/\d+ inferred, \d+ not observed/, `${inferredFieldCount} inferred, ${missingFieldCount} not observed`)
+      .replace(/Coverage \d+%/, `Coverage ${coverage}%`);
+  }
+  return bp;
+}
+
 /**
  * Markdown for the Visual Recipe section. Old saved blueprints have no
  * visualRecipe — say so instead of silently omitting the look spec.
  */
-export function formatVisualRecipeMarkdown(bp: ChannelBlueprint): string {
+export function formatVisualRecipeMarkdown(rawBp: ChannelBlueprint): string {
+  const bp = sanitizeStoredBlueprint(rawBp);
   const vr = bp.visualRecipe;
   if (!vr) {
     return `## 8. Visual Recipe — How To Match The Look
@@ -2007,7 +2139,8 @@ ${vr.gaps.map((g) => `- ⚠️ ${g}`).join('\n')}
 /**
  * Format Blueprint as structured Markdown
  */
-export function formatBlueprintAsMarkdown(bp: ChannelBlueprint): string {
+export function formatBlueprintAsMarkdown(rawBp: ChannelBlueprint): string {
+  const bp = sanitizeStoredBlueprint(rawBp);
   return `# ${bp.title}
 **Channel:** ${bp.overview.name} (${bp.overview.url})
 **Videos Analyzed:** ${bp.overview.videosAnalyzed} | **Analysis Date:** ${bp.overview.analysisDate}

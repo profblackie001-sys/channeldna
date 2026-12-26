@@ -3,7 +3,7 @@
 // 10:45 typical duration, 44% screen recording / 24% talking head, end-screen
 // CTA, 80% question titles, 0.92% confidence. None of that may recur.
 // Run: bun scripts/blueprint-accuracy-test.ts
-const { buildDeterministicBlueprint, formatBlueprintAsMarkdown, sanitizeStaleAnalysisForBlueprint } = await import(
+const { buildDeterministicBlueprint, formatBlueprintAsMarkdown, sanitizeStaleAnalysisForBlueprint, sanitizeStoredBlueprint } = await import(
   '../server/blueprintEngine'
 );
 const {
@@ -234,7 +234,7 @@ check('stale regen: typical duration 1:24', sbp.videoFormats[0].typicalDuration 
 check('stale regen: visual mix zeroed', sbp.editingSystem.screenRecordingPercent === 0 && sbp.editingSystem.bRollPercent === 0 && sbp.editingSystem.talkingHeadPercent === 0,
   JSON.stringify(sbp.editingSystem));
 check('stale regen: no template claims', !/talking head with|screen recording \||cursor|tool ui|subject face|picture-in-picture|companion/i.test(sblob.replace(/0% Screen Recording/g, '').replace(/no screen\/talking-head\/B-roll layer observed/g, '')));
-check('stale regen: blueprint stamped current version', sbp.schemaVersion === 2, `${sbp.schemaVersion}`);
+check('stale regen: blueprint stamped current version', sbp.schemaVersion === 3, `${sbp.schemaVersion}`);
 check('stale regen: formula frequency numeric', /\d/.test(sbp.titleSystem.formulas[0].frequency), sbp.titleSystem.formulas[0].frequency);
 const sanitized = sanitizeStaleAnalysisForBlueprint(stale);
 check('sanitize: stored percents overridden', sanitized.editingPatterns.screenRecordingsPercent === 0 && sanitized.editingPatterns.talkingHeadPercent === 0);
@@ -441,9 +441,9 @@ check('thumbnail-only gap disclosed', thvr.gaps.some(g => /thumbnail inspection 
 
 // --- Cache version helpers ---
 const { ANALYSIS_SCHEMA_VERSION, BLUEPRINT_SCHEMA_VERSION, isCurrentAnalysis, isCurrentBlueprint } = await import('../src/analysisVersion');
-check('version constants = 2', ANALYSIS_SCHEMA_VERSION === 2 && BLUEPRINT_SCHEMA_VERSION === 2);
-check('pre-fix analysis not current', !isCurrentAnalysis({}) && !isCurrentAnalysis({ schemaVersion: 1 }) && isCurrentAnalysis({ schemaVersion: 2 }));
-check('pre-fix blueprint not current', !isCurrentBlueprint({}) && isCurrentBlueprint(sbp));
+check('version constants = 3', ANALYSIS_SCHEMA_VERSION === 3 && BLUEPRINT_SCHEMA_VERSION === 3);
+check('pre-fix analysis not current', !isCurrentAnalysis({}) && !isCurrentAnalysis({ schemaVersion: 1 }) && !isCurrentAnalysis({ schemaVersion: 2 }) && isCurrentAnalysis({ schemaVersion: 3 }));
+check('pre-fix blueprint not current', !isCurrentBlueprint({}) && !isCurrentBlueprint({ schemaVersion: 2 }) && isCurrentBlueprint(sbp));
 
 // --- Live recipe-error regressions (2026-12-26 GeoGlobeTales blueprint) ---
 // 1. Countryball thumbnail vs pawn in-video: thumbnail-only must not claim character.
@@ -492,6 +492,52 @@ const gen = makeAnalysis(geoTitles, geoDurations, { ...visionEditing,
   formatSpecific:{ eraStyleVariants:'Modern map', mapPaletteTextureTilt:'Blue oceans', highlightFillRule:'Solid fill', routeLabelFlagStyle:'White labels', characterAnchoring:'Characters', cameraFlyZoom:'Zooms' } });
 const gencov = buildDeterministicBlueprint(gen).visualRecipe!.coverage;
 check('coverage generic fields discounted (<80)', gencov < 80, `${gencov}`);
+
+// --- Stored pre-fix blueprint served/exported as-is (live bug 2026-12-26) ---
+// Reconstruct the exact old stored object: v2 stamp, Coverage 96%,
+// OBSERVED verified-from-tutorials GEOlayers workflow, static satellite,
+// single-era style, unverified tools as Assets Needed.
+const storedOldBp: any = JSON.parse(JSON.stringify(buildDeterministicBlueprint(
+  makeAnalysis(['Why Virginia Split Into Two States','Which Country Gets the Most Snow?','How America Bought Alaska','Why Broadway Splits Manhattan'],
+    [80,70,85,75], visionEditing))));
+storedOldBp.schemaVersion = 2;
+const ovr = storedOldBp.visualRecipe;
+ovr.coverage = 96; ovr.confidence = 96; ovr.observedFieldCount = 15; ovr.totalFieldCount = 17;
+ovr.summary = 'Visual recipe for 2D Map-Based Character Animation: 15/17 look fields vision-observed, 2 inferred, 0 not observed. Coverage 96% = how much was observed, not accuracy.';
+ovr.productionWorkflow = { spec: 'Creation method: GeoGlobeTales utilizes Adobe After Effects integrated with the GEOlayers 3 plugin. Detected tools/stack: Adobe After Effects, GEOlayers 3, ElevenLabs, Deep Glow, Adobe Illustrator. Verified from 4 YouTube breakdown tutorial(s) directly covering GeoGlobeTales.',
+  basis: 'observed', source: 'production research (verified-from-tutorials)' };
+ovr.universalFields = ovr.universalFields.map((f: any) =>
+  f.key === 'productionAssetsTools' ? { ...f, field: { ...ovr.productionWorkflow } }
+  : f.key === 'backgroundSet' ? { ...f, field: { spec: 'Static satellite Earth texture (Mercator-like projection).', basis: 'observed', source: 'vision inspection' } }
+  : f.key === 'audioVoiceMusicSfx' ? { ...f, field: { spec: 'Sound effects: Not observable from silent frames. Music/ducking: Not observable from silent frames.', basis: 'observed', source: 'vision inspection' } }
+  : f);
+ovr.audioSpec = { spec: 'Sound effects: Not observable from silent frames. Music/ducking: Not observable from silent frames.', basis: 'observed', source: 'vision inspection' };
+ovr.cameraAndMovement = { spec: 'Frequent camera fly-ins, zooming into specific continents or countries.', basis: 'observed', source: 'vision inspection' };
+ovr.formatFields = ovr.formatFields.map((f: any) =>
+  f.key === 'eraStyleVariants' ? { ...f, field: { spec: 'Single style: Modern political map.', basis: 'observed', source: 'vision inspection' } } : f);
+ovr.assetsNeeded = ['Adobe After Effects','GEOlayers 3','ElevenLabs','Deep Glow','Adobe Illustrator'];
+check('stored v2 blueprint is stale (regenerate, never serve)', !isCurrentBlueprint(storedOldBp));
+const cleanBp = sanitizeStoredBlueprint(storedOldBp);
+const scvr = cleanBp.visualRecipe!;
+check('sanitize: production workflow guidance, no verified claim',
+  scvr.productionWorkflow.basis === 'guidance' && !/verified from|verified-from/i.test(scvr.productionWorkflow.spec) && /unverified/i.test(scvr.productionWorkflow.spec));
+check('sanitize: universal production field also guidance',
+  scvr.universalFields.find(f=>f.key==='productionAssetsTools')!.field.basis === 'guidance');
+check('sanitize: static stripped when fly-ins in recipe',
+  !/static/i.test(scvr.universalFields.find(f=>f.key==='backgroundSet')!.field.spec));
+check('sanitize: silent-frame audio basis not-observed', scvr.audioSpec.basis === 'not-observed');
+check('sanitize: single-era downgraded vs own titles',
+  scvr.formatFields.find(f=>f.key==='eraStyleVariants')!.field.basis === 'inferred');
+check('sanitize: unverified tools removed from assets',
+  !/GEOlayers|Deep Glow|ElevenLabs|Illustrator/.test(scvr.assetsNeeded.join(' ')) && scvr.assetsNeeded.length > 0);
+check('sanitize: coverage recomputed, not stored 96', scvr.coverage !== 96 && scvr.coverage < 96, `${scvr.coverage}`);
+check('sanitize: summary coverage/counts rewritten', !/Coverage 96%/.test(scvr.summary) && scvr.summary.includes(`Coverage ${scvr.coverage}%`));
+check('sanitize: stored object not mutated', storedOldBp.visualRecipe.coverage === 96 && storedOldBp.visualRecipe.productionWorkflow.basis === 'observed');
+const oldMd = formatBlueprintAsMarkdown(storedOldBp);
+check('export markdown: no verified/GEOlayers assets/96% coverage/static',
+  !/verified from|verified-from|Coverage 96%|Static satellite/.test(oldMd) &&
+  !/### Assets Needed\n- (Adobe|GEOlayers|ElevenLabs|Deep Glow)/.test(oldMd));
+check('export markdown: production workflow labelled GUIDANCE', /\*\*Production Workflow\*\* \[GUIDANCE/.test(oldMd));
 
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);
