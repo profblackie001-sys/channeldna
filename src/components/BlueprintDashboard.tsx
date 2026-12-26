@@ -1218,7 +1218,7 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                 </div>
 
                 <div className="space-y-3">
-                  <h4 className="text-xs font-mono uppercase text-[#A8A8B0]">Observed Hook Patterns (First 0:00 - 0:30):</h4>
+                  <h4 className="text-xs font-mono uppercase text-[#A8A8B0]">Observed Hook Patterns (categories overlap — percentages can sum over 100%):</h4>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {blueprint.hookPatterns.map((h) => (
                       <div key={h.id} className="p-4 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-2">

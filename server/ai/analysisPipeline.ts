@@ -1020,8 +1020,11 @@ Determine from the real video pixels what exact visual production medium this ch
 - Screen Recordings / Software Walkthroughs
 - Mixed / Hybrid (specify exact visual layers seen)
 
+THUMBNAIL vs IN-VIDEO SEPARATION (CRITICAL): Thumbnails and in-video frames often use DIFFERENT character designs and styles (e.g. countryball faces on thumbnails vs pawn characters inside videos). Character/subject design, era styles, camera and captions must come ONLY from in-video frames. If the images provided are thumbnails, report thumbnail composition separately in thumbnailVsInVideo and write "Not observed" for in-video character/era/camera/caption keys. Never report a thumbnail character as the in-video character.
+ERA/STYLE VARIANTS: List ALL distinct visual styles across the sample videos and which topics/eras each appears in (e.g. parchment+relief for history topics, bright satellite for present-day). Never collapse multiple styles into "single style" — only say single style if every inspected video truly shares one style.
+CAMERA/TEXTURE: State camera tilt/perspective (flat overhead vs tilted relief), surface texture (parchment/satellite/flat vector/photo), and movement. If fly-ins/zooms/pans are visible, never describe the background/map as "static".
 UNIVERSAL + FORMAT INSPECTION: FIRST measure the universal dimensions that apply to ANY format, from the pixels: subjectFraming (subject size/position/shot scale), backgroundSet, lightingColourGrade (light direction, saturation/contrast grade), cameraMovement, editingCutRate (cuts/min + transition types), captionMeasurements, graphicsBrollType, thumbnailVsInVideo (only if thumbnails provided for comparison, else Not observed). THEN classify the format from the pixels — map-animation, merged-clip-countdown, 2d-cartoon-story, talking-head/longform, faceless-documentary, gaming, tech-review-unboxing, finance-charts, true-crime, podcast-clips, vlog, ai-generated-story, screen-recording-tutorial, asmr, sports-highlights, news-commentary, or other — and fill ONLY that format's keys (gaming: gameplayCapture, facecamOverlay; documentary/true-crime/sports/news: clipSourceType, graphicsBrollType; tech: productFraming; finance: chartStyle, labelStyle; podcast/vlog/talking-head: presenterFraming, backgroundSet; AI story: scenePlateStyle, characterRigMovement; tutorial: screenCaptureStyle, cursorHighlight; ASMR: micSetup). Unknown/other format still gets the full universal measurement. Describe only what is visible in the frames; if a detail is not visible, write "Not observed" for that key — never guess era styles, clip sources, rig movement or caption sizes you cannot see. Caption measurements must state: approximate caption height as % of frame height, words per chunk, case (sentence/Title/ALL CAPS), position (low/mid/high), outline/shadow, keyword highlight color if any.
-- map-animation keys: eraStyleVariants (list EACH distinct map style and when it appears, e.g. history vs present-day; say single style if only one), mapPaletteTextureTilt (ocean/land colors, parchment/satellite/relief texture, camera tilt), highlightFillRule (solid fill vs flag fill vs outline/glow when a region is emphasised), routeLabelFlagStyle (route line style, label typography/size, flag/badge chips), characterAnchoring (character design, anchored on map or overlay, scales with camera?, expression/props), cameraFlyZoom (fly-to/zoom/pan behaviour and speed).
+- map-animation keys: eraStyleVariants (list EACH distinct map style across ALL sample videos and which topics/eras each appears in, history vs present-day; single style only if every video shares it), mapPaletteTextureTilt (ocean/land colors, parchment/satellite/relief texture, camera tilt), highlightFillRule (solid fill vs flag fill vs outline/glow when a region is emphasised), routeLabelFlagStyle (route line style, label typography/size, flag/badge chips), characterAnchoring (IN-VIDEO character design only — not thumbnail art; anchored on map or overlay, scales with camera?, expression/props), cameraFlyZoom (fly-to/zoom/pan behaviour and speed).
 - merged-clip-countdown keys: clipSourceType (stock/licensed-looking/original/borrowed-looking footage, watermarks visible?), clipsPerVideo (count distinct clips if countable), cropSubjectRule (subject size/centring, full-frame or letterboxed, stills mixed in?), numberEscalation (countdown order, number/toll text size and growth, re-hook before #1), numberCardStyle, captionWordTiming (words per chunk, sync to speech), voiceDeadSpace (only if audio audible; else Not observed), sfxStyle (only if audio audible).
 - 2d-cartoon-story keys: characterRigMovement (design, proportions, shading, movement vocabulary and limits: pop/bob/tilt/slide, walk cycle?, lip-sync?), scenePlateStyle (background style/dimension), characterBackgroundContrast (flat cutout over dimensional plate or unified style), expressionSwaps, expressionIdentity (costume/identity rules), propsStyle (prop scale/readability), shotCount (distinct setups if countable).
 - talking-head keys: presenterFraming (shot size, background, lighting), brollInsertRule, voiceDeadSpace (audio only).
@@ -1952,7 +1955,7 @@ Output ONLY a raw valid JSON object with these exact 5 keys:
     publicResourceLinks: dedupedLinks.slice(0, 12),
     tutorials: toPublicTutorials(candidates),
     honestScopeNote: hasDirectMention
-      ? `Verified from ${candidates.filter((t) => t.mentionsTargetChannel).length} YouTube breakdown tutorial(s) directly covering ${channel.name}.${hasGatedLink ? ' Note: Some external links in video descriptions point to creator communities or external templates.' : ''}`
+      ? `Guidance from ${candidates.filter((t) => t.mentionsTargetChannel).length} third-party YouTube tutorial(s) mentioning ${channel.name} — this does NOT verify the creator's actual tools/stack; treat suggested tools as unverified options.${hasGatedLink ? ' Note: Some external links in video descriptions point to creator communities or external templates.' : ''}`
       : `No breakdown tutorial specifically names ${channel.name} yet; workflow is synthesized from ${channel.name}'s inspected video frames (${editing.primaryVisualMedium || 'visual layers'}) and ${candidates.length} related editing tutorial(s).`,
   };
 }
@@ -2437,14 +2440,14 @@ Return ONLY valid JSON with this exact structure:
 
   if (productionResearch && productionResearch.tutorials.length > 0) {
     evidenceEngine.push({
-      finding: `Behind-the-scenes build workflow: ${productionResearch.creationMethodSummary}`,
-      type: productionResearch.status === 'verified-from-tutorials' ? 'OBSERVED' : 'INFERRED',
-      confidence: productionResearch.status === 'verified-from-tutorials' ? 94 : 82,
+      finding: `Possible build workflow (guidance, creator stack unverified): ${productionResearch.creationMethodSummary}`,
+      type: 'INFERRED',
+      confidence: 60,
       evidence: [
         productionResearch.honestScopeNote,
         productionResearch.detectedToolsAndStack.length > 0
-          ? `Detected Stack: ${productionResearch.detectedToolsAndStack.join(', ')}`
-          : `Verified against ${productionResearch.tutorials.length} YouTube breakdown tutorial(s).`,
+          ? `Possible tools suggested by tutorials (unverified): ${productionResearch.detectedToolsAndStack.join(', ')}`
+          : `Based on ${productionResearch.tutorials.length} related tutorial(s); creator stack unverified.`,
       ],
       sampleSize: productionResearch.tutorials.length,
     });

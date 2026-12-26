@@ -190,6 +190,25 @@ export function sanitizeStaleAnalysisForBlueprint(
 const NOT_OBSERVED_SPEC =
   'Not observed — run visual evidence (frame inspection) to measure this before copying the look; do not guess it.';
 
+/** Strip 'static' claims when camera movement was observed (live bug:
+ * "Static satellite Earth texture" alongside frequent fly-ins). */
+export function stripStaticClaim(spec: string, cameraMoves: boolean): string {
+  if (!cameraMoves) return spec;
+  return spec
+    .replace(/\bstatic\s+/gi, '')
+    .replace(/\bno camera movement\b/gi, 'camera movement observed (see camera field)')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+/** Generic/pass-through text must not count as specific observed coverage. */
+export function isSpecificSpec(spec: string): boolean {
+  const t = (spec || '').trim();
+  if (t.length < 45) return false;
+  if (/not (observed|observable|measured|separately|stored|vision)/i.test(t) && t.length < 160) return false;
+  if (/^(high contrast|frequent|constant movement|animated vector|simple white|solid fill)/i.test(t) && t.length < 90) return false;
+  return /\d|%|parchment|satellite|relief|tilt|pawn|caption|sentence case|fly|zoom|fill|outline|route|label|character|clip|stock|frame/i.test(t);
+}
+
 // Exact heuristic-fallback strings from buildHeuristicThumbnails / blueprint
 // template defaults. These are filler, never observations, even when a
 // partially-real analysis merged them in for missing sub-fields.
@@ -433,29 +452,51 @@ export function buildVisualRecipe(
   const format = detectVisualRecipeFormat(analysis, primaryMedium, profile);
   // Format-specific vision observations are only trusted when vision ran.
   const fs: Record<string, string> = {};
+  // Thumbnail-only vision proves thumbnail composition, NOT in-video
+  // character/camera/captions/era behaviour. Those keys are dropped here so
+  // they surface as not-observed instead of thumbnail guesses (live bug:
+  // countryball thumbnail faces reported as the in-video character).
+  const IN_VIDEO_ONLY_KEYS = new Set([
+    'eraStyleVariants','mapPaletteTextureTilt','highlightFillRule','routeLabelFlagStyle',
+    'characterAnchoring','cameraFlyZoom','cameraMovement','captionMeasurements',
+    'captionWordTiming','characterRigMovement','characterBackgroundContrast',
+    'expressionSwaps','editingCutRate','thumbnailVsInVideo','cropSubjectRule',
+    'numberEscalation','clipsPerVideo','shotCount','voiceDeadSpace','sfxStyle',
+  ]);
   if (visionObserved && editing.formatSpecific && typeof editing.formatSpecific === 'object') {
     for (const [k, v] of Object.entries(editing.formatSpecific)) {
+      if (thumbnailOnlyVision && IN_VIDEO_ONLY_KEYS.has(k)) continue;
       const t = clean(v);
       if (t && !/not observable|not visible|cannot determine/i.test(t)) fs[k] = t;
     }
   }
+  const cameraMoves = /fly|zoom|pan|tracking|dolly|push[- ]?in/i.test(
+    `${editingText(editing.zoomUsage)} ${fs.cameraFlyZoom || ''} ${fs.cameraMovement || ''}`);
+  const stripStatic = (t: string) => stripStaticClaim(t, cameraMoves);
   const evidenceText = [
     ...breakdown.map((b) => `${b.medium}: ${clean(b.evidence)}`),
     editingText(editing.motionGraphics), editingText(editing.cameraFraming),
     editingText(editing.zoomUsage), editingText(editing.textOverlaysAndCaptions),
   ].filter(Boolean).join(' | ');
   const fsField = (key: string, label: string, fallback?: () => VisualRecipeField | null): VisualRecipeFormatField => {
-    if (fs[key]) return { key, label, field: field(fs[key], 'observed', editingSource) };
+    if (fs[key]) return { key, label, field: field(stripStatic(fs[key]), 'observed', editingSource) };
     const fb = fallback ? fallback() : null;
-    if (fb) return { key, label, field: fb };
+    if (fb) {
+      // Thumbnail-only evidence can never make an in-video field observed.
+      const downgraded = thumbnailOnlyVision && fb.basis === 'observed'
+        ? field(stripStatic(fb.spec), 'inferred', 'thumbnail inspection only (in-video behaviour not observed)')
+        : field(stripStatic(fb.spec), fb.basis, fb.source);
+      return { key, label, field: downgraded };
+    }
     gaps.push(`${label} not observed for ${format.label} format — vision prompt now asks for it; re-analyze to measure.`);
     return { key, label, field: notObserved(`no ${key} observation in analysis`) };
   };
   const evidenceFallback = (re: RegExp, prefix: string) => (): VisualRecipeField | null => {
     const hits = evidenceText.split(' | ').filter((t) => re.test(t));
     if (hits.length === 0) return null;
-    return field(`${prefix}: ${[...new Set(hits)].join(' | ')}.`,
-      visionObserved ? 'observed' : 'inferred', editingSource);
+    return field(stripStatic(`${prefix}: ${[...new Set(hits)].join(' | ')}.`),
+      visionObserved && !thumbnailOnlyVision ? 'observed' : 'inferred',
+      thumbnailOnlyVision ? 'thumbnail inspection only (in-video behaviour not observed)' : editingSource);
   };
   // Voice pace from transcript words / duration when data exists.
   const paceSamples = videos.map((v: any) => {
@@ -487,7 +528,7 @@ export function buildVisualRecipe(
       parts.push('Palette: no colors reported by thumbnail analysis — sample them from the reference thumbnails before building assets.');
       gaps.push('Palette hex values were not reported; no pixel sampling has been done.');
     }
-    if (background) parts.push(`Background: ${background}.`);
+    if (background) parts.push(`Background${thumbnailOnlyVision ? ' (thumbnail)' : ''}: ${stripStatic(background)}.`);
     if (templateBackgrounds.length > 0) {
       parts.push(`Template backgrounds: ${[...new Set(templateBackgrounds)].join(' | ')}.`);
     }
@@ -504,7 +545,7 @@ export function buildVisualRecipe(
   let textureAndMedium: VisualRecipeField;
   if (breakdown.length > 0) {
     const slices = breakdown
-      .map((s) => `${s.medium} (${s.percentage}% of inspected footage)${clean(s.evidence) ? `: ${clean(s.evidence)}` : ''}`)
+      .map((s) => `${s.medium} (${s.percentage}% of inspected ${thumbnailOnlyVision ? 'thumbnails' : 'footage'})${clean(s.evidence) ? `: ${stripStatic(clean(s.evidence))}` : ''}`)
       .join(' | ');
     textureAndMedium = field(
       `Primary medium: ${primaryMedium}. ${visionObserved ? 'Observed' : 'Unverified (breakdown present but no vision inspection behind it)'} layers — ${slices}. Match this texture/medium exactly; substituting a generic flat style changes the channel look.`,
@@ -589,8 +630,10 @@ export function buildVisualRecipe(
     gaps.push('Highlight/accent rule not observed.');
   }
 
-  // 5. Character & subject design, animation and placement.
-  const subjectSlices = breakdown.filter((s) =>
+  // 5. Character & subject design — IN-VIDEO frames only. Thumbnail
+  // placement/expressions are labelled thumbnail-only and never passed off
+  // as the in-video character (countryball thumbnails vs pawn in-video).
+  const subjectSlices = thumbnailOnlyVision ? [] : breakdown.filter((s) =>
     /character|pawn|avatar|host|presenter|person|face|mascot|figure/i.test(s.medium) &&
     !/background|scene plate|backdrop|environment/i.test(s.medium)
   );
@@ -598,29 +641,29 @@ export function buildVisualRecipe(
   const facialExpressions = thumbText(thumb.facialExpressions);
   const motionGraphics = editingText(editing.motionGraphics);
   const jumpCuts = editingText(editing.jumpCutsUsage);
+  const inVideoCharacter = fs.characterAnchoring || fs.characterRigMovement || '';
   let characterAndSubject: VisualRecipeField;
-  if (subjectSlices.length > 0 || subjectPlacement || motionGraphics) {
+  if (inVideoCharacter || subjectSlices.length > 0) {
     const parts: string[] = [];
+    if (inVideoCharacter) parts.push(`In-video character (frame-inspected): ${stripStatic(inVideoCharacter)}.`);
     if (subjectSlices.length > 0) {
-      parts.push(
-        `Subject layer: ${subjectSlices
-          .map((s) => `${s.medium} (${s.percentage}%)${clean(s.evidence) ? `: ${clean(s.evidence)}` : ''}`)
-          .join(' | ')}.`
-      );
+      parts.push(`Subject layer: ${subjectSlices.map((s) => `${s.medium} (${s.percentage}%)${clean(s.evidence) ? `: ${stripStatic(clean(s.evidence))}` : ''}`).join(' | ')}.`);
     }
-    if (subjectPlacement) parts.push(`Placement (thumbnails): ${subjectPlacement}.`);
-    if (facialExpressions) parts.push(`Expressions (thumbnails): ${facialExpressions}.`);
-    if (motionGraphics) parts.push(`Animation/motion graphics: ${motionGraphics}.`);
-    if (jumpCuts) parts.push(`Subject movement between beats: ${jumpCuts}.`);
-    parts.push(
-      'Exact character proportions, shading style, costume/identity rules and expression set are not stored as structured data — match them against the reference thumbnails/frames, with original character art.'
-    );
-    gaps.push('Character proportions/shading/expression set not stored as structured data.');
+    if (subjectPlacement) parts.push(`Thumbnail placement (thumbnails only — may differ from in-video): ${subjectPlacement}.`);
+    if (facialExpressions) parts.push(`Thumbnail expressions (thumbnails only): ${facialExpressions}.`);
+    if (motionGraphics && !thumbnailOnlyVision) parts.push(`Animation/motion graphics: ${motionGraphics}.`);
+    if (jumpCuts && !thumbnailOnlyVision) parts.push(`Subject movement between beats: ${jumpCuts}.`);
+    parts.push('Match proportions/shading/costume/expression set against in-video reference frames, with original character art.');
+    characterAndSubject = field(parts.join(' '), visionObserved ? 'observed' : 'inferred',
+      'in-video frame inspection (visualMediumBreakdown/formatSpecific)');
+  } else if (subjectPlacement || facialExpressions || thumbnailOnlyVision) {
     characterAndSubject = field(
-      parts.join(' '),
-      subjectSlices.length > 0 && visionObserved ? 'observed' : 'inferred',
-      subjectSlices.length > 0 && visionObserved ? 'vision inspection (visualMediumBreakdown)' : 'thumbnail/editing analysis'
-    );
+      `In-video character design/animation: not observed — only thumbnail composition was inspected` +
+      `${subjectPlacement ? ` (thumbnail placement: ${subjectPlacement})` : ''}` +
+      `${facialExpressions ? ` (thumbnail expressions: ${facialExpressions})` : ''}. ` +
+      'Do not copy the thumbnail character as the in-video character; run storyboard/in-video visual evidence to measure it.',
+      'not-observed', 'thumbnail inspection only; in-video character not observed');
+    gaps.push('In-video character design not observed (thumbnail-only evidence); thumbnail character must not be copied as in-video.');
   } else {
     characterAndSubject = notObserved('no character/subject data in analysis');
     gaps.push('Character/subject design and animation not observed.');
@@ -665,11 +708,13 @@ export function buildVisualRecipe(
   }
 
   // 8. Audio spec. Voice pace is never measured by the analysis — say so.
-  const soundDesign = editingText(editing.soundDesign);
-  const music = editingText(editing.musicAndDucking);
+  const audible = editing.inspectionMethod === 'gemini-native-video';
+  const soundDesign = audible ? editingText(editing.soundDesign).replace(/not observable[^.]*/i,'').trim() : '';
+  const music = audible ? editingText(editing.musicAndDucking).replace(/not observable[^.]*/i,'').trim() : '';
   let audioSpec: VisualRecipeField;
-  if (soundDesign || music) {
+  if (soundDesign || music || voiceWpm > 0) {
     const parts: string[] = [];
+    if (!audible) parts.push('Sound effects/music: not observable from silent frames.');
     if (soundDesign) parts.push(`Sound effects: ${soundDesign}.`);
     if (music) parts.push(`Music/ducking: ${music}.`);
     if (voiceWpm > 0) {
@@ -680,10 +725,15 @@ export function buildVisualRecipe(
       );
       gaps.push('Voice pace (wpm) and dead-space cutting not measured (no usable transcript/duration pair).');
     }
-    audioSpec = field(parts.join(' '), editingBasis, editingSource);
+    // Silent frames cannot observe audio: basis is not-observed unless
+    // native video+audio inspection ran; wpm alone is inferred.
+    audioSpec = field(parts.join(' '),
+      audible && (soundDesign || music) ? 'observed' : voiceWpm > 0 ? 'inferred' : 'not-observed',
+      audible ? editingSource : 'silent frames — audio not observable; voice pace from transcript/duration only');
+    if (!audible) gaps.push('Audio (SFX/music) not observable from silent frames.');
   } else {
     audioSpec = field(
-      `Sound effects, music level/ducking and voice pace: ${NOT_OBSERVED_SPEC}`,
+      `Sound effects/music not observable from silent frames. Voice pace (wpm) is not measured by this analysis. ${NOT_OBSERVED_SPEC}`,
       'not-observed',
       'audio not inspected in analysis'
     );
@@ -728,20 +778,33 @@ export function buildVisualRecipe(
   let productionWorkflow: VisualRecipeField;
   let assetsNeeded: string[];
   if (research && clean(research.creationMethodSummary)) {
-    const parts = [`Creation method: ${clean(research.creationMethodSummary)}.`];
-    if (research.workflowSteps?.length) parts.push(`Workflow: ${research.workflowSteps.join(' -> ')}.`);
+    // Third-party tutorials mentioning a channel do NOT verify the
+    // creator's stack. Always GUIDANCE; specific plugins/tools are
+    // unverified suggestions, never required assets.
+    const scrubVerified = (t: string) => clean(t)
+      .replace(/verified from[^.]*/gi, 'suggested by third-party tutorials (unverified)')
+      .replace(/\bverified\b/gi, 'unverified')
+      .replace(/detected tools\/stack/gi, 'possible tools (unverified)');
+    const tutorialUrls = (research.tutorials || []).map((t: any) => clean(t?.url)).filter(Boolean);
+    const parts = [
+      `Suggested workflow (GUIDANCE — creator stack unverified): ${scrubVerified(research.creationMethodSummary)}.`,
+    ];
+    if (research.workflowSteps?.length) parts.push(`Possible workflow: ${research.workflowSteps.map(scrubVerified).join(' -> ')}.`);
     if (research.detectedToolsAndStack?.length) {
-      parts.push(`Detected tools/stack: ${research.detectedToolsAndStack.join(', ')}.`);
+      parts.push(`Possible tools mentioned by tutorials (unverified, not required): ${research.detectedToolsAndStack.join(', ')}.`);
     }
-    if (clean(research.honestScopeNote)) parts.push(clean(research.honestScopeNote));
-    productionWorkflow = field(
-      parts.join(' '),
-      research.status === 'verified-from-tutorials' ? 'observed' : 'inferred',
-      `production research (${research.status})`
-    );
-    assetsNeeded = research.detectedToolsAndStack?.length
-      ? [...research.detectedToolsAndStack]
-      : ['Assets per the workflow above (original art/footage, not the creator\'s)'];
+    parts.push(tutorialUrls.length
+      ? `Tutorial sources consulted (third-party, not the creator): ${tutorialUrls.slice(0,4).join(', ')}.`
+      : 'No tutorial source URL in this analysis — treat every tool/workflow claim above as unverified guidance.');
+    productionWorkflow = field(parts.join(' '), 'guidance',
+      'production research guidance (third-party tutorials; creator stack unverified)');
+    gaps.push('Creator production stack unverified — tutorial-suggested tools are guidance, not required assets.');
+    assetsNeeded = [
+      'Original assets matching the observed look (not the creator\'s files)',
+      'Animation/editing editor capable of the observed camera moves and compositing (tool choice is yours; tutorial-suggested tools are unverified)',
+      'Caption/label presets matching the measured specs above',
+      'Licensed SFX + music bed; voice recording/TTS at the measured pace',
+    ];
   } else {
     const mediumText = `${primaryMedium} ${breakdown.map((s) => s.medium).join(' ')}`.toLowerCase();
     assetsNeeded = [];
@@ -903,9 +966,23 @@ export function buildVisualRecipe(
   }
   // Universal dimensions — every format, unknown included.
   const uni = (key: string, label: string, f: VisualRecipeField): VisualRecipeFormatField => ({ key, label, field: f });
+  // Era guard: a 'single style' claim is not trusted when sample titles
+  // span historical and present-day topics — list topics, downgrade basis.
+  const eraField = formatFields.find((f) => f.key === 'eraStyleVariants');
+  if (eraField && /single style|only one|one style/i.test(eraField.field.spec)) {
+    const hist = videos.filter((v) => /split|war|empire|century|union|confederacy|bought|purchase|colon|ancient|kingdom|revolution|oldest|history|divided/i.test(v.title || ''));
+    const present = videos.filter((v) => !hist.includes(v));
+    if (hist.length > 0 && present.length > 0) {
+      eraField.field = field(
+        `Vision reported a single style, but the sample spans historical topics (${hist.slice(0,3).map((v)=>`"${v.title}"`).join(', ')}) and present-day topics (${present.slice(0,3).map((v)=>`"${v.title}"`).join(', ')}). ` +
+        'List each distinct visual style per era/topic before copying — do not collapse to one style; re-analyze with per-video era inspection.',
+        'inferred', 'sample titles contradict single-style claim');
+      gaps.push('Era/style variants may be collapsed: sample spans historical + present-day topics; per-era styles not separately measured.');
+    }
+  }
   const universalFields: VisualRecipeFormatField[] = [
-    uni('subjectFraming', 'Subject & framing', fs.subjectFraming ? field(fs.subjectFraming, 'observed', editingSource) : characterAndSubject),
-    uni('backgroundSet', 'Background / set', fs.backgroundSet ? field(fs.backgroundSet, 'observed', editingSource) : paletteAndBackground),
+    uni('subjectFraming', 'Subject & framing', fs.subjectFraming ? field(stripStatic(fs.subjectFraming), 'observed', editingSource) : characterAndSubject),
+    uni('backgroundSet', 'Background / set', fs.backgroundSet ? field(stripStatic(fs.backgroundSet), thumbnailOnlyVision ? 'inferred' : 'observed', thumbnailOnlyVision ? 'thumbnail inspection only' : editingSource) : paletteAndBackground),
     uni('lightingColourGrade', 'Lighting & colour grade', fs.lightingColourGrade ? field(fs.lightingColourGrade, 'observed', editingSource)
       : field('Lighting/colour grade not separately measured — palette field is thumbnail-reported only; measure grade from in-video frames.', 'not-observed', 'no lighting/grade observation')),
     uni('cameraMovement', 'Camera movement', cameraAndMovement),
@@ -936,16 +1013,22 @@ export function buildVisualRecipe(
     productionWorkflow,
     ...formatFields.map((f) => f.field),
   ];
-  const basisScore: Record<VisualRecipeBasis, number> = {
-    observed: 100,
-    inferred: 65,
-    guidance: 35,
-    'not-observed': 0,
+  // Coverage counts only SPECIFIC observed fields at full value; generic
+  // pass-through text and duplicate specs are discounted, guidance = 0
+  // toward observed coverage.
+  const seenSpecs = new Set<string>();
+  const fieldScore = (f: VisualRecipeField): number => {
+    const key = f.spec.toLowerCase().replace(/\s+/g, ' ').slice(0, 160);
+    if (seenSpecs.has(key)) return 0;
+    seenSpecs.add(key);
+    if (f.basis === 'observed') return isSpecificSpec(f.spec) ? 100 : 35;
+    if (f.basis === 'inferred') return isSpecificSpec(f.spec) ? 50 : 20;
+    return 0;
   };
   const coverage = Math.round(
-    specFields.reduce((sum, f) => sum + basisScore[f.basis], 0) / specFields.length
+    specFields.reduce((sum, f) => sum + fieldScore(f), 0) / specFields.length
   );
-  const observedFieldCount = specFields.filter((f) => f.basis === 'observed').length;
+  const observedFieldCount = specFields.filter((f) => f.basis === 'observed' && isSpecificSpec(f.spec)).length;
   const inferredFieldCount = specFields.filter((f) => f.basis === 'inferred').length;
   const missingFieldCount = specFields.filter((f) => f.basis === 'not-observed').length;
 
@@ -2058,6 +2141,7 @@ ${formatVisualRecipeMarkdown(bp)}
 **Master Arc:** \`${bp.videoStructure.masterArc}\`
 
 ### Hook Patterns:
+*(Categories overlap — one title can match several patterns, so percentages can sum over 100%.)*
 ${bp.hookPatterns
   .map(
     (h) => `- **${h.name}** (${h.frequency}): ${h.description}`

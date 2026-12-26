@@ -282,7 +282,7 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <Wrench className="w-4 h-4 text-[#9BA3E8]" />
               <span className="text-xs font-mono uppercase tracking-wider text-[#A8A8B0]">
-                How Videos Like This Are Actually Built
+                How Videos Like This Might Be Built (guidance)
               </span>
               {productionResearch?.isCodeDrivenAnimation && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-white/[0.04] text-[#9BA3E8] border border-white/[0.1]">
@@ -310,7 +310,7 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
                 }`}
               >
                 {productionResearch.status === 'verified-from-tutorials'
-                  ? 'Verified via Breakdown Tutorials'
+                  ? 'Tutorial Guidance (unverified stack)'
                   : productionResearch.status === 'style-fallback'
                   ? 'Style Tutorial Match'
                   : 'Frame-Derived Workflow'}
@@ -378,7 +378,7 @@ export const EditingTimeline: React.FC<EditingTimelineProps> = ({
               {productionResearch.detectedToolsAndStack.length > 0 && (
                 <div className="lg:col-span-4 bg-[#101012] border border-white/[0.06] rounded-xl p-4 space-y-2.5">
                   <span className="text-xs font-mono uppercase tracking-wider text-[#8F8F98] block">
-                    Detected Build Stack & Tools
+                    Possible Tools (unverified)
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {productionResearch.detectedToolsAndStack.map((tool, i) => (

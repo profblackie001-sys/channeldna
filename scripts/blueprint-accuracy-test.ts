@@ -436,7 +436,7 @@ check('unknown guidance present with search terms',uvr.productionGuidance.tutori
 const thumbOnly = makeAnalysis(geoTitles, geoDurations, { ...visionEditing, inspectionMethod: 'thumbnail-frames-vision' });
 const thvr = buildDeterministicBlueprint(thumbOnly).visualRecipe!;
 check('thumbnail vision mix observed', deriveVisualMix(thumbOnly.editingPatterns as any).observed === true);
-check('thumbnail formatSpecific in recipe', thvr.formatFields.some(f => f.field.basis === 'observed'));
+check('thumbnail-only: no in-video format field observed', thvr.formatFields.every(f => f.field.basis !== 'observed'));
 check('thumbnail-only gap disclosed', thvr.gaps.some(g => /thumbnail inspection only/i.test(g)));
 
 // --- Cache version helpers ---
@@ -444,6 +444,54 @@ const { ANALYSIS_SCHEMA_VERSION, BLUEPRINT_SCHEMA_VERSION, isCurrentAnalysis, is
 check('version constants = 2', ANALYSIS_SCHEMA_VERSION === 2 && BLUEPRINT_SCHEMA_VERSION === 2);
 check('pre-fix analysis not current', !isCurrentAnalysis({}) && !isCurrentAnalysis({ schemaVersion: 1 }) && isCurrentAnalysis({ schemaVersion: 2 }));
 check('pre-fix blueprint not current', !isCurrentBlueprint({}) && isCurrentBlueprint(sbp));
+
+// --- Live recipe-error regressions (2026-12-26 GeoGlobeTales blueprint) ---
+// 1. Countryball thumbnail vs pawn in-video: thumbnail-only must not claim character.
+const cb = makeAnalysis(geoTitles, geoDurations, { ...visionEditing, inspectionMethod:'thumbnail-frames-vision',
+  visualMediumBreakdown:[{medium:'Character/Icon Overlays',percentage:15,evidence:"Animated country shapes with 2D eyes ('Countryball' style)"}],
+  formatSpecific:{characterAnchoring:"Countryball eyes on country shapes", eraStyleVariants:'Single style: Modern political map', backgroundSet:'Static satellite Earth texture'} });
+cb.thumbnailPatterns = { ...cb.thumbnailPatterns, subjectPlacement:'Anthropomorphic country faces over landmasses', facialExpressions:'Countryball faces' };
+const cbvr = buildDeterministicBlueprint(cb).visualRecipe!;
+check('countryball thumbnail: in-video character not-observed', cbvr.characterAndSubject.basis==='not-observed' && /thumbnail/i.test(cbvr.characterAndSubject.spec));
+check('countryball thumbnail: characterAnchoring field not observed', cbvr.formatFields.find(f=>f.key==='characterAnchoring')?.field.basis!=='observed');
+// 2. Era list preservation: single-style claim contradicted by history+present titles.
+const era = makeAnalysis(['Why Virginia Split Into Two States','Which Country Gets the Most Snow?','How America Bought Alaska','Why Broadway Splits Manhattan'],[80,70,85,75],
+  { ...visionEditing, formatSpecific:{ eraStyleVariants:'Single style: Modern political map', characterAnchoring:'Soft-shaded pawn characters anchored on map, scaling with camera, expression swaps' } });
+const evr = buildDeterministicBlueprint(era).visualRecipe!;
+const eraF = evr.formatFields.find(f=>f.key==='eraStyleVariants')!;
+check('era single-style downgraded + topics listed', eraF.field.basis==='inferred' && /historical/i.test(eraF.field.spec) && /Virginia/.test(eraF.field.spec));
+check('pawn in-video character observed', evr.characterAndSubject.basis==='observed' && /pawn/i.test(evr.characterAndSubject.spec));
+// Era list preserved when vision lists variants.
+const era2 = makeAnalysis(geoTitles, geoDurations, { ...visionEditing, formatSpecific:{ eraStyleVariants:'History topics: parchment tan land, teal ocean, tilted relief, pawn characters. Present-day topics: bright satellite, teal ocean, yellow routes.' } });
+const e2f = buildDeterministicBlueprint(era2).visualRecipe!.formatFields.find(f=>f.key==='eraStyleVariants')!;
+check('era variants list preserved observed', e2f.field.basis==='observed' && /parchment/i.test(e2f.field.spec) && /satellite/i.test(e2f.field.spec));
+// 3. Static strip when fly-ins observed.
+const stat = makeAnalysis(geoTitles, geoDurations, { ...visionEditing, zoomUsage:'Frequent camera fly-ins zooming into countries',
+  formatSpecific:{ backgroundSet:'Static satellite Earth texture (Mercator-like projection), flat overhead, no tilt', mapPaletteTextureTilt:'Static deep blue oceans, flat overhead perspective (no tilt)' } });
+const svr = buildDeterministicBlueprint(stat).visualRecipe!;
+check('static stripped from background when camera moves', !/static/i.test(svr.universalFields.find(f=>f.key==='backgroundSet')!.field.spec));
+check('static stripped from map palette field', !/static/i.test(svr.formatFields.find(f=>f.key==='mapPaletteTextureTilt')!.field.spec));
+// 4. Unverified research downgrade.
+const res = makeAnalysis(geoTitles, geoDurations, visionEditing);
+res.productionResearch = { status:'verified-from-tutorials', creationMethodSummary:'GeoGlobeTales utilizes After Effects with GEOlayers 3 and Deep Glow, verified from tutorials',
+  detectedToolsAndStack:['Adobe After Effects','GEOlayers 3','Deep Glow'], workflowSteps:['Import GeoJSON in GEOlayers 3'],
+  honestScopeNote:'Verified from 4 YouTube breakdown tutorials', tutorials:[{url:'https://youtube.com/watch?v=tut1'}] };
+const rbp = buildDeterministicBlueprint(res); const rvr = rbp.visualRecipe!;
+check('research basis guidance not observed', rvr.productionWorkflow.basis==='guidance');
+check('research no verified wording', !/\bverified from\b/i.test(rvr.productionWorkflow.spec) && /unverified/i.test(rvr.productionWorkflow.spec));
+check('research tutorial source URL shown', rvr.productionWorkflow.spec.includes('youtube.com/watch?v=tut1'));
+check('assets do not require unverified plugins', !/GEOlayers|Deep Glow/.test(rvr.assetsNeeded.join(' ')));
+// 5. Audio basis silent frames.
+const aud = makeAnalysis(geoTitles, geoDurations, { ...visionEditing, soundDesign:'Not observable from silent frames', musicAndDucking:'Not observable from silent frames' });
+const avr = buildDeterministicBlueprint(aud).visualRecipe!;
+check('audio silent frames basis not-observed', avr.audioSpec.basis==='not-observed', avr.audioSpec.basis);
+// 6. Hook overlap note in export.
+check('hook overlap note in markdown', /categories overlap/i.test(formatBlueprintAsMarkdown(era2 ? buildDeterministicBlueprint(era2) : bp)));
+// 7. Coverage discounts generic pass-through.
+const gen = makeAnalysis(geoTitles, geoDurations, { ...visionEditing,
+  formatSpecific:{ eraStyleVariants:'Modern map', mapPaletteTextureTilt:'Blue oceans', highlightFillRule:'Solid fill', routeLabelFlagStyle:'White labels', characterAnchoring:'Characters', cameraFlyZoom:'Zooms' } });
+const gencov = buildDeterministicBlueprint(gen).visualRecipe!.coverage;
+check('coverage generic fields discounted (<80)', gencov < 80, `${gencov}`);
 
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);
