@@ -147,6 +147,10 @@ check('question % counts only "?" (1/10)', stats.questionFormatsPercent === 10, 
 check('avg title length computed', stats.averageTitleLength > 20 && stats.averageTitleLength < 80, `${stats.averageTitleLength}`);
 check('confidence 0.92 -> 92', normalizeConfidence(0.92) === 92 && formatConfidencePercent(0.92) === '92%');
 check('confidence 92 stays 92', normalizeConfidence(92) === 92);
+const { textExceedsDuration } = await import('../src/formatProfile');
+check('aspect ratio 9:16 is not a timestamp',
+  !textExceedsDuration('Tilted relief map, vertical 9:16', profile) &&
+  textExceedsDuration('Payoff at 10:15', profile));
 const mix = deriveVisualMix(visionEditing as any);
 check('vision mix: no talking head/screen claimed', mix.talkingHeadPercent === 0 && mix.screenRecordingPercent === 0, JSON.stringify(mix));
 check('metadata-only mix claims nothing', deriveVisualMix({ inspectionMethod: 'metadata-inferred', talkingHeadPercent: 35 } as any).talkingHeadPercent === 0);
@@ -243,6 +247,190 @@ empty.editingPatterns = { ...visionEditing, visualMediumBreakdown: undefined, in
 const ebp = buildDeterministicBlueprint(empty);
 check('no-videos: labelled synthesized', (ebp.heuristicFallbackSections || []).some((x) => x.includes('no sample videos')));
 check('no-videos: mix zero', ebp.editingSystem.talkingHeadPercent === 0 && ebp.editingSystem.screenRecordingPercent === 0);
+
+// --- Visual Recipe: look spec with per-field basis ---
+const vr = bp.visualRecipe!;
+check('visual recipe present', !!vr && vr.totalFieldCount === 16, `${vr?.totalFieldCount}`);
+check('visual recipe texture observed from vision breakdown',
+  vr.textureAndMedium.basis === 'observed' && vr.textureAndMedium.spec.includes('Animated map'));
+check('visual recipe character observed from pawn slice',
+  vr.characterAndSubject.basis === 'observed' && /pawn/i.test(vr.characterAndSubject.spec));
+check('visual recipe palette inferred, hex labelled not sampled',
+  vr.paletteAndBackground.basis === 'inferred' && vr.paletteAndBackground.spec.includes('NOT pixel-sampled'));
+check('visual recipe audio states voice pace unmeasured',
+  /voice pace.*not measured/i.test(vr.audioSpec.spec) && vr.gaps.some((g) => /voice pace/i.test(g)));
+check('visual recipe reference thumbnails deduped + labelled not frames',
+  vr.referenceThumbnails.length === 1 && /not an in-video frame/i.test(vr.referenceThumbnails[0].note));
+check('visual recipe gaps name true-frame limitation',
+  vr.gaps.some((g) => /reference frames are not embedded/i.test(g)));
+check('visual recipe in markdown export',
+  md.includes('## 8. Visual Recipe') && md.includes('Reference Thumbnails (not in-video frames)'));
+check('visual recipe coverage sane + alias', vr.coverage > 50 && vr.coverage <= 100 && vr.confidence === vr.coverage, `${vr.coverage}`);
+check('map format detected inferred with signals', vr.formatType === 'map-animation' && vr.formatBasis === 'inferred' && vr.formatSignals.length > 0);
+check('map format fields present', ['eraStyleVariants','highlightFillRule','characterAnchoring'].every((k) => vr.formatFields.some((f) => f.key === k)));
+check('map guidance labelled, search terms no links', vr.productionGuidance.tutorialSearchTerms.length > 0 && !/https?:/.test(JSON.stringify(vr.productionGuidance)));
+check('markdown coverage not confidence', md.includes('Recipe coverage') && md.includes('NOT accuracy') && md.includes('Format-Specific Fields'));
+check('visual recipe gaps surfaced in unknowns',
+  bp.unknowns.some((u) => u.startsWith('Visual recipe gap:')));
+
+// Metadata-only: look fields downgrade, never claim observed texture.
+const vr2 = bp2.visualRecipe!;
+check('metadata-only recipe: texture not observed', vr2.textureAndMedium.basis === 'not-observed');
+check('metadata-only recipe: captions inferred not observed', vr2.captionSpec.basis === 'inferred');
+check('metadata-only recipe coverage below vision recipe', vr2.coverage < vr.coverage,
+  `${vr2.coverage} vs ${vr.coverage}`);
+
+// Heuristic fallback thumbnails/editing: filler hexes/specs never pass as data.
+const heuristicAnalysis = makeAnalysis(geoTitles, geoDurations, {
+  shotCutFrequency: 'Not measured (no vision inspection)',
+  approxShotDuration: 'Not measured (no vision inspection)',
+  jumpCutsUsage: 'Not observed', zoomUsage: 'Not observed',
+  cameraFraming: 'Vertical short-form framing (inferred from duration)',
+  bRollPercent: 0, screenRecordingsPercent: 0, talkingHeadPercent: 0,
+  textOverlaysAndCaptions: 'Not observed', motionGraphics: 'Not observed',
+  transitions: ['Hard cut'], soundDesign: 'Not observed',
+  musicAndDucking: 'Not observed', pacingShifts: 'Typical duration 1:24',
+  inspectionMethod: 'metadata-inferred',
+  inspectionNotes: 'Editing not vision-inspected; visual mix not claimed',
+});
+heuristicAnalysis.dataQuality = { heuristicFallbackSections: ['thumbnails', 'editing'], note: '' };
+heuristicAnalysis.thumbnailPatterns = {
+  composition: 'Two-Zone Asymmetric Split (Focal Subject + High-Contrast Visual Hook)',
+  subjectPlacement: 'Right or center-right subject framing with expressive eye contact or action prop',
+  textPlacement: 'Left-aligned 2-4 word bold sans-serif punchline when text is used',
+  textAmount: '0–4 words max (often relies on pure visual curiosity)',
+  colorPatterns: ['#FFD600 (High-Visibility Yellow)', '#FF3B30 (Signal Red)', '#0B0F19 (Deep Shadow)', '#FFFFFF (Clean White)'],
+  contrastRatio: 'High dynamic contrast between foreground subject and environment',
+  backgroundType: 'Real-world location or studio experiment with shallow depth of field',
+  facialExpressions: 'Curiosity, wonder, or focused intensity',
+  visualAccents: ['Physical experiment props', 'High-contrast arrows/labels', 'Side-by-side visual comparisons'],
+  visualHierarchy: '1. Central Visual Anomaly/Experiment -> 2. Host Expression -> 3. Short Text Overlay',
+  templates: [{
+    id: 'template-a', name: 'Template A: The Curiosity Split', count: 6, percentage: 60,
+    subjectLayout: 'Host on Right', textLayout: 'Callout on Left',
+    backgroundStyle: 'Real-world environment or dark studio vignette',
+    colorAccent: 'Vibrant Yellow / Signal Red', exampleThumbnailUrls: [], description: 'Split',
+  }],
+};
+const hbp = buildDeterministicBlueprint(heuristicAnalysis);
+const hvr = hbp.visualRecipe!;
+check('heuristic recipe: palette not observed', hvr.paletteAndBackground.basis === 'not-observed');
+check('heuristic recipe: no fallback hexes anywhere in recipe',
+  !/#FFD600|#FF3B30|High-Visibility Yellow/.test(JSON.stringify(hvr)));
+check('heuristic recipe: captions/audio not observed',
+  hvr.captionSpec.basis === 'not-observed' && hvr.audioSpec.basis === 'not-observed');
+check('heuristic recipe: markdown says NOT OBSERVED — run visual evidence',
+  formatBlueprintAsMarkdown(hbp).includes('NOT OBSERVED') &&
+  hvr.paletteAndBackground.spec.includes('run visual evidence'));
+
+// Old saved blueprint without visualRecipe: export says regenerate, no crash.
+const oldBp = JSON.parse(JSON.stringify(bp));
+delete oldBp.visualRecipe;
+check('old blueprint export notes missing visual recipe',
+  formatBlueprintAsMarkdown(oldBp).includes('Regenerate the blueprint to get the look spec'));
+
+// --- Format-aware recipe: 3 types + gates ---
+const clipAnalysis = makeAnalysis(
+  ['5 Animals Lions Are Afraid Of', '5 Deadliest Animals on Earth', '7 Animals That Can Live Forever'],
+  [46, 33, 52],
+  {
+    ...visionEditing,
+    primaryVisualMedium: 'Stock Footage Clip Compilation + Voiceover',
+    visualMediumBreakdown: [
+      { medium: 'Stock animal footage clips', percentage: 85, evidence: 'Full-frame close-up animal clips, hard cuts' },
+      { medium: 'Number cards and captions', percentage: 15, evidence: 'Giant number text' },
+    ],
+    approxShotDuration: '3 seconds', textOverlaysAndCaptions: 'One-word bold captions, yellow keywords',
+    formatSpecific: {
+      clipSourceType: 'Licensed-looking stock animal footage, no watermarks visible',
+      cropSubjectRule: 'Animal large and centred, full-frame 9:16',
+      captionMeasurements: 'Captions ~8% of frame height, 1 word per chunk, ALL CAPS, low position, yellow keyword',
+      captionWordTiming: 'One word at a time synced to speech',
+    },
+  }
+);
+clipAnalysis.niche = { ...clipAnalysis.niche, primaryNiche: 'Animals', subNiche: 'Wildlife countdowns', microNiche: 'Animal countdown Shorts', channelPositioning: 'Merged-clip animal countdowns' };
+clipAnalysis.videos[0].transcriptWordCount = 138; // 138 words / 46s = 180 wpm
+const cvr = buildDeterministicBlueprint(clipAnalysis).visualRecipe!;
+check('merged-clip format detected', cvr.formatType === 'merged-clip-countdown', cvr.formatType);
+check('merged-clip fields observed from formatSpecific',
+  cvr.formatFields.find((f) => f.key === 'clipSourceType')?.field.basis === 'observed');
+check('merged-clip clips-per-video estimated inferred',
+  cvr.formatFields.find((f) => f.key === 'clipsPerVideo')?.field.basis === 'inferred');
+check('merged-clip no flag/place-label assets', !/badges\/flags|place labels/i.test(cvr.assetsNeeded.join(' ')));
+check('voice pace computed 180 wpm', /~180 words\/minute/.test(cvr.audioSpec.spec), cvr.audioSpec.spec);
+
+const cartoonAnalysis = makeAnalysis(
+  ['The Man Who Put a Doorbell on His Fridge', 'He Hid From His Landlord', 'The Elevator Button Prank'],
+  [58, 61, 55],
+  {
+    ...visionEditing,
+    primaryVisualMedium: '2D Cartoon Character Animation',
+    visualMediumBreakdown: [
+      { medium: 'Flat 2D cutout characters', percentage: 60, evidence: 'Stick-limb characters pop between poses' },
+      { medium: 'Detailed illustrated backgrounds', percentage: 40, evidence: 'Dimensional kitchen/street scene plates' },
+    ],
+    formatSpecific: {
+      characterRigMovement: 'Flat cutout, pop/bob/tilt/slide only, no walk cycle, no lip-sync',
+      scenePlateStyle: 'Dimensional illustrated scene plates',
+      characterBackgroundContrast: 'Flat characters over dimensional plates',
+    },
+  }
+);
+cartoonAnalysis.niche = { ...cartoonAnalysis.niche, primaryNiche: 'Comedy', subNiche: 'Cartoon stories', microNiche: 'Stickman story Shorts', channelPositioning: '2D cartoon stories' };
+const tvr = buildDeterministicBlueprint(cartoonAnalysis).visualRecipe!;
+check('cartoon format detected', tvr.formatType === '2d-cartoon-story', tvr.formatType);
+check('cartoon rig/contrast fields observed',
+  tvr.formatFields.find((f) => f.key === 'characterRigMovement')?.field.basis === 'observed' &&
+  tvr.formatFields.find((f) => f.key === 'characterBackgroundContrast')?.field.basis === 'observed');
+check('cartoon background slice not subject layer', !/Detailed illustrated backgrounds \(40%\)/.test(tvr.characterAndSubject.spec));
+
+// Breakdown + metadata-inferred must NOT yield observed (gate bug).
+const gated = makeAnalysis(geoTitles, geoDurations, { ...visionEditing, inspectionMethod: 'metadata-inferred' });
+const gbp = buildDeterministicBlueprint(gated);
+const gvr = gbp.visualRecipe!;
+check('gate: deriveVisualMix breakdown+metadata not observed',
+  deriveVisualMix(gated.editingPatterns).observed === false);
+check('gate: texture downgraded inferred', gvr.textureAndMedium.basis === 'inferred', gvr.textureAndMedium.basis);
+check('gate: no format field observed', gvr.formatFields.every((f) => f.field.basis !== 'observed'));
+check('gate: production patterns not claimed inspected',
+  gbp.productionPatterns[0].frequency === 'Not vision-observed', gbp.productionPatterns[0].frequency);
+check('gate: coverage below vision recipe', gvr.coverage < vr.coverage, `${gvr.coverage} vs ${vr.coverage}`);
+
+
+// --- Universal recipe: extra types + unknown ---
+const gaming = makeAnalysis(['Minecraft Speedrun World Record','Fortnite Clutch Moments','Roblox Obby Race'],[600,540,480],{
+  ...visionEditing, primaryVisualMedium:'Gameplay footage with facecam overlay',
+  visualMediumBreakdown:[{medium:'Gameplay capture',percentage:85,evidence:'Full-screen gameplay HUD visible'},{medium:'Facecam overlay',percentage:15,evidence:'Corner facecam'}],
+  formatSpecific:{gameplayCapture:'Full-screen gameplay, HUD visible, no FOV change',facecamOverlay:'Small corner facecam',lightingColourGrade:'Saturated game colours, high contrast',subjectFraming:'Gameplay full frame, facecam bottom-left'},
+});
+gaming.niche={...gaming.niche,primaryNiche:'Gaming',subNiche:'Gameplay',microNiche:'Speedruns',channelPositioning:'Gaming videos'};
+const gvr2=buildDeterministicBlueprint(gaming).visualRecipe!;
+check('gaming format detected',gvr2.formatType==='gaming',gvr2.formatType);
+check('gaming universal fields full',gvr2.universalFields.length===11);
+check('gaming lighting observed universal',gvr2.universalFields.find(f=>f.key==='lightingColourGrade')?.field.basis==='observed');
+
+const docu = makeAnalysis(['The Fall of Rome','Why Empires Collapse','The Lost City Mystery'],[720,660,780],{
+  ...visionEditing, primaryVisualMedium:'Faceless documentary stock footage narration',
+  visualMediumBreakdown:[{medium:'Stock footage B-roll',percentage:80,evidence:'Archival and stock clips with slow zoom'},{medium:'Maps and graphics',percentage:20,evidence:'Timeline graphics'}],
+  formatSpecific:{clipSourceType:'Stock/archival footage, slow push-in',graphicsBrollType:'Timeline and map graphics'},
+});
+docu.niche={...docu.niche,primaryNiche:'History',subNiche:'Documentary',microNiche:'Faceless documentary',channelPositioning:'Documentary narration'};
+const dvr=buildDeterministicBlueprint(docu).visualRecipe!;
+check('documentary format detected',dvr.formatType==='faceless-documentary',dvr.formatType);
+check('documentary module fields observed',dvr.formatFields.find(f=>f.key==='clipSourceType')?.field.basis==='observed');
+
+const unknown = makeAnalysis(['Random Video One','Something Else Entirely','Another Upload'],[300,320,280],{
+  shotCutFrequency:'Not measured',approxShotDuration:'Not measured',jumpCutsUsage:'Not observed',zoomUsage:'Not observed',
+  cameraFraming:'Not observed',bRollPercent:0,screenRecordingsPercent:0,talkingHeadPercent:0,
+  textOverlaysAndCaptions:'Not observed',motionGraphics:'Not observed',transitions:[],soundDesign:'Not observed',
+  musicAndDucking:'Not observed',pacingShifts:'Not observed',inspectionMethod:'metadata-inferred',
+});
+unknown.niche={...unknown.niche,primaryNiche:'Misc',subNiche:'Misc',microNiche:'Misc',channelPositioning:'Misc'};
+const uvr=buildDeterministicBlueprint(unknown).visualRecipe!;
+check('unknown format still full universal recipe',uvr.formatType==='other' && uvr.universalFields.length===11 && uvr.formatFields.length>0,uvr.formatType);
+check('unknown universal mostly not-observed, none empty',uvr.universalFields.every(f=>f.field.spec.length>0) && uvr.universalFields.some(f=>f.field.basis==='not-observed'));
+check('unknown guidance present with search terms',uvr.productionGuidance.tutorialSearchTerms.length>0);
 
 // --- Cache version helpers ---
 const { ANALYSIS_SCHEMA_VERSION, BLUEPRINT_SCHEMA_VERSION, isCurrentAnalysis, isCurrentBlueprint } = await import('../src/analysisVersion');

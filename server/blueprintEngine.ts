@@ -14,6 +14,11 @@ import {
   ContentProductionFrameworkStep,
   EvidenceCitationItem,
   BlueprintChatMessage,
+  VisualRecipe,
+  VisualRecipeBasis,
+  VisualRecipeField,
+  VisualRecipeFormatField,
+  VisualRecipeFormatType,
 } from "../src/types";
 import { getAIProvider } from "./ai";
 import { sanitizeChatResponse } from "./chatEngine";
@@ -25,6 +30,8 @@ import {
   deriveVisualMix,
   normalizeConfidence,
   textExceedsDuration,
+  FormatProfile,
+  VisualMix,
 } from "../src/formatProfile";
 import { BLUEPRINT_SCHEMA_VERSION } from "../src/analysisVersion";
 
@@ -70,7 +77,7 @@ export function sanitizeStaleAnalysisForBlueprint(
 
   // Primary medium: trust the vision breakdown over a stored label that
   // names layers the breakdown does not contain.
-  if (breakdown.length > 0) {
+  if (breakdown.length > 0 && visualMix.observed) {
     const top = [...breakdown].sort((a, b) => (b.percentage || 0) - (a.percentage || 0))[0];
     const stored = String(editing.primaryVisualMedium || '');
     const storedClaimsUnsupported =
@@ -155,6 +162,833 @@ export function sanitizeStaleAnalysisForBlueprint(
   );
 
   return analysis;
+}
+
+/**
+ * Visual Recipe builder.
+ *
+ * A blueprint that only specifies structure/percentages produces videos in
+ * the same genre but not the same look (blueprint-only test, 2026-12-26:
+ * 4/10 likeness — palette, camera, character, captions, audio all had to be
+ * guessed). This section specifies the look from whatever the analysis
+ * actually measured, and says "Not observed — run visual evidence" for the
+ * rest instead of inventing specs.
+ *
+ * Honesty rules enforced here:
+ * - Hex colors are only passed through when thumbnail analysis reported
+ *   them, labelled model-reported / not pixel-sampled. Heuristic-fallback
+ *   palette values (analysisPipeline buildHeuristicThumbnails) are filtered
+ *   out even when merged into a partially-real thumbnail section.
+ * - Editing fields are 'observed' only when vision inspection ran
+ *   (visualMix.observed); text/metadata-derived values are 'inferred'.
+ * - Voice pace (wpm) is not measured anywhere in the analysis, so the audio
+ *   spec always states that gap instead of guessing a pace.
+ * - Reference images are real sample thumbnails, labelled as thumbnails.
+ *   True in-video frames live in the visual-evidence store, which is not
+ *   passed into blueprint generation.
+ */
+const NOT_OBSERVED_SPEC =
+  'Not observed — run visual evidence (frame inspection) to measure this before copying the look; do not guess it.';
+
+// Exact heuristic-fallback strings from buildHeuristicThumbnails / blueprint
+// template defaults. These are filler, never observations, even when a
+// partially-real analysis merged them in for missing sub-fields.
+const FALLBACK_COLORS = new Set([
+  '#FFD600 (High-Visibility Yellow)',
+  '#FF3B30 (Signal Red)',
+  '#0B0F19 (Deep Shadow)',
+  '#FFFFFF (Clean White)',
+]);
+const FALLBACK_ACCENTS = new Set([
+  'Vibrant Yellow / Signal Red',
+  'Natural High-Contrast Lighting',
+  'High-Contrast Accent',
+  'Yellow / Red',
+  '#FFD700',
+  '#FF0000, #FFFFFF, #6366F1',
+  '#FF0000, #FFFFFF, #3B82F6',
+]);
+const FALLBACK_THUMB_TEXT = new Set([
+  'Two-Zone Asymmetric Split (Focal Subject + High-Contrast Visual Hook)',
+  'Right or center-right subject framing with expressive eye contact or action prop',
+  'Left-aligned 2-4 word bold sans-serif punchline when text is used',
+  'Real-world location or studio experiment with shallow depth of field',
+  'Real-world environment or dark studio vignette',
+  'High-saturation natural or laboratory setting',
+  'Dark / High contrast backdrop',
+  'High-contrast background',
+  'Curiosity, wonder, or focused intensity',
+  '1. Central Visual Anomaly/Experiment -> 2. Host Expression -> 3. Short Text Overlay',
+  'Physical experiment props',
+  'High-contrast arrows/labels',
+  'Side-by-side visual comparisons',
+]);
+const GENERIC_MEDIUMS = new Set([
+  'Short-form visual storytelling',
+  'Mixed production',
+  'Mixed Visual Production',
+]);
+const GENERIC_CADENCES = new Set([
+  'Fast, dense short-form cadence',
+  'Moderate long-form cadence',
+  'Fast-paced',
+  'Moderate',
+]);
+
+/** Format detection: scored from medium/breakdown/niche/titles/duration.
+ * Detection is always 'inferred' — it routes which questions the recipe
+ * asks, it is not itself a vision observation. */
+export function detectVisualRecipeFormat(
+  analysis: ChannelAnalysisResult,
+  primaryMedium: string,
+  profile: FormatProfile
+): { type: VisualRecipeFormatType; label: string; signals: string[] } {
+  const editing: any = analysis.editingPatterns || {};
+  const breakdown: Array<{ medium: string; evidence?: string }> = editing.visualMediumBreakdown || [];
+  const mediumText = `${primaryMedium} ${breakdown.map((b) => `${b.medium} ${b.evidence || ''}`).join(' ')}`.toLowerCase();
+  const nicheText = `${analysis.niche?.primaryNiche || ''} ${analysis.niche?.subNiche || ''} ${analysis.niche?.microNiche || ''} ${analysis.niche?.channelPositioning || ''}`.toLowerCase();
+  const titles = (analysis.videos || []).map((v) => v.title || '');
+  const titleText = titles.join(' ').toLowerCase();
+  const allTypes: VisualRecipeFormatType[] = ['map-animation','merged-clip-countdown','2d-cartoon-story','talking-head-longform','faceless-documentary','gaming','tech-review-unboxing','finance-charts','true-crime','podcast-clips','vlog','ai-generated-story','screen-recording-tutorial','asmr','sports-highlights','news-commentary','other'];
+  const scores = Object.fromEntries(allTypes.map((t) => [t, { score: 0, signals: [] as string[] }])) as Record<VisualRecipeFormatType, { score: number; signals: string[] }>;
+  const add = (t: VisualRecipeFormatType, pts: number, signal: string) => {
+    scores[t].score += pts; scores[t].signals.push(signal);
+  };
+  if (/\bmap\b|geograph|border|satellite imagery|route line/.test(mediumText)) add('map-animation', 3, `visual medium mentions maps/geography ("${primaryMedium}")`);
+  if (/geograph|geopolit|borders|countries/.test(nicheText)) add('map-animation', 2, 'niche is geography/geopolitics');
+  if (/\b(country|border|island|ocean|capital)\b/.test(titleText)) add('map-animation', 1, 'sample titles are place/border topics');
+  if (/clip compilation|stock footage|b-?roll|merged clip|location footage|wildlife footage|animal footage/.test(mediumText)) add('merged-clip-countdown', 3, `visual medium is compiled clips/stock ("${primaryMedium}")`);
+  const numberedTitles = titles.filter((t) => /^\s*\d+\b|\b\d+\s+(animals|things|facts|ways|reasons)\b/i.test(t)).length;
+  if (titles.length > 0 && numberedTitles / titles.length >= 0.3) add('merged-clip-countdown', 2, `${numberedTitles}/${titles.length} titles are numbered countdowns`);
+  if (/countdown|top \d|ranked/.test(`${nicheText} ${titleText}`)) add('merged-clip-countdown', 1, 'countdown/ranking language in niche or titles');
+  if (/cartoon|stick|2d character|animated story|cutout/.test(mediumText) && !/\bmap\b/.test(mediumText)) add('2d-cartoon-story', 3, `visual medium is 2D cartoon/character animation ("${primaryMedium}")`);
+  if (/animation|animated/.test(mediumText) && !/\bmap\b|geograph/.test(mediumText)) add('2d-cartoon-story', 1, 'animated medium without map signals');
+  if (/talking.?head|presenter|host on camera|screen record/.test(mediumText) || (/face.?cam/.test(mediumText) && !/gameplay|gaming/.test(mediumText))) add('talking-head-longform', 3, `visual medium is presenter/screen ("${primaryMedium}")`);
+  if (!profile.isShorts && profile.sampleSize > 0) add('talking-head-longform', 1, `long-form sample (typical ${profile.typicalDuration})`);
+  const hay = `${mediumText} ${nicheText} ${titleText}`;
+  const rules: Array<[VisualRecipeFormatType, RegExp, string]> = [
+    ['faceless-documentary', /documentary|stock footage|archival|b-?roll narration|faceless/, 'documentary/stock narration signals'],
+    ['gaming', /gameplay|gaming|game footage|speedrun|minecraft|fortnite|roblox/, 'gaming/gameplay signals'],
+    ['tech-review-unboxing', /unboxing|product review|tech review|hands-on|gadget/, 'tech review/unboxing signals'],
+    ['finance-charts', /finance|stock market|investing|trading|chart|crypto|money/, 'finance/charts signals'],
+    ['true-crime', /true crime|murder|missing person|cold case|killer/, 'true-crime signals'],
+    ['podcast-clips', /podcast|interview clip|mic setup|two hosts/, 'podcast clip signals'],
+    ['vlog', /vlog|day in my life|daily life|travel vlog/, 'vlog signals'],
+    ['ai-generated-story', /ai-generated|ai generated|ai story|generated images|image story/, 'AI-generated story signals'],
+    ['screen-recording-tutorial', /screen record|software walkthrough|tutorial|coding|how to use/, 'screen-recording tutorial signals'],
+    ['asmr', /asmr|whisper|tapping|relaxing sounds/, 'ASMR signals'],
+    ['sports-highlights', /sports|highlights|football|basketball|goals|match/, 'sports highlights signals'],
+    ['news-commentary', /news|commentary|breaking|politics|current events/, 'news/commentary signals'],
+  ];
+  for (const [t, re, sig] of rules) {
+    if (re.test(mediumText)) add(t, 3, `${sig} in visual medium`);
+    else if (re.test(hay)) add(t, 2, sig);
+  }
+  // Documentary stock should not be swallowed by merged-clip countdown when
+  // there is no countdown signal.
+  if (scores['faceless-documentary'].score > 0 && numberedTitles === 0) scores['merged-clip-countdown'].score = Math.min(scores['merged-clip-countdown'].score, 2);
+  const labels: Record<VisualRecipeFormatType, string> = {
+    'map-animation': 'Map animation',
+    'merged-clip-countdown': 'Merged-clip countdown',
+    '2d-cartoon-story': '2D cartoon story',
+    'talking-head-longform': 'Talking-head / long-form',
+    'faceless-documentary': 'Faceless documentary / stock',
+    gaming: 'Gaming',
+    'tech-review-unboxing': 'Tech review / unboxing',
+    'finance-charts': 'Finance / charts',
+    'true-crime': 'True crime',
+    'podcast-clips': 'Podcast clips',
+    vlog: 'Vlog',
+    'ai-generated-story': 'AI-generated story',
+    'screen-recording-tutorial': 'Screen-recording tutorial',
+    asmr: 'ASMR',
+    'sports-highlights': 'Sports highlights',
+    'news-commentary': 'News / commentary',
+    other: 'Other / unknown format',
+  };
+  const ranked = (Object.keys(scores) as VisualRecipeFormatType[])
+    .filter((t) => t !== 'other')
+    .sort((a, b) => scores[b].score - scores[a].score);
+  const best = ranked[0];
+  if (!best || scores[best].score < 3) {
+    return { type: 'other', label: labels.other, signals: ['no format reached the detection threshold from medium/niche/title/duration signals'] };
+  }
+  return { type: best, label: labels[best], signals: scores[best].signals };
+}
+
+/** Curated production guidance per format. GUIDANCE only: generic workflow,
+ * tool categories and tutorial SEARCH TERMS — never the creator's verified
+ * stack, never fabricated tutorial titles/links. */
+const PRODUCTION_GUIDANCE: Partial<Record<VisualRecipeFormatType, VisualRecipe['productionGuidance']>> = {
+  'map-animation': {
+    workflow: [
+      'Script one question/story with escalating beats; fact-check every number before animating.',
+      'Build map plates per era/style variant in the observed palette/texture; bake tiles/plates at build time.',
+      'Animate camera fly-to/zoom per beat, highlight fill flips, route traces and labels timed to narration words.',
+      'Add original pawn/character rig with expression set, anchored on the map and scaling with camera.',
+      'Burn in captions in the observed spec; mix voice, licensed SFX and music; compare frames side-by-side with references.',
+    ],
+    tools: ['After Effects or DaVinci Resolve Fusion (keyframed camera/compositing)', 'Natural Earth / GeoJSON country shapes', 'QGIS or Mapshaper for plate preparation', 'Illustration tool for original character rig'],
+    tutorialSearchTerms: ['map animation after effects tutorial', 'animated map documentary style tutorial', 'geojson map animation tutorial', 'history map animation youtube tutorial'],
+    note: 'Guidance only — not the creator\'s verified stack. Search YouTube with these terms and judge tutorials by whether their result matches the observed recipe fields above.',
+  },
+  'merged-clip-countdown': {
+    workflow: [
+      'Script countdown strongest-fact-first per item, number escalation as the engine, re-hook before #1, loop ending.',
+      'Source only licensed/public-domain clips or stills; record source + licence per clip; never borrow creator clips.',
+      'Crop each clip around the named subject individually; subject large and centred for its whole segment.',
+      'Cut dead space from voiceover, speed slightly, lock cuts/captions/number cards to real word timings.',
+      'Giant number/toll text flashed as spoken; real recorded SFX/music under voice.',
+    ],
+    tools: ['Licensed stock libraries (e.g. Pexels/Pixabay/Mixkit — verify each licence)', 'Premiere Pro / DaVinci Resolve / CapCut desktop for assembly', 'Whisper or editor auto-captions for word timings'],
+    tutorialSearchTerms: ['faceless countdown shorts editing tutorial', 'animal countdown shorts tutorial', 'capcut countdown video tutorial', 'licensed stock footage youtube shorts'],
+    note: 'Guidance only — not the creator\'s verified stack. Clip licensing is your legal responsibility; a watermarked or borrowed clip can kill monetisation.',
+  },
+  '2d-cartoon-story': {
+    workflow: [
+      'Write original story: strange opening image, escalating complications, twist ending looping to the hook.',
+      'Build original character rig with costume identity, expression set and movement vocabulary (pop/bob/tilt/slide).',
+      'Create dimensional scene plates per setup; keep flat characters contrasting over them.',
+      'Plan 15-28 shots, new setup every few seconds, phrase captions timed to fast narration.',
+      'Real recorded cartoon SFX/music under voice; check character consistency across shots.',
+    ],
+    tools: ['After Effects / DaVinci Resolve Fusion / Toon Boom / Moho (rig + compositing)', 'Illustration tool for character + scene plates', 'AI image generation for plates only if style stays consistent'],
+    tutorialSearchTerms: ['2d cutout animation tutorial after effects', 'stickman story shorts tutorial', 'character rig animation tutorial', 'faceless cartoon story channel tutorial'],
+    note: 'Guidance only — not the creator\'s verified stack. Keep characters/stories original; match the format type, do not copy a creator\'s cast.',
+  },
+  'talking-head-longform': {
+    workflow: [
+      'Script hook, chapters and payoff; film in observed framing/background/lighting.',
+      'Cut dead space and mistakes; punch zooms on emphasis; B-roll/screen inserts per observed ratio.',
+      'Captions/lower-thirds in observed spec; music ducked under voice.',
+    ],
+    tools: ['Camera + key light matching observed setup', 'Premiere Pro / DaVinci Resolve', 'Screen capture (OBS) if screen layer observed'],
+    tutorialSearchTerms: ['talking head youtube editing tutorial', 'jump cut editing tutorial', 'youtube studio lighting setup tutorial'],
+    note: 'Guidance only — not the creator\'s verified stack.',
+  },
+  other: {
+    workflow: [
+      'Identify the dominant visual layer from the observed fields before choosing tools.',
+      'Build one test video following the recipe, compare frames with references, then iterate.',
+    ],
+    tools: ['Editor with keyframing/compositing (After Effects, Resolve Fusion, Premiere Pro)'],
+    tutorialSearchTerms: ['faceless youtube channel editing tutorial', 'youtube shorts editing workflow tutorial'],
+    note: 'Guidance only — format was not confidently detected, so this is generic. Run visual evidence to pin the format down.',
+  },
+};
+
+export function buildVisualRecipe(
+  analysis: ChannelAnalysisResult,
+  ctx: {
+    profile: FormatProfile;
+    visualMix: VisualMix;
+    primaryMedium: string;
+    heuristicSections: Set<string>;
+  }
+): VisualRecipe {
+  const { profile, visualMix, primaryMedium, heuristicSections } = ctx;
+  const editing: any = analysis.editingPatterns || {};
+  const thumb: any = analysis.thumbnailPatterns || {};
+  const pacing: any = analysis.pacing || {};
+  const videos = analysis.videos || [];
+  const breakdown: Array<{ medium: string; percentage: number; evidence?: string }> =
+    editing.visualMediumBreakdown || [];
+  const visionObserved = visualMix.observed;
+  const editingHeuristic = heuristicSections.has('editing');
+  const thumbsHeuristic = heuristicSections.has('thumbnails');
+  const gaps: string[] = [];
+
+  const clean = (v: unknown): string => {
+    const t = String(v ?? '').trim();
+    if (!t) return '';
+    if (/^not (observed|measured)/i.test(t)) return '';
+    if (/^(unknown|n\/a|none)$/i.test(t)) return '';
+    if (/stale stored value discarded/i.test(t)) return '';
+    return t;
+  };
+  const field = (spec: string, basis: VisualRecipeBasis, source: string): VisualRecipeField => ({
+    spec,
+    basis,
+    source,
+  });
+  const notObserved = (source: string): VisualRecipeField =>
+    field(NOT_OBSERVED_SPEC, 'not-observed', source);
+  // Editing text fields: observed only with vision, inferred from
+  // transcript/metadata analysis, unusable when the section is heuristic filler.
+  const editingBasis: VisualRecipeBasis = visionObserved ? 'observed' : 'inferred';
+  const editingSource = visionObserved
+    ? `vision inspection of sample videos (${editing.inspectionMethod || 'visual medium breakdown'})`
+    : 'text/metadata analysis of the sample (no vision inspection)';
+  const editingText = (v: unknown): string => (editingHeuristic ? '' : clean(v));
+  const thumbText = (v: unknown): string => {
+    if (thumbsHeuristic) return '';
+    const t = clean(v);
+    return FALLBACK_THUMB_TEXT.has(t) ? '' : t;
+  };
+
+  const format = detectVisualRecipeFormat(analysis, primaryMedium, profile);
+  // Format-specific vision observations are only trusted when vision ran.
+  const fs: Record<string, string> = {};
+  if (visionObserved && editing.formatSpecific && typeof editing.formatSpecific === 'object') {
+    for (const [k, v] of Object.entries(editing.formatSpecific)) {
+      const t = clean(v);
+      if (t && !/not observable|not visible|cannot determine/i.test(t)) fs[k] = t;
+    }
+  }
+  const evidenceText = [
+    ...breakdown.map((b) => `${b.medium}: ${clean(b.evidence)}`),
+    editingText(editing.motionGraphics), editingText(editing.cameraFraming),
+    editingText(editing.zoomUsage), editingText(editing.textOverlaysAndCaptions),
+  ].filter(Boolean).join(' | ');
+  const fsField = (key: string, label: string, fallback?: () => VisualRecipeField | null): VisualRecipeFormatField => {
+    if (fs[key]) return { key, label, field: field(fs[key], 'observed', editingSource) };
+    const fb = fallback ? fallback() : null;
+    if (fb) return { key, label, field: fb };
+    gaps.push(`${label} not observed for ${format.label} format — vision prompt now asks for it; re-analyze to measure.`);
+    return { key, label, field: notObserved(`no ${key} observation in analysis`) };
+  };
+  const evidenceFallback = (re: RegExp, prefix: string) => (): VisualRecipeField | null => {
+    const hits = evidenceText.split(' | ').filter((t) => re.test(t));
+    if (hits.length === 0) return null;
+    return field(`${prefix}: ${[...new Set(hits)].join(' | ')}.`,
+      visionObserved ? 'observed' : 'inferred', editingSource);
+  };
+  // Voice pace from transcript words / duration when data exists.
+  const paceSamples = videos.map((v: any) => {
+    const secs = v.durationSeconds || 0;
+    const words = typeof v.transcriptWordCount === 'number' && v.transcriptWordCount > 0
+      ? v.transcriptWordCount
+      : clean(v.transcriptSnippet) ? clean(v.transcriptSnippet).split(/\s+/).length : 0;
+    return secs > 0 && words > 0 ? (words / secs) * 60 : 0;
+  }).filter((w: number) => w >= 70 && w <= 320).sort((a: number, b: number) => a - b);
+  const voiceWpm = paceSamples.length > 0
+    ? Math.round(paceSamples[Math.floor(paceSamples.length / 2)]) : 0;
+
+  // 1. Palette & background — thumbnail-reported colors only, never sampled.
+  const colors = (Array.isArray(thumb.colorPatterns) ? thumb.colorPatterns : [])
+    .map((c: unknown) => clean(c))
+    .filter((c: string) => c && !FALLBACK_COLORS.has(c));
+  const background = thumbText(thumb.backgroundType);
+  const templateBackgrounds = (thumb.templates || [])
+    .map((t: any) => thumbText(t?.backgroundStyle))
+    .filter(Boolean);
+  let paletteAndBackground: VisualRecipeField;
+  if (!thumbsHeuristic && (colors.length > 0 || background || templateBackgrounds.length > 0)) {
+    const parts: string[] = [];
+    if (colors.length > 0) {
+      parts.push(
+        `Palette (thumbnail analysis, model-reported — NOT pixel-sampled, verify against the reference thumbnails): ${colors.join(', ')}.`
+      );
+    } else {
+      parts.push('Palette: no colors reported by thumbnail analysis — sample them from the reference thumbnails before building assets.');
+      gaps.push('Palette hex values were not reported; no pixel sampling has been done.');
+    }
+    if (background) parts.push(`Background: ${background}.`);
+    if (templateBackgrounds.length > 0) {
+      parts.push(`Template backgrounds: ${[...new Set(templateBackgrounds)].join(' | ')}.`);
+    }
+    if (clean(thumb.contrastRatio) && !thumbsHeuristic) {
+      parts.push(`Contrast: ${clean(thumb.contrastRatio)}.`);
+    }
+    paletteAndBackground = field(parts.join(' '), 'inferred', 'thumbnail analysis (colorPatterns/backgroundType)');
+  } else {
+    paletteAndBackground = notObserved('thumbnail analysis unavailable or heuristic fallback');
+    gaps.push('Palette/background not observed (thumbnail analysis missing or heuristic fallback).');
+  }
+
+  // 2. Texture & medium — the actual surface look (parchment vs flat vs photo).
+  let textureAndMedium: VisualRecipeField;
+  if (breakdown.length > 0) {
+    const slices = breakdown
+      .map((s) => `${s.medium} (${s.percentage}% of inspected footage)${clean(s.evidence) ? `: ${clean(s.evidence)}` : ''}`)
+      .join(' | ');
+    textureAndMedium = field(
+      `Primary medium: ${primaryMedium}. ${visionObserved ? 'Observed' : 'Unverified (breakdown present but no vision inspection behind it)'} layers — ${slices}. Match this texture/medium exactly; substituting a generic flat style changes the channel look.`,
+      visionObserved ? 'observed' : 'inferred',
+      visionObserved ? 'vision inspection (visualMediumBreakdown)' : 'stored breakdown without vision inspection (not trusted as observed)'
+    );
+    if (!visionObserved) gaps.push('Visual medium breakdown exists but inspectionMethod is not vision — layers downgraded to inferred.');
+  } else if (!GENERIC_MEDIUMS.has(primaryMedium) && clean(editing.primaryVisualMedium)) {
+    textureAndMedium = field(
+      `Primary medium (not vision-verified): ${primaryMedium}. Texture detail (flat vs textured/relief/photo) was not inspected.`,
+      'inferred',
+      'analysis primaryVisualMedium (no vision breakdown)'
+    );
+    gaps.push('Texture/medium detail not vision-inspected; only the medium label is known.');
+  } else {
+    textureAndMedium = notObserved('no vision inspection of the sample');
+    gaps.push('Texture/medium not observed (no vision inspection).');
+  }
+
+  // 3. Camera & movement.
+  const framing = editingText(editing.cameraFraming);
+  const zooms = editingText(editing.zoomUsage);
+  const transitions = (Array.isArray(editing.transitions) ? editing.transitions : [])
+    .map((t: unknown) => clean(t))
+    .filter(Boolean)
+    .filter((t: string) => visionObserved || t.toLowerCase() !== 'hard cut');
+  let cameraAndMovement: VisualRecipeField;
+  if (framing || zooms) {
+    const parts: string[] = [];
+    if (framing) parts.push(`Framing: ${framing}.`);
+    if (zooms) parts.push(`Movement/zooms: ${zooms}.`);
+    if (transitions.length > 0) parts.push(`Transitions: ${transitions.join(', ')}.`);
+    if (!visionObserved) {
+      parts.push('Camera angle/tilt and move speed were not vision-measured — confirm against reference frames.');
+      gaps.push('Camera angle/tilt and move speed not vision-measured.');
+    }
+    cameraAndMovement = field(parts.join(' '), editingBasis, editingSource);
+  } else if (profile.isShorts && profile.sampleSize > 0) {
+    cameraAndMovement = field(
+      `Vertical short-form framing inferred from the sample (${profile.label}, typical ${profile.typicalDuration}). Camera angle, tilt and movement style: ${NOT_OBSERVED_SPEC}`,
+      'inferred',
+      'sample durations (format profile)'
+    );
+    gaps.push('Camera movement not observed; only vertical framing is inferred from format.');
+  } else {
+    cameraAndMovement = notObserved('no camera/framing data in analysis');
+    gaps.push('Camera/framing not observed.');
+  }
+
+  // 4. Highlight & accent rule — in-video highlight behaviour is rarely in
+  // the data; thumbnail accents must not be passed off as that rule.
+  const accents = (thumb.templates || [])
+    .map((t: any) => clean(t?.colorAccent))
+    .filter((a: string) => a && !thumbsHeuristic && !FALLBACK_ACCENTS.has(a));
+  const visualAccents = (Array.isArray(thumb.visualAccents) ? thumb.visualAccents : [])
+    .map((a: unknown) => thumbText(a))
+    .filter(Boolean);
+  const highlightEvidence = [
+    ...breakdown.map((s) => clean(s.evidence)),
+    editingText(editing.motionGraphics),
+  ].filter((t) => /highlight|glow|outline|stroke|border|fill|arrow|callout/i.test(t));
+  let highlightAndAccentRule: VisualRecipeField;
+  if (highlightEvidence.length > 0 || accents.length > 0 || visualAccents.length > 0) {
+    const parts: string[] = [];
+    if (highlightEvidence.length > 0) {
+      parts.push(`Observed highlight/accent behaviour: ${[...new Set(highlightEvidence)].join(' | ')}.`);
+    } else {
+      parts.push(
+        'In-video highlight rule (fill/stroke behaviour when a subject/region is emphasised): not separately observed — run visual evidence to measure it.'
+      );
+      gaps.push('In-video highlight rule (fill/stroke) not observed; only thumbnail accents are known.');
+    }
+    if (accents.length > 0) parts.push(`Thumbnail accent colors (thumbnails only, not the in-video rule): ${[...new Set(accents)].join(', ')}.`);
+    if (visualAccents.length > 0) parts.push(`Recurring visual accents: ${visualAccents.join(', ')}.`);
+    highlightAndAccentRule = field(
+      parts.join(' '),
+      highlightEvidence.length > 0 && visionObserved ? 'observed' : 'inferred',
+      highlightEvidence.length > 0 ? editingSource : 'thumbnail analysis (template accents)'
+    );
+  } else {
+    highlightAndAccentRule = notObserved('no accent/highlight data in analysis');
+    gaps.push('Highlight/accent rule not observed.');
+  }
+
+  // 5. Character & subject design, animation and placement.
+  const subjectSlices = breakdown.filter((s) =>
+    /character|pawn|avatar|host|presenter|person|face|mascot|figure/i.test(s.medium) &&
+    !/background|scene plate|backdrop|environment/i.test(s.medium)
+  );
+  const subjectPlacement = thumbText(thumb.subjectPlacement);
+  const facialExpressions = thumbText(thumb.facialExpressions);
+  const motionGraphics = editingText(editing.motionGraphics);
+  const jumpCuts = editingText(editing.jumpCutsUsage);
+  let characterAndSubject: VisualRecipeField;
+  if (subjectSlices.length > 0 || subjectPlacement || motionGraphics) {
+    const parts: string[] = [];
+    if (subjectSlices.length > 0) {
+      parts.push(
+        `Subject layer: ${subjectSlices
+          .map((s) => `${s.medium} (${s.percentage}%)${clean(s.evidence) ? `: ${clean(s.evidence)}` : ''}`)
+          .join(' | ')}.`
+      );
+    }
+    if (subjectPlacement) parts.push(`Placement (thumbnails): ${subjectPlacement}.`);
+    if (facialExpressions) parts.push(`Expressions (thumbnails): ${facialExpressions}.`);
+    if (motionGraphics) parts.push(`Animation/motion graphics: ${motionGraphics}.`);
+    if (jumpCuts) parts.push(`Subject movement between beats: ${jumpCuts}.`);
+    parts.push(
+      'Exact character proportions, shading style, costume/identity rules and expression set are not stored as structured data — match them against the reference thumbnails/frames, with original character art.'
+    );
+    gaps.push('Character proportions/shading/expression set not stored as structured data.');
+    characterAndSubject = field(
+      parts.join(' '),
+      subjectSlices.length > 0 && visionObserved ? 'observed' : 'inferred',
+      subjectSlices.length > 0 && visionObserved ? 'vision inspection (visualMediumBreakdown)' : 'thumbnail/editing analysis'
+    );
+  } else {
+    characterAndSubject = notObserved('no character/subject data in analysis');
+    gaps.push('Character/subject design and animation not observed.');
+  }
+
+  // 6. Caption spec.
+  const captions = editingText(editing.textOverlaysAndCaptions);
+  let captionSpec: VisualRecipeField;
+  if (captions) {
+    captionSpec = field(
+      `${captions}. Structured caption measurements (size relative to frame, words per chunk, position, outline, keyword-highlight color) are not stored — match them against reference frames before rendering.`,
+      editingBasis,
+      editingSource
+    );
+    gaps.push('Caption size/position/keyword-color not stored as structured measurements.');
+  } else {
+    captionSpec = notObserved('captions not inspected in analysis');
+    gaps.push('Caption spec not observed.');
+  }
+
+  // 7. Label & overlay spec.
+  const labelEvidence = [
+    ...visualAccents.filter((a) => /label|flag|badge|arrow|callout|number|text/i.test(a)),
+    ...(motionGraphics && /label|flag|callout|overlay/i.test(motionGraphics) ? [motionGraphics] : []),
+  ];
+  const thumbTextSpec = [thumbText(thumb.textPlacement), clean(thumb.textAmount) && !thumbsHeuristic ? `amount: ${clean(thumb.textAmount)}` : '']
+    .filter(Boolean)
+    .join('; ');
+  let labelAndOverlaySpec: VisualRecipeField;
+  if (labelEvidence.length > 0 || thumbTextSpec) {
+    const parts: string[] = [];
+    if (labelEvidence.length > 0) parts.push(`Labels/overlays: ${[...new Set(labelEvidence)].join(' | ')}.`);
+    else {
+      parts.push('In-video label style (typography, flag/badge chips, number callouts): not separately observed — run visual evidence to measure it.');
+      gaps.push('In-video label/overlay style not observed; only thumbnail text placement is known.');
+    }
+    if (thumbTextSpec) parts.push(`Thumbnail text: ${thumbTextSpec}.`);
+    labelAndOverlaySpec = field(parts.join(' '), 'inferred', 'thumbnail/editing analysis');
+  } else {
+    labelAndOverlaySpec = notObserved('no label/overlay data in analysis');
+    gaps.push('Label/overlay spec not observed.');
+  }
+
+  // 8. Audio spec. Voice pace is never measured by the analysis — say so.
+  const soundDesign = editingText(editing.soundDesign);
+  const music = editingText(editing.musicAndDucking);
+  let audioSpec: VisualRecipeField;
+  if (soundDesign || music) {
+    const parts: string[] = [];
+    if (soundDesign) parts.push(`Sound effects: ${soundDesign}.`);
+    if (music) parts.push(`Music/ducking: ${music}.`);
+    if (voiceWpm > 0) {
+      parts.push(`Voice pace: ~${voiceWpm} words/minute (computed from transcript words / duration across ${paceSamples.length} sample video(s); transcript may be a snippet, verify against one full video). Dead-space cutting style: ${fs.voiceDeadSpace || 'not separately observed'}.`);
+    } else {
+      parts.push(
+        'Voice pace (words per minute, dead-space cutting) is not measured by this analysis — measure it from a sample video before recording; do not assume a default TTS pace.'
+      );
+      gaps.push('Voice pace (wpm) and dead-space cutting not measured (no usable transcript/duration pair).');
+    }
+    audioSpec = field(parts.join(' '), editingBasis, editingSource);
+  } else {
+    audioSpec = field(
+      `Sound effects, music level/ducking and voice pace: ${NOT_OBSERVED_SPEC}`,
+      'not-observed',
+      'audio not inspected in analysis'
+    );
+    gaps.push('Audio spec (SFX, music ducking, voice pace) not observed.');
+  }
+
+  // 9. Pacing & visual-change interval.
+  const cutFrequency = editingText(editing.shotCutFrequency);
+  const shotDuration = editingText(editing.approxShotDuration);
+  const pacingHeuristic = heuristicSections.has('structure');
+  const visualChangeRate = pacingHeuristic ? '' : clean(pacing.visualChangeRate);
+  const cadence = pacingHeuristic ? '' : clean(pacing.overallCadence);
+  const patternInterruptions = pacingHeuristic ? '' : clean(pacing.patternInterruptions);
+  let pacingAndVisualChange: VisualRecipeField;
+  if (cutFrequency || shotDuration || visualChangeRate) {
+    const parts: string[] = [];
+    if (cutFrequency) parts.push(`Cut frequency: ${cutFrequency}.`);
+    if (shotDuration) parts.push(`Approx shot/visual-change duration: ${shotDuration} — change the visual on that interval, tied to the spoken words.`);
+    if (visualChangeRate) parts.push(`Visual change rate: ${visualChangeRate}.`);
+    if (cadence && !GENERIC_CADENCES.has(cadence)) parts.push(`Overall cadence: ${cadence}.`);
+    if (patternInterruptions) parts.push(`Pattern interruptions: ${patternInterruptions}.`);
+    pacingAndVisualChange = field(
+      parts.join(' '),
+      visionObserved && (cutFrequency || shotDuration) ? 'observed' : 'inferred',
+      visionObserved ? editingSource : 'pacing/editing analysis (not vision-measured)'
+    );
+  } else if (cadence) {
+    pacingAndVisualChange = field(
+      `Overall cadence: ${cadence} (typical ${profile.typicalDuration} ${profile.isShorts ? 'Short' : 'video'}). Visual-change interval was not measured — a new visual beat every few seconds is guidance, not an observed interval.`,
+      'guidance',
+      'pacing analysis / sample duration'
+    );
+    gaps.push('Visual-change interval not measured; pacing is guidance only.');
+  } else {
+    pacingAndVisualChange = notObserved('no pacing data in analysis');
+    gaps.push('Pacing/visual-change interval not observed.');
+  }
+
+  // 10. Production workflow & assets. Production research (tutorial-backed)
+  // when present; otherwise medium-derived guidance, labelled as such.
+  const research = analysis.productionResearch;
+  let productionWorkflow: VisualRecipeField;
+  let assetsNeeded: string[];
+  if (research && clean(research.creationMethodSummary)) {
+    const parts = [`Creation method: ${clean(research.creationMethodSummary)}.`];
+    if (research.workflowSteps?.length) parts.push(`Workflow: ${research.workflowSteps.join(' -> ')}.`);
+    if (research.detectedToolsAndStack?.length) {
+      parts.push(`Detected tools/stack: ${research.detectedToolsAndStack.join(', ')}.`);
+    }
+    if (clean(research.honestScopeNote)) parts.push(clean(research.honestScopeNote));
+    productionWorkflow = field(
+      parts.join(' '),
+      research.status === 'verified-from-tutorials' ? 'observed' : 'inferred',
+      `production research (${research.status})`
+    );
+    assetsNeeded = research.detectedToolsAndStack?.length
+      ? [...research.detectedToolsAndStack]
+      : ['Assets per the workflow above (original art/footage, not the creator\'s)'];
+  } else {
+    const mediumText = `${primaryMedium} ${breakdown.map((s) => s.medium).join(' ')}`.toLowerCase();
+    assetsNeeded = [];
+    if (/map|geograph/.test(mediumText)) {
+      assetsNeeded.push('Map plates/data in the observed palette and texture (original render, not the creator\'s frames)');
+    }
+    if (/animat|character|cartoon|illustrat|stick|pawn|motion graphic/.test(mediumText)) {
+      assetsNeeded.push('Original character/subject rig with an expression set and per-beat poses/props');
+      assetsNeeded.push('Animation editor with keyframed camera moves (fly-to/zoom) and layer compositing');
+    }
+    if (/talking.?head|presenter|host on camera/.test(mediumText)) {
+      assetsNeeded.push('Camera + lighting matching the observed framing/background');
+    }
+    if (/screen record|software|walkthrough/.test(mediumText)) {
+      assetsNeeded.push('Screen-capture setup matching the observed framing and cursor/zoom behaviour');
+    }
+    if (/b-?roll|stock|clip compilation|location footage/.test(mediumText)) {
+      assetsNeeded.push('Licensed B-roll/stock footage matching the observed subject matter');
+    }
+    assetsNeeded.push(
+      captionSpec.basis === 'not-observed'
+        ? 'Caption style preset (measure the caption spec first — see gaps)'
+        : 'Caption style preset matching the caption spec above'
+    );
+    if (format.type === 'map-animation') {
+      assetsNeeded.push(labelAndOverlaySpec.basis === 'not-observed'
+        ? 'Place-label/flag/route assets — measure the label style first, see gaps'
+        : 'Place-label/flag/route assets in the observed style');
+    } else if (format.type === 'merged-clip-countdown') {
+      assetsNeeded.push('Number-card / giant toll-text preset matching the countdown system');
+      assetsNeeded.push('Licensed clip/still library with per-asset licence records');
+    } else if (format.type === '2d-cartoon-story') {
+      assetsNeeded.push('Scene plates per setup + original character rig (expression set, props)');
+    } else if (format.type === 'talking-head-longform') {
+      assetsNeeded.push('Lower-third/caption preset in the observed style');
+    } else {
+      assetsNeeded.push('Label/overlay assets in the observed style (measure first if not observed)');
+    }
+    assetsNeeded.push('Licensed SFX + music bed, ducked under the voice per the audio spec');
+    assetsNeeded.push('Voice recording/TTS matched to the measured voice pace (measure it — see audio spec)');
+    productionWorkflow = field(
+      `No production research was run for this analysis, so the creator's actual tools are unknown. Guidance to reproduce the look (${GENERIC_MEDIUMS.has(primaryMedium) ? 'primary medium not vision-verified' : primaryMedium}): build the assets below, assemble beats at the pacing interval above, and compare a test render side-by-side with the reference thumbnails before publishing.`,
+      'guidance',
+      'derived from observed medium; creator stack not verified'
+    );
+    gaps.push('Creator production stack not verified (no production research in this analysis).');
+  }
+
+  // Reference thumbnails: real sample videos, highest-viewed first, deduped.
+  const seenThumbs = new Set<string>();
+  const referenceThumbnails = [...videos]
+    .filter((v) => clean(v.thumbnailUrl))
+    .sort((a, b) => (b.viewCountNum || 0) - (a.viewCountNum || 0))
+    .filter((v) => {
+      if (seenThumbs.has(v.thumbnailUrl)) return false;
+      seenThumbs.add(v.thumbnailUrl);
+      return true;
+    })
+    .slice(0, 5)
+    .map((v) => ({
+      title: v.title,
+      thumbnailUrl: v.thumbnailUrl,
+      videoUrl: v.url || undefined,
+      note: 'Sample video thumbnail (not an in-video frame) — use for palette/composition matching; do not reuse the artwork.',
+    }));
+  if (referenceThumbnails.length === 0) {
+    gaps.push('No sample thumbnails available as visual references.');
+  }
+  gaps.push(
+    'True in-video reference frames are not embedded: visual-evidence frames are stored separately and are not passed into blueprint generation yet.'
+  );
+
+  // Format-conditional fields: the questions that actually define the look
+  // for this format. Missing answers stay not-observed with a gap, never
+  // filled with generic character/palette talk.
+  const shotSecs = (() => {
+    const nums = (clean(editing.approxShotDuration).match(/\d+(?:\.\d+)?/g) || []).map(Number).filter((n) => n > 0 && n < 60);
+    return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : 0;
+  })();
+  const estCount = (noun: string) => (): VisualRecipeField | null =>
+    shotSecs > 0 && profile.medianSeconds > 0
+      ? field(`Estimated ~${Math.max(1, Math.round(profile.medianSeconds / shotSecs))} ${noun} per typical ${profile.typicalDuration} video (median duration / observed ~${shotSecs.toFixed(1)}s shot). Estimate, not a counted value.`,
+          'inferred', 'sample duration + observed shot duration')
+      : null;
+  let formatFields: VisualRecipeFormatField[] = [];
+  if (format.type === 'map-animation') {
+    formatFields = [
+      fsField('eraStyleVariants', 'Era / style variants', evidenceFallback(/parchment|satellite|relief|era|historical style|present.day/i, 'Style evidence in sample')),
+      fsField('mapPaletteTextureTilt', 'Map palette, texture & tilt', evidenceFallback(/parchment|teal|satellite|relief|tilt|texture/i, 'Map look evidence')),
+      fsField('highlightFillRule', 'Highlight fill/stroke rule', evidenceFallback(/highlight|fill|flag.fill|outline|glow.*border/i, 'Highlight evidence')),
+      fsField('routeLabelFlagStyle', 'Route, label & flag style', evidenceFallback(/route|label|flag|callout/i, 'Route/label evidence')),
+      fsField('characterAnchoring', 'Character anchoring, scaling & animation', evidenceFallback(/pawn|character/i, 'Character evidence')),
+      fsField('cameraFlyZoom', 'Camera fly/zoom behaviour', () => (zooms || framing)
+        ? field([framing && `Framing: ${framing}.`, zooms && `Movement: ${zooms}.`].filter(Boolean).join(' '), editingBasis, editingSource)
+        : null),
+    ];
+  } else if (format.type === 'merged-clip-countdown') {
+    formatFields = [
+      fsField('clipSourceType', 'Clip source type & licensing', evidenceFallback(/stock|licensed|clip compilation|b-?roll|footage/i, 'Clip source evidence')),
+      fsField('clipsPerVideo', 'Clips per video / cut rate', estCount('clips/shots')),
+      fsField('cropSubjectRule', 'Crop & subject rule', evidenceFallback(/close.up|full.frame|centred|centered|crop/i, 'Framing evidence')),
+      fsField('numberEscalation', 'Number / countdown escalation', () => {
+        const numbered = videos.filter((v) => /\d/.test(v.title || '')).length;
+        return numbered > 0
+          ? field(`Numbered titles in ${numbered}/${videos.length} sample videos; countdown order/escalation text style: ${fs.numberCardStyle || 'not separately observed — measure number-card size, escalation and re-hook before #1 from reference frames'}.`,
+              'inferred', 'sample titles')
+          : null;
+      }),
+      fsField('captionWordTiming', 'Caption word timing', () => captions
+        ? field(`${captions}. Words-per-chunk/timing vs speech: ${fs.captionMeasurements || 'not separately measured'}.`, editingBasis, editingSource)
+        : null),
+      fsField('voiceDeadSpace', 'Voice dead-space & pace', () => voiceWpm > 0
+        ? field(`~${voiceWpm} wpm computed from transcript/duration; dead-space cutting not separately observed.`, 'inferred', 'transcript words / duration')
+        : null),
+      fsField('sfxStyle', 'SFX style', () => soundDesign ? field(soundDesign, editingBasis, editingSource) : null),
+    ];
+  } else if (format.type === '2d-cartoon-story') {
+    formatFields = [
+      fsField('characterRigMovement', 'Character design & rig movement limits', evidenceFallback(/character|stick|cutout|rig/i, 'Character evidence')),
+      fsField('scenePlateStyle', 'Scene plates / background style', evidenceFallback(/background|scene|plate|illustrated/i, 'Background evidence')),
+      fsField('characterBackgroundContrast', 'Character vs background contrast'),
+      fsField('expressionSwaps', 'Expression swaps & identity/costume', () => facialExpressions
+        ? field(`Expressions (thumbnails): ${facialExpressions}. In-video expression set/costume identity: ${fs.expressionIdentity || 'not separately observed'}.`, 'inferred', 'thumbnail analysis')
+        : null),
+      fsField('propsStyle', 'Props & scale', evidenceFallback(/prop/i, 'Prop evidence')),
+      fsField('shotCount', 'Shot / setup count', estCount('shots/setups')),
+    ];
+  } else if (format.type === 'talking-head-longform') {
+    formatFields = [
+      fsField('presenterFraming', 'Presenter framing & background', () => framing ? field(framing, editingBasis, editingSource) : null),
+      fsField('brollInsertRule', 'B-roll / screen insert rule', evidenceFallback(/b-?roll|screen|insert/i, 'Insert evidence')),
+      fsField('captionMeasurements', 'Caption measurements', () => captions ? field(captions, editingBasis, editingSource) : null),
+      fsField('voiceDeadSpace', 'Voice dead-space & pace', () => voiceWpm > 0
+        ? field(`~${voiceWpm} wpm computed from transcript/duration.`, 'inferred', 'transcript words / duration') : null),
+    ];
+  } else {
+    // Broad format modules: same honesty rules, questions per type.
+    const MODULE_FIELDS: Partial<Record<VisualRecipeFormatType, Array<[string, string]>>> = {
+      'faceless-documentary': [['clipSourceType','Stock/archival source & licensing'],['cropSubjectRule','Footage treatment (crop/grade/zoom)'],['graphicsBrollType','Maps/graphics/B-roll type'],['voiceDeadSpace','Narration pace & dead-space']],
+      gaming: [['gameplayCapture','Gameplay capture (HUD, FOV, overlays)'],['facecamOverlay','Facecam/overlay layout'],['editingCutRate','Cut/reaction pacing'],['sfxStyle','Game audio vs commentary mix']],
+      'tech-review-unboxing': [['productFraming','Product framing & lighting'],['brollInsertRule','Close-up/B-roll insert rule'],['graphicsBrollType','Spec graphics/callouts'],['presenterFraming','Presenter framing']],
+      'finance-charts': [['chartStyle','Chart style & animation'],['graphicsBrollType','Data graphics/B-roll'],['presenterFraming','Presenter/screen layout'],['labelStyle','Number/label typography']],
+      'true-crime': [['clipSourceType','Photo/archival source & treatment'],['graphicsBrollType','Timeline/map graphics'],['voiceDeadSpace','Narration pace & tone'],['sfxStyle','Music/SFX tension style']],
+      'podcast-clips': [['presenterFraming','Host framing & mic setup'],['cameraFlyZoom','Camera switching/zoom rule'],['captionMeasurements','Caption measurements'],['backgroundSet','Set/background']],
+      vlog: [['cameraFlyZoom','Camera movement style'],['editingCutRate','Jump-cut pacing'],['backgroundSet','Locations/set variety'],['sfxStyle','Music/SFX style']],
+      'ai-generated-story': [['scenePlateStyle','Generated image style & consistency'],['characterRigMovement','Character consistency/motion'],['cameraFlyZoom','Pan/zoom (Ken Burns) rule'],['voiceDeadSpace','Narration pace']],
+      'screen-recording-tutorial': [['screenCaptureStyle','Screen capture framing/zoom'],['cursorHighlight','Cursor/highlight behaviour'],['graphicsBrollType','Callouts/annotations'],['voiceDeadSpace','Narration pace']],
+      asmr: [['micSetup','Mic/trigger setup & framing'],['sfxStyle','Trigger sounds & levels'],['lightingColourGrade','Lighting/grade'],['editingCutRate','Cut pacing (or continuous)']],
+      'sports-highlights': [['clipSourceType','Broadcast clip source & rights note'],['editingCutRate','Highlight cut pacing'],['graphicsBrollType','Score/stat graphics'],['sfxStyle','Commentary/music mix']],
+      'news-commentary': [['presenterFraming','Presenter framing'],['graphicsBrollType','News graphics/B-roll'],['labelStyle','Lower-third/headline style'],['clipSourceType','Clip source & rights note']],
+      other: [['subjectFraming','Subject & framing'],['backgroundSet','Background/set'],['graphicsBrollType','Graphics/B-roll type'],['voiceDeadSpace','Voice pace & dead-space']],
+    };
+    formatFields = (MODULE_FIELDS[format.type] || MODULE_FIELDS.other!).map(([key, label]) =>
+      fsField(key, label, key === 'voiceDeadSpace' && voiceWpm > 0
+        ? () => field(`~${voiceWpm} wpm computed from transcript/duration.`, 'inferred', 'transcript words / duration')
+        : key === 'captionMeasurements' && captions
+          ? () => field(captions, editingBasis, editingSource)
+          : undefined));
+  }
+  // Universal dimensions — every format, unknown included.
+  const uni = (key: string, label: string, f: VisualRecipeField): VisualRecipeFormatField => ({ key, label, field: f });
+  const universalFields: VisualRecipeFormatField[] = [
+    uni('subjectFraming', 'Subject & framing', fs.subjectFraming ? field(fs.subjectFraming, 'observed', editingSource) : characterAndSubject),
+    uni('backgroundSet', 'Background / set', fs.backgroundSet ? field(fs.backgroundSet, 'observed', editingSource) : paletteAndBackground),
+    uni('lightingColourGrade', 'Lighting & colour grade', fs.lightingColourGrade ? field(fs.lightingColourGrade, 'observed', editingSource)
+      : field('Lighting/colour grade not separately measured — palette field is thumbnail-reported only; measure grade from in-video frames.', 'not-observed', 'no lighting/grade observation')),
+    uni('cameraMovement', 'Camera movement', cameraAndMovement),
+    uni('editingCutRate', 'Editing cut rate & transitions', pacingAndVisualChange),
+    uni('captionsMeasured', 'Captions / text overlays (measured)', fs.captionMeasurements ? field(fs.captionMeasurements, 'observed', editingSource) : captionSpec),
+    uni('graphicsBrollType', 'Graphics / B-roll type', fs.graphicsBrollType ? field(fs.graphicsBrollType, 'observed', editingSource) : labelAndOverlaySpec),
+    uni('audioVoiceMusicSfx', 'Audio: voice, music, SFX', audioSpec),
+    uni('pacing', 'Pacing', pacingAndVisualChange),
+    uni('thumbnailVsInVideo', 'Thumbnail vs in-video difference', fs.thumbnailVsInVideo ? field(fs.thumbnailVsInVideo, 'observed', editingSource)
+      : field('Thumbnails are labelled references only; how the in-video look differs from thumbnails was not separately measured — compare reference thumbnails against visual-evidence frames.', 'not-observed', 'no thumbnail-vs-frame comparison')),
+    uni('productionAssetsTools', 'Production assets & tools guidance', productionWorkflow),
+  ];
+  if (fs.captionMeasurements && format.type !== 'talking-head-longform' && format.type !== 'other') {
+    formatFields.push({ key: 'captionMeasurements', label: 'Caption measurements (size/case/position)',
+      field: field(fs.captionMeasurements, 'observed', editingSource) });
+  }
+
+  const specFields = [
+    paletteAndBackground,
+    textureAndMedium,
+    cameraAndMovement,
+    highlightAndAccentRule,
+    characterAndSubject,
+    captionSpec,
+    labelAndOverlaySpec,
+    audioSpec,
+    pacingAndVisualChange,
+    productionWorkflow,
+    ...formatFields.map((f) => f.field),
+  ];
+  const basisScore: Record<VisualRecipeBasis, number> = {
+    observed: 100,
+    inferred: 65,
+    guidance: 35,
+    'not-observed': 0,
+  };
+  const coverage = Math.round(
+    specFields.reduce((sum, f) => sum + basisScore[f.basis], 0) / specFields.length
+  );
+  const observedFieldCount = specFields.filter((f) => f.basis === 'observed').length;
+  const inferredFieldCount = specFields.filter((f) => f.basis === 'inferred').length;
+  const missingFieldCount = specFields.filter((f) => f.basis === 'not-observed').length;
+
+  return {
+    summary:
+      `Visual recipe (${format.label}, format inferred from: ${format.signals.join('; ')}) for ${primaryMedium}: ${observedFieldCount}/${specFields.length} look fields vision-observed, ` +
+      `${inferredFieldCount} inferred, ${missingFieldCount} not observed. ` +
+      (missingFieldCount > 0
+        ? 'Fields marked not-observed must be measured with visual evidence — guessing them is what makes a copy look generic.'
+        : 'Follow each field as written and check your render against the reference thumbnails.') +
+      ` Coverage ${coverage}% = how much was observed, not accuracy.`,
+    formatType: format.type,
+    formatLabel: format.label,
+    formatBasis: 'inferred',
+    formatSignals: format.signals,
+    formatFields,
+    universalFields,
+    coverage,
+    confidence: coverage,
+    observedFieldCount,
+    totalFieldCount: specFields.length,
+    paletteAndBackground,
+    textureAndMedium,
+    cameraAndMovement,
+    highlightAndAccentRule,
+    characterAndSubject,
+    captionSpec,
+    labelAndOverlaySpec,
+    audioSpec,
+    pacingAndVisualChange,
+    productionWorkflow,
+    assetsNeeded,
+    referenceThumbnails,
+    referenceFramesNote:
+      'These are the sample videos\' thumbnails, not frames from inside the videos. They pin down palette and composition, but in-video look (camera, captions, highlight behaviour) needs visual-evidence frames, which are not yet passed into blueprint generation.',
+    gaps: [...new Set(gaps)],
+    productionGuidance: PRODUCTION_GUIDANCE[format.type] || {
+      workflow: [
+        `Study the universal fields above; build one test video in the ${format.label} format following observed specs only.`,
+        'Compare frames side-by-side with reference thumbnails/frames; fix the largest look difference first.',
+        'Use only licensed/original assets; record licences.',
+      ],
+      tools: ['Editor with keyframing/compositing (After Effects, DaVinci Resolve, Premiere Pro)', 'Licensed stock/SFX/music libraries where footage is needed'],
+      tutorialSearchTerms: [`${format.label.toLowerCase()} youtube editing tutorial`, `${format.label.toLowerCase()} video production workflow`, 'faceless youtube channel editing tutorial'],
+      note: 'Guidance only — not the creator\'s verified stack. Search YouTube with these terms; no tutorial is endorsed or linked here.',
+    },
+  };
 }
 
 /**
@@ -456,7 +1290,7 @@ export function buildDeterministicBlueprint(
 
   // 8. Production Patterns — from vision breakdown when observed.
   const breakdown = editingPatterns?.visualMediumBreakdown || [];
-  const productionPatterns: ProductionPatternItem[] = breakdown.length > 0
+  const productionPatterns: ProductionPatternItem[] = breakdown.length > 0 && visualMix.observed
     ? breakdown.map((slice, i) => ({
         id: `prod_${i + 1}`,
         name: slice.medium,
@@ -638,6 +1472,18 @@ export function buildDeterministicBlueprint(
     formatConsistency: 86,
   };
 
+  // 14. Visual Recipe — concrete look spec with per-field basis. Gaps are
+  // also surfaced in unknowns so they cannot be missed in any view/export.
+  const visualRecipe = buildVisualRecipe(analysis, {
+    profile,
+    visualMix,
+    primaryMedium,
+    heuristicSections,
+  });
+  unknowns.push(
+    ...visualRecipe.gaps.map((g) => `Visual recipe gap: ${g}`)
+  );
+
   const blueprint: ChannelBlueprint = {
     schemaVersion: BLUEPRINT_SCHEMA_VERSION,
     heuristicFallbackSections: [...heuristicSections, ...synthesizedSections],
@@ -746,6 +1592,7 @@ export function buildDeterministicBlueprint(
       confidence: 92,
     },
     editingSystem,
+    visualRecipe,
     videoStructure: {
       masterArc: stagesScaled.map((st) => st.name).join(' -> '),
       stages,
@@ -999,6 +1846,7 @@ How to answer:
   if (text.toLowerCase().includes('title') || text.toLowerCase().includes('formula')) citedSections.push('Title System');
   if (text.toLowerCase().includes('thumb') || text.toLowerCase().includes('template')) citedSections.push('Thumbnail System');
   if (text.toLowerCase().includes('edit') || text.toLowerCase().includes('cut')) citedSections.push('Editing DNA');
+  if (/visual recipe|palette|caption|look like|match the look/.test(text.toLowerCase())) citedSections.push('Visual Recipe');
   if (text.toLowerCase().includes('hook')) citedSections.push('Hook Patterns');
   if (text.toLowerCase().includes('adapt') || text.toLowerCase().includes('original')) citedSections.push('Original Adaptation Guide');
   if (text.toLowerCase().includes('pillar')) citedSections.push('Content Pillars');
@@ -1008,6 +1856,65 @@ How to answer:
     citedSections: citedSections.length > 0 ? citedSections : ['Channel Overview'],
     evidence: blueprint.evidence.slice(0, 3).map((e) => e.finding),
   };
+}
+
+/**
+ * Markdown for the Visual Recipe section. Old saved blueprints have no
+ * visualRecipe — say so instead of silently omitting the look spec.
+ */
+export function formatVisualRecipeMarkdown(bp: ChannelBlueprint): string {
+  const vr = bp.visualRecipe;
+  if (!vr) {
+    return `## 8. Visual Recipe — How To Match The Look
+*This blueprint was generated before the Visual Recipe section existed, so it does not specify palette, camera, character, captions or audio. Regenerate the blueprint to get the look spec; structure alone will not reproduce the channel's visual identity.*
+`;
+  }
+  const basisLabel: Record<VisualRecipeBasis, string> = {
+    observed: 'OBSERVED',
+    inferred: 'INFERRED',
+    guidance: 'GUIDANCE',
+    'not-observed': 'NOT OBSERVED',
+  };
+  const line = (label: string, f: VisualRecipeField) =>
+    `- **${label}** [${basisLabel[f.basis]} — ${f.source}]: ${f.spec}`;
+  return `## 8. Visual Recipe — How To Match The Look
+${vr.summary}
+**Format:** ${vr.formatLabel || 'Other / mixed'} [INFERRED — ${(vr.formatSignals || []).join('; ')}]
+**Recipe coverage:** ${vr.coverage ?? vr.confidence}% (${vr.observedFieldCount}/${vr.totalFieldCount} fields vision-observed). Coverage = how much was observed, NOT accuracy. OBSERVED = measured by vision inspection; INFERRED = derived from thumbnail/metadata analysis; GUIDANCE = generic production advice; NOT OBSERVED = not measured, run visual evidence instead of guessing.
+
+${line('Palette & Background', vr.paletteAndBackground)}
+${line('Texture & Medium', vr.textureAndMedium)}
+${line('Camera & Movement', vr.cameraAndMovement)}
+${line('Highlight & Accent Rule', vr.highlightAndAccentRule)}
+${line('Character / Subject Design, Animation & Placement', vr.characterAndSubject)}
+${line('Caption Spec', vr.captionSpec)}
+${line('Label & Overlay Spec', vr.labelAndOverlaySpec)}
+${line('Audio Spec (voice pace, SFX, music ducking)', vr.audioSpec)}
+${line('Pacing & Visual-Change Interval', vr.pacingAndVisualChange)}
+${line('Production Workflow', vr.productionWorkflow)}
+${(vr.universalFields || []).length ? `\n### Universal Dimensions (all formats)\n${vr.universalFields.map((f) => line(f.label, f.field)).join('\n')}\n` : ''}
+${(vr.formatFields || []).length ? `\n### Format-Specific Fields (${vr.formatLabel})\n${vr.formatFields.map((f) => line(f.label, f.field)).join('\n')}\n` : ''}
+### Production Research Guidance [GUIDANCE — not observed creator stack]
+${vr.productionGuidance ? `${vr.productionGuidance.note}
+Workflow:
+${vr.productionGuidance.workflow.map((w) => `- ${w}`).join('\n')}
+Tools to consider: ${vr.productionGuidance.tools.join('; ')}.
+YouTube tutorial search terms (search these yourself; no tutorial is endorsed or linked here): ${vr.productionGuidance.tutorialSearchTerms.map((t) => `"${t}"`).join(', ')}.` : 'Regenerate to get per-format production guidance.'}
+
+### Assets Needed
+${vr.assetsNeeded.map((a) => `- ${a}`).join('\n')}
+
+### Reference Thumbnails (not in-video frames)
+${vr.referenceFramesNote}
+${vr.referenceThumbnails.length > 0
+    ? vr.referenceThumbnails
+        .map((r) => `- ![${r.title}](${r.thumbnailUrl}) — "${r.title}"${r.videoUrl ? ` (${r.videoUrl})` : ''}. ${r.note}`)
+        .join('\n')
+    : '- None available in the analyzed sample.'}
+
+### Visual Recipe Gaps (measure, do not guess)
+${vr.gaps.map((g) => `- ⚠️ ${g}`).join('\n')}
+`;
 }
 
 /**
@@ -1140,7 +2047,10 @@ ${bp.editingSystem.recipeSteps
 
 ---
 
-## 8. Video Structure & Hook Patterns
+${formatVisualRecipeMarkdown(bp)}
+---
+
+## 9. Video Structure & Hook Patterns
 **Master Arc:** \`${bp.videoStructure.masterArc}\`
 
 ### Hook Patterns:
@@ -1152,7 +2062,7 @@ ${bp.hookPatterns
 
 ---
 
-## 9. Visual Pacing Map
+## 10. Visual Pacing Map
 ${bp.pacing.pacingMap
   .map(
     (p) => `- **${p.timeCode}** [${p.speed}]: ${p.description}`
@@ -1161,7 +2071,7 @@ ${bp.pacing.pacingMap
 
 ---
 
-## 10. Observable Performance Patterns
+## 11. Observable Performance Patterns
 *(Note: Observable correlations within the public sample. Does NOT claim causation.)*
 ${bp.performanceObservations
   .map(
@@ -1175,7 +2085,7 @@ ${bp.performanceObservations
 
 ---
 
-## 11. Master Channel Content Formula
+## 12. Master Channel Content Formula
 \`\`\`
 ${bp.channelFormula.masterSequence.join('\n  ↓\n')}
 \`\`\`
@@ -1183,7 +2093,7 @@ ${bp.channelFormula.masterSequence.join('\n  ↓\n')}
 
 ---
 
-## 12. 8-Step Content Production Framework
+## 13. 8-Step Content Production Framework
 ${bp.productionFramework
   .map(
     (step) => `### Step ${step.stepNumber}: ${step.title}
@@ -1196,7 +2106,7 @@ ${bp.productionFramework
 
 ---
 
-## 13. Original Content Adaptation Guide
+## 14. Original Content Adaptation Guide
 *How to apply these insights to build original content without copying.*
 
 ### Core Principles:
@@ -1210,7 +2120,7 @@ ${bp.originalAdaptationGuide.adaptationWalkthrough.map((w) => `1. ${w}`).join('\
 
 ---
 
-## 14. Unknown & Non-Observable Data
+## 15. Unknown & Non-Observable Data
 The following metrics and factors are private and NOT observable in public channel data:
 ${bp.unknowns.map((u) => `- ⚠️ ${u}`).join('\n')}
 

@@ -145,7 +145,10 @@ export function scaledStages(profile: FormatProfile): ScaledStage[] {
 export function textExceedsDuration(text: string, profile: FormatProfile): boolean {
   if (!text || profile.medianSeconds <= 0) return false;
   const limit = Math.max(profile.maxSeconds, profile.medianSeconds) * 1.5;
-  const matches = text.match(/\b(?:(\d+):)?(\d{1,3}):(\d{2})\b/g) || [];
+  // Aspect ratios (9:16 vertical etc.) are not timestamps; without this,
+  // "tilted relief map, vertical 9:16" gets scrubbed as a 9m16s claim.
+  const withoutAspectRatios = text.replace(/\b(?:9:16|16:9|21:9|4:3|3:4|4:5|5:4|1:1)\b/g, '');
+  const matches = withoutAspectRatios.match(/\b(?:(\d+):)?(\d{1,3}):(\d{2})\b/g) || [];
   return matches.some((m) => parseDurationToSeconds({ duration: m }) > limit);
 }
 
@@ -238,7 +241,7 @@ export function deriveVisualMix(editing: {
     editing?.inspectionMethod === 'gemini-native-video' ||
     editing?.inspectionMethod === 'storyboard-frames-vision';
 
-  if (breakdown.length > 0) {
+  if (breakdown.length > 0 && visionObserved) {
     const sumMatching = (re: RegExp) =>
       Math.min(
         100,
@@ -275,7 +278,9 @@ export function deriveVisualMix(editing: {
     };
   }
 
-  // Metadata-inferred only: no visual layer was observed. Claim nothing.
+  // Metadata-inferred only (including a breakdown with no vision inspection
+  // behind it — stale/merged/hallucinated): no visual layer was observed.
+  // Claim nothing; a breakdown alone never makes percents "observed".
   return {
     bRollPercent: 0,
     screenRecordingPercent: 0,

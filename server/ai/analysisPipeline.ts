@@ -980,6 +980,16 @@ function sanitizeEditingPayload(
     soundDesign: toCleanString(raw.soundDesign, '') || undefined,
     musicAndDucking: toCleanString(raw.musicAndDucking, '') || undefined,
     pacingShifts: toCleanString(raw.pacingShifts, '') || undefined,
+    formatSpecific: (() => {
+      if (!raw.formatSpecific || typeof raw.formatSpecific !== 'object') return undefined;
+      const out: Record<string, string> = {};
+      for (const [k, v] of Object.entries(raw.formatSpecific)) {
+        const t = toCleanString(v, '');
+        // Unknowns are omitted, never stored as specs.
+        if (t && !/^(not observed|not observable|not visible|unknown|n\/a|none|cannot determine)/i.test(t)) out[k] = t;
+      }
+      return Object.keys(out).length ? out : undefined;
+    })(),
   };
 }
 
@@ -1010,7 +1020,12 @@ Determine from the real video pixels what exact visual production medium this ch
 - Screen Recordings / Software Walkthroughs
 - Mixed / Hybrid (specify exact visual layers seen)
 
-CRITICAL: Every string field below MUST be a single plain string (never a nested object).
+UNIVERSAL + FORMAT INSPECTION: FIRST measure the universal dimensions that apply to ANY format, from the pixels: subjectFraming (subject size/position/shot scale), backgroundSet, lightingColourGrade (light direction, saturation/contrast grade), cameraMovement, editingCutRate (cuts/min + transition types), captionMeasurements, graphicsBrollType, thumbnailVsInVideo (only if thumbnails provided for comparison, else Not observed). THEN classify the format from the pixels — map-animation, merged-clip-countdown, 2d-cartoon-story, talking-head/longform, faceless-documentary, gaming, tech-review-unboxing, finance-charts, true-crime, podcast-clips, vlog, ai-generated-story, screen-recording-tutorial, asmr, sports-highlights, news-commentary, or other — and fill ONLY that format's keys (gaming: gameplayCapture, facecamOverlay; documentary/true-crime/sports/news: clipSourceType, graphicsBrollType; tech: productFraming; finance: chartStyle, labelStyle; podcast/vlog/talking-head: presenterFraming, backgroundSet; AI story: scenePlateStyle, characterRigMovement; tutorial: screenCaptureStyle, cursorHighlight; ASMR: micSetup). Unknown/other format still gets the full universal measurement. Describe only what is visible in the frames; if a detail is not visible, write "Not observed" for that key — never guess era styles, clip sources, rig movement or caption sizes you cannot see. Caption measurements must state: approximate caption height as % of frame height, words per chunk, case (sentence/Title/ALL CAPS), position (low/mid/high), outline/shadow, keyword highlight color if any.
+- map-animation keys: eraStyleVariants (list EACH distinct map style and when it appears, e.g. history vs present-day; say single style if only one), mapPaletteTextureTilt (ocean/land colors, parchment/satellite/relief texture, camera tilt), highlightFillRule (solid fill vs flag fill vs outline/glow when a region is emphasised), routeLabelFlagStyle (route line style, label typography/size, flag/badge chips), characterAnchoring (character design, anchored on map or overlay, scales with camera?, expression/props), cameraFlyZoom (fly-to/zoom/pan behaviour and speed).
+- merged-clip-countdown keys: clipSourceType (stock/licensed-looking/original/borrowed-looking footage, watermarks visible?), clipsPerVideo (count distinct clips if countable), cropSubjectRule (subject size/centring, full-frame or letterboxed, stills mixed in?), numberEscalation (countdown order, number/toll text size and growth, re-hook before #1), numberCardStyle, captionWordTiming (words per chunk, sync to speech), voiceDeadSpace (only if audio audible; else Not observed), sfxStyle (only if audio audible).
+- 2d-cartoon-story keys: characterRigMovement (design, proportions, shading, movement vocabulary and limits: pop/bob/tilt/slide, walk cycle?, lip-sync?), scenePlateStyle (background style/dimension), characterBackgroundContrast (flat cutout over dimensional plate or unified style), expressionSwaps, expressionIdentity (costume/identity rules), propsStyle (prop scale/readability), shotCount (distinct setups if countable).
+- talking-head keys: presenterFraming (shot size, background, lighting), brollInsertRule, voiceDeadSpace (audio only).
+CRITICAL: Every string field below MUST be a single plain string (never a nested object), except formatSpecific which is an object of plain strings.
 Percents: bRoll/screenRecordings/talkingHead percent must be 0 unless that exact layer is visible in the frames and appears in visualMediumBreakdown. Animated/map/character footage is NOT talking head, screen recording, or B-roll.
 Return ONLY valid JSON matching this schema:
 {
@@ -1032,7 +1047,46 @@ Return ONLY valid JSON matching this schema:
   "transitions": ["Transition 1", "Transition 2", "Transition 3"],
   "soundDesign": "Observed SFX/Foley audio style (or state 'Not observable from silent frames' if inspecting still frames only)",
   "musicAndDucking": "Observed background music behavior (or state 'Not observable from silent frames' if inspecting still frames only)",
-  "pacingShifts": "How visual scene density shifts from opening hook into the body"
+  "pacingShifts": "How visual scene density shifts from opening hook into the body",
+  "formatSpecific": {
+    "subjectFraming": "Universal: subject size/position/shot scale — or Not observed",
+    "backgroundSet": "Universal: background/set — or Not observed",
+    "lightingColourGrade": "Universal: lighting + colour grade — or Not observed",
+    "cameraMovement": "Universal: camera movement — or Not observed",
+    "editingCutRate": "Universal: cuts per minute + transitions — or Not observed",
+    "graphicsBrollType": "Universal: graphics/B-roll type — or Not observed",
+    "thumbnailVsInVideo": "Universal: thumbnail vs in-video difference — or Not observed",
+    "gameplayCapture": "Gaming only — or Not observed",
+    "facecamOverlay": "Gaming/podcast only — or Not observed",
+    "productFraming": "Tech review only — or Not observed",
+    "chartStyle": "Finance only — or Not observed",
+    "labelStyle": "Finance/news only — or Not observed",
+    "screenCaptureStyle": "Tutorial only — or Not observed",
+    "cursorHighlight": "Tutorial only — or Not observed",
+    "micSetup": "ASMR/podcast only — or Not observed",
+    "captionMeasurements": "Caption height % of frame, words per chunk, case, position, outline, keyword color — or Not observed",
+    "eraStyleVariants": "Map only: each map style variant and when used — or Not observed",
+    "mapPaletteTextureTilt": "Map only — or Not observed",
+    "highlightFillRule": "Map only — or Not observed",
+    "routeLabelFlagStyle": "Map only — or Not observed",
+    "characterAnchoring": "Map only — or Not observed",
+    "cameraFlyZoom": "Map only — or Not observed",
+    "clipSourceType": "Merged-clip only — or Not observed",
+    "clipsPerVideo": "Merged-clip only — or Not observed",
+    "cropSubjectRule": "Merged-clip only — or Not observed",
+    "numberEscalation": "Merged-clip only — or Not observed",
+    "captionWordTiming": "Merged-clip only — or Not observed",
+    "characterRigMovement": "Cartoon only — or Not observed",
+    "scenePlateStyle": "Cartoon only — or Not observed",
+    "characterBackgroundContrast": "Cartoon only — or Not observed",
+    "expressionSwaps": "Cartoon only — or Not observed",
+    "propsStyle": "Cartoon only — or Not observed",
+    "shotCount": "Cartoon only — or Not observed",
+    "presenterFraming": "Talking-head only — or Not observed",
+    "brollInsertRule": "Talking-head only — or Not observed",
+    "voiceDeadSpace": "Only if audio actually heard — else Not observed",
+    "sfxStyle": "Only if audio actually heard — else Not observed"
+  }
 }`;
 
   // METHOD 1: Gemini Native YouTube Video Understanding (Reserved for explicit Deep Video Watch to conserve free-tier quota)

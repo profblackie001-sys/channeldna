@@ -38,6 +38,7 @@ import {
   RotateCcw,
   Loader2,
   Wand2,
+  Palette,
 } from 'lucide-react';
 import { TopicMapViewer } from './TopicMapViewer';
 import { TitleFormulaBuilder } from './TitleFormulaBuilder';
@@ -354,16 +355,39 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
     { id: 'titlebuilder', label: '7. Title Formula Builder', icon: Sliders },
     { id: 'thumbnails', label: '8. Thumbnail System', icon: Eye },
     { id: 'editing', label: '9. Editing DNA & Recipe', icon: Scissors },
-    { id: 'structure', label: '10. Video Structure & Hooks', icon: Clock },
-    { id: 'pacing', label: '11. Visual Pacing Map', icon: Zap },
-    { id: 'production', label: '12. Production Patterns', icon: Film },
-    { id: 'performance', label: '13. Performance Correlations', icon: TrendingUp },
-    { id: 'formula', label: '14. Master Channel Formula', icon: Sparkles },
-    { id: 'framework', label: '15. 8-Step Production Framework', icon: Check },
-    { id: 'adaptation', label: '16. Original Adaptation Guide', icon: Bookmark },
-    { id: 'evidence', label: '17. Evidence Citations', icon: Database },
-    { id: 'unknowns', label: '18. Unknown & Non-Observable', icon: ShieldAlert },
+    { id: 'visualrecipe', label: '10. Visual Recipe — Match The Look', icon: Palette },
+    { id: 'structure', label: '11. Video Structure & Hooks', icon: Clock },
+    { id: 'pacing', label: '12. Visual Pacing Map', icon: Zap },
+    { id: 'production', label: '13. Production Patterns', icon: Film },
+    { id: 'performance', label: '14. Performance Correlations', icon: TrendingUp },
+    { id: 'formula', label: '15. Master Channel Formula', icon: Sparkles },
+    { id: 'framework', label: '16. 8-Step Production Framework', icon: Check },
+    { id: 'adaptation', label: '17. Original Adaptation Guide', icon: Bookmark },
+    { id: 'evidence', label: '18. Evidence Citations', icon: Database },
+    { id: 'unknowns', label: '19. Unknown & Non-Observable', icon: ShieldAlert },
   ];
+
+  const vr = blueprint?.visualRecipe;
+  const visualRecipeFields: Array<[string, NonNullable<typeof vr>['paletteAndBackground']]> = vr
+    ? [
+        ...(vr.universalFields || []).map(
+          (f) => [`Universal: ${f.label}`, f.field] as [string, typeof f.field]
+        ),
+        ...(vr.formatFields || []).map(
+          (f) => [`${vr.formatLabel}: ${f.label}`, f.field] as [string, typeof f.field]
+        ),
+        ['Palette & Background', vr.paletteAndBackground],
+        ['Texture & Medium', vr.textureAndMedium],
+        ['Camera & Movement', vr.cameraAndMovement],
+        ['Highlight & Accent Rule', vr.highlightAndAccentRule],
+        ['Character / Subject', vr.characterAndSubject],
+        ['Caption Spec', vr.captionSpec],
+        ['Label & Overlay Spec', vr.labelAndOverlaySpec],
+        ['Audio Spec', vr.audioSpec],
+        ['Pacing & Visual Change', vr.pacingAndVisualChange],
+        ['Production Workflow', vr.productionWorkflow],
+      ]
+    : [];
 
   return (
     <div className="flex-1 flex flex-col min-w-0 bg-[#0A0A0B] text-[#FAFAFA]">
@@ -1019,13 +1043,172 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                 </div>
               </section>
 
-              {/* SECTION 10: VIDEO STRUCTURE & HOOKS */}
+              {/* SECTION 10: VISUAL RECIPE — HOW TO MATCH THE LOOK */}
+              <section id="bp_sec_visualrecipe" className="space-y-4">
+                <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+                  <div className="flex items-center gap-2.5">
+                    <Palette className="w-5 h-5 text-[#9BA3E8]" />
+                    <h2 className="text-base font-bold text-white">
+                      10. Visual Recipe — How To Match The Look
+                    </h2>
+                  </div>
+                  {blueprint.visualRecipe && (
+                    <span className="px-2.5 py-1 text-xs font-semibold text-[#9BA3E8] bg-white/[0.04] rounded-lg border border-white/[0.1]">
+                      {blueprint.visualRecipe.formatLabel} · Recipe coverage{' '}
+                      {formatConfidencePercent(blueprint.visualRecipe.coverage ?? blueprint.visualRecipe.confidence)} (
+                      {blueprint.visualRecipe.observedFieldCount}/{blueprint.visualRecipe.totalFieldCount} observed)
+                    </span>
+                  )}
+                </div>
+
+                {blueprint.visualRecipe ? (
+                  <>
+                    <p className="text-xs text-[#A8A8B0] leading-relaxed">
+                      {blueprint.visualRecipe.summary} Coverage is how much was observed, not
+                      accuracy. OBSERVED = vision-measured, INFERRED = thumbnail/metadata-derived,
+                      GUIDANCE = generic advice, NOT OBSERVED = not measured — run visual evidence
+                      instead of guessing.
+                    </p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {visualRecipeFields.map(([label, f]) => (
+                        <div
+                          key={label}
+                          className="p-4 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-mono text-[#8F8F98] uppercase">{label}</span>
+                            <span
+                              className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase shrink-0 ${
+                                f.basis === 'observed'
+                                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                                  : f.basis === 'inferred'
+                                    ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+                                    : f.basis === 'guidance'
+                                      ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                                      : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                              }`}
+                            >
+                              {f.basis}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#D4D4D8] leading-relaxed">{f.spec}</p>
+                          <p className="text-[11px] font-mono text-[#8F8F98]">Source: {f.source}</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="p-5 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-3">
+                      <h3 className="text-sm font-bold text-white">Assets Needed</h3>
+                      <ul className="space-y-1.5">
+                        {blueprint.visualRecipe.assetsNeeded.map((asset) => (
+                          <li key={asset} className="text-xs text-[#A8A8B0] flex gap-2">
+                            <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                            <span>{asset}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {blueprint.visualRecipe.referenceThumbnails.length > 0 && (
+                      <div className="p-5 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-3">
+                        <h3 className="text-sm font-bold text-white">
+                          Reference Thumbnails (not in-video frames)
+                        </h3>
+                        <p className="text-xs text-[#A8A8B0] leading-relaxed">
+                          {blueprint.visualRecipe.referenceFramesNote}
+                        </p>
+                        <div className="flex gap-3 overflow-x-auto pb-1">
+                          {blueprint.visualRecipe.referenceThumbnails.map((ref) => (
+                            <figure key={ref.thumbnailUrl} className="shrink-0 w-36 space-y-1.5">
+                              <img
+                                src={ref.thumbnailUrl}
+                                alt={ref.title}
+                                loading="lazy"
+                                className="w-36 h-24 object-cover rounded-xl border border-white/[0.08]"
+                              />
+                              <figcaption className="text-[11px] text-[#A8A8B0] leading-snug">
+                                {ref.videoUrl ? (
+                                  <a
+                                    href={ref.videoUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="hover:text-white underline decoration-white/20"
+                                  >
+                                    {ref.title}
+                                  </a>
+                                ) : (
+                                  ref.title
+                                )}
+                              </figcaption>
+                            </figure>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {blueprint.visualRecipe.productionGuidance && (
+                      <div className="p-5 rounded-2xl bg-[#0E0E10] border border-white/[0.08] space-y-3">
+                        <h3 className="text-sm font-bold text-white">
+                          Production Research Guidance (guidance, not observed stack)
+                        </h3>
+                        <p className="text-xs text-[#A8A8B0] leading-relaxed">
+                          {blueprint.visualRecipe.productionGuidance.note}
+                        </p>
+                        <ul className="space-y-1.5">
+                          {blueprint.visualRecipe.productionGuidance.workflow.map((w) => (
+                            <li key={w} className="text-xs text-[#A8A8B0] flex gap-2">
+                              <Check className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
+                              <span>{w}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="text-xs text-[#A8A8B0]">
+                          Tools: {blueprint.visualRecipe.productionGuidance.tools.join('; ')}
+                        </p>
+                        <p className="text-xs text-[#A8A8B0]">
+                          YouTube tutorial search terms:{' '}
+                          {blueprint.visualRecipe.productionGuidance.tutorialSearchTerms
+                            .map((t) => `"${t}"`)
+                            .join(', ')}
+                        </p>
+                      </div>
+                    )}
+
+                    {blueprint.visualRecipe.gaps.length > 0 && (
+                      <div className="p-5 rounded-2xl bg-amber-500/[0.06] border border-amber-500/20 space-y-2">
+                        <h3 className="text-sm font-bold text-amber-300">
+                          Visual Recipe Gaps — measure, do not guess
+                        </h3>
+                        <ul className="space-y-1.5">
+                          {blueprint.visualRecipe.gaps.map((gap) => (
+                            <li key={gap} className="text-xs text-[#D4D4D8] flex gap-2">
+                              <ShieldAlert className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
+                              <span>{gap}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="p-5 rounded-2xl bg-[#0E0E10] border border-white/[0.08]">
+                    <p className="text-xs text-[#A8A8B0] leading-relaxed">
+                      This blueprint was generated before the Visual Recipe section existed, so it
+                      does not specify palette, camera, character, captions or audio. Regenerate
+                      the blueprint to get the look spec — structure alone will not reproduce the
+                      channel&apos;s visual identity.
+                    </p>
+                  </div>
+                )}
+              </section>
+
+              {/* SECTION 11: VIDEO STRUCTURE & HOOKS */}
               <section id="bp_sec_structure" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
                     <Clock className="w-5 h-5 text-[#9BA3E8]" />
                     <h2 className="text-base font-bold text-white">
-                      10. Video Structure Arcs & Hook Mechanics
+                      11. Video Structure Arcs & Hook Mechanics
                     </h2>
                   </div>
                 </div>
@@ -1050,13 +1233,13 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                 </div>
               </section>
 
-              {/* SECTION 11: PACING MAP */}
+              {/* SECTION 12: PACING MAP */}
               <section id="bp_sec_pacing" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
                     <Zap className="w-5 h-5 text-[#9BA3E8]" />
                     <h2 className="text-base font-bold text-white">
-                      11. Visual Pacing Velocity Map
+                      12. Visual Pacing Velocity Map
                     </h2>
                   </div>
                 </div>
@@ -1104,13 +1287,13 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                 </div>
               </section>
 
-              {/* SECTION 12: PRODUCTION PATTERNS */}
+              {/* SECTION 13: PRODUCTION PATTERNS */}
               <section id="bp_sec_production" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
                     <Film className="w-5 h-5 text-[#9BA3E8]" />
                     <h2 className="text-base font-bold text-white">
-                      12. Recurring Production Patterns
+                      13. Recurring Production Patterns
                     </h2>
                   </div>
                 </div>
@@ -1128,13 +1311,13 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                 </div>
               </section>
 
-              {/* SECTION 13: PERFORMANCE PATTERNS */}
+              {/* SECTION 14: PERFORMANCE PATTERNS */}
               <section id="bp_sec_performance" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
                     <TrendingUp className="w-5 h-5 text-emerald-400" />
                     <h2 className="text-base font-bold text-white">
-                      13. Observable Performance Correlations
+                      14. Observable Performance Correlations
                     </h2>
                   </div>
                   <span className="text-xs font-mono text-[#A8A8B0]">
@@ -1173,13 +1356,13 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                 </div>
               </section>
 
-              {/* SECTION 14: MASTER CHANNEL CONTENT FORMULA */}
+              {/* SECTION 15: MASTER CHANNEL CONTENT FORMULA */}
               <section id="bp_sec_formula" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
                     <Sparkles className="w-5 h-5 text-amber-300" />
                     <h2 className="text-base font-bold text-white">
-                      14. Master Channel Content Formula
+                      15. Master Channel Content Formula
                     </h2>
                   </div>
                 </div>
@@ -1204,13 +1387,13 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                 </div>
               </section>
 
-              {/* SECTION 15: 8-STEP CONTENT PRODUCTION FRAMEWORK */}
+              {/* SECTION 16: 8-STEP CONTENT PRODUCTION FRAMEWORK */}
               <section id="bp_sec_framework" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
                     <Check className="w-5 h-5 text-emerald-400" />
                     <h2 className="text-base font-bold text-white">
-                      15. Repeatable 8-Step Content Production Framework
+                      16. Repeatable 8-Step Content Production Framework
                     </h2>
                   </div>
                 </div>
@@ -1243,13 +1426,13 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                 </div>
               </section>
 
-              {/* SECTION 16: ORIGINAL CONTENT ADAPTATION GUIDE */}
+              {/* SECTION 17: ORIGINAL CONTENT ADAPTATION GUIDE */}
               <section id="bp_sec_adaptation" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
                     <Bookmark className="w-5 h-5 text-amber-300" />
                     <h2 className="text-base font-bold text-white">
-                      16. Original Content Adaptation Guide (How to Apply Without Copying)
+                      17. Original Content Adaptation Guide (How to Apply Without Copying)
                     </h2>
                   </div>
                 </div>
@@ -1301,13 +1484,13 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                 </div>
               </section>
 
-              {/* SECTION 17: EVIDENCE ENGINE CITATIONS */}
+              {/* SECTION 18: EVIDENCE ENGINE CITATIONS */}
               <section id="bp_sec_evidence" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
                     <Database className="w-5 h-5 text-[#9BA3E8]" />
                     <h2 className="text-base font-bold text-white">
-                      17. Grounded Evidence Citations
+                      18. Grounded Evidence Citations
                     </h2>
                   </div>
                   <button
@@ -1323,13 +1506,13 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
                 </div>
               </section>
 
-              {/* SECTION 18: UNKNOWNS & NON-OBSERVABLE */}
+              {/* SECTION 19: UNKNOWNS & NON-OBSERVABLE */}
               <section id="bp_sec_unknowns" className="space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
                     <ShieldAlert className="w-5 h-5 text-amber-400" />
                     <h2 className="text-base font-bold text-white">
-                      18. Unknown & Non-Observable Data (Anti-Hallucination Guard)
+                      19. Unknown & Non-Observable Data (Anti-Hallucination Guard)
                     </h2>
                   </div>
                 </div>

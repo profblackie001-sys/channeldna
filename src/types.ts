@@ -60,6 +60,10 @@ export interface VideoItem {
   hookType?: string;
   pacing?: string;
   observableStructureSummary?: string;
+  /** Spoken transcript text when retrieved (may be a snippet). */
+  transcriptSnippet?: string;
+  /** Full transcript word count when known (preferred for voice-pace). */
+  transcriptWordCount?: number;
 }
 
 export interface NicheAnalysis {
@@ -179,6 +183,13 @@ export interface EditingPatterns {
   visualMediumBreakdown?: VisualMediumSlice[];
   inspectionMethod?: 'gemini-native-video' | 'storyboard-frames-vision' | 'metadata-inferred';
   inspectionNotes?: string;
+  /**
+   * Format-specific vision observations (map era variants, clip source,
+   * rig movement, caption measurements...). Only trusted as OBSERVED when
+   * inspectionMethod is a vision method; keys are defined by the vision
+   * prompt in analysisPipeline. Unknown values are omitted, never guessed.
+   */
+  formatSpecific?: Record<string, string>;
 }
 
 export interface VideoTimelineSegment {
@@ -528,6 +539,114 @@ export interface EvidenceCitationItem {
   observedData: string;
 }
 
+/**
+ * Visual Recipe — the concrete look spec a blueprint follower needs to
+ * reproduce a channel's visual identity (palette, camera, captions, audio…),
+ * not just its structure. Every field carries its basis so measured facts
+ * are never confused with guidance: 'observed' = vision inspection of the
+ * sample, 'inferred' = derived from thumbnail/metadata/text analysis,
+ * 'guidance' = generic production advice, 'not-observed' = no data —
+ * run visual evidence instead of guessing.
+ */
+export type VisualRecipeBasis = 'observed' | 'inferred' | 'guidance' | 'not-observed';
+
+export interface VisualRecipeField {
+  /** The spec to follow, or an explicit "Not observed …" statement. */
+  spec: string;
+  basis: VisualRecipeBasis;
+  /** Where the spec came from, e.g. "vision inspection (visualMediumBreakdown)". */
+  source: string;
+}
+
+export interface VisualRecipeReference {
+  title: string;
+  /** Sample video thumbnail URL. A thumbnail, NOT an in-video frame. */
+  thumbnailUrl: string;
+  videoUrl?: string;
+  note: string;
+}
+
+export type VisualRecipeFormatType =
+  | 'map-animation'
+  | 'merged-clip-countdown'
+  | '2d-cartoon-story'
+  | 'talking-head-longform'
+  | 'faceless-documentary'
+  | 'gaming'
+  | 'tech-review-unboxing'
+  | 'finance-charts'
+  | 'true-crime'
+  | 'podcast-clips'
+  | 'vlog'
+  | 'ai-generated-story'
+  | 'screen-recording-tutorial'
+  | 'asmr'
+  | 'sports-highlights'
+  | 'news-commentary'
+  | 'other';
+
+export interface VisualRecipeFormatField {
+  key: string;
+  label: string;
+  field: VisualRecipeField;
+}
+
+export interface VisualRecipe {
+  summary: string;
+  /** Detected production format; detection itself is inferred, with signals. */
+  formatType: VisualRecipeFormatType;
+  formatLabel: string;
+  formatBasis: VisualRecipeBasis;
+  formatSignals: string[];
+  /** Format-conditional look fields for the detected format. */
+  formatFields: VisualRecipeFormatField[];
+  /**
+   * Universal look dimensions measured for EVERY format (subject/framing,
+   * background/set, lighting/grade, camera, cuts, captions, graphics/B-roll,
+   * audio, pacing, thumbnail-vs-in-video, assets). Unknown formats still get
+   * the full universal recipe — fields are not-observed, never empty.
+   */
+  universalFields: VisualRecipeFormatField[];
+  /**
+   * 0-100 COVERAGE: how much of the look was observed vs inferred/guidance/
+   * missing. Coverage is NOT accuracy — observed text can still be wrong.
+   */
+  coverage: number;
+  /** @deprecated alias of coverage; do not present as accuracy/confidence. */
+  confidence: number;
+  observedFieldCount: number;
+  totalFieldCount: number;
+  paletteAndBackground: VisualRecipeField;
+  textureAndMedium: VisualRecipeField;
+  cameraAndMovement: VisualRecipeField;
+  highlightAndAccentRule: VisualRecipeField;
+  characterAndSubject: VisualRecipeField;
+  captionSpec: VisualRecipeField;
+  labelAndOverlaySpec: VisualRecipeField;
+  audioSpec: VisualRecipeField;
+  pacingAndVisualChange: VisualRecipeField;
+  productionWorkflow: VisualRecipeField;
+  /** Assets needed to execute the recipe; guidance unless production research verified them. */
+  assetsNeeded: string[];
+  /** Real sample thumbnails (labelled as thumbnails, not frames). */
+  referenceThumbnails: VisualRecipeReference[];
+  /** Why these are thumbnails and what true reference frames would require. */
+  referenceFramesNote: string;
+  /** Explicit gaps: what was not measured and how to measure it. */
+  gaps: string[];
+  /**
+   * Curated per-format production guidance (workflow/tools/tutorial search
+   * terms). Always GUIDANCE, never observed creator stack, no fabricated
+   * tutorial titles or links.
+   */
+  productionGuidance: {
+    workflow: string[];
+    tools: string[];
+    tutorialSearchTerms: string[];
+    note: string;
+  };
+}
+
 export interface ChannelBlueprint {
   /** BLUEPRINT_SCHEMA_VERSION at generation time; absent on pre-v2 saves. */
   schemaVersion?: number;
@@ -620,6 +739,8 @@ export interface ChannelBlueprint {
     confidence: number;
   };
   editingSystem: EditingDNASystem;
+  /** Concrete look spec; absent on blueprints generated before this section existed. */
+  visualRecipe?: VisualRecipe;
   videoStructure: {
     masterArc: string;
     stages: VideoStructureStage[];
