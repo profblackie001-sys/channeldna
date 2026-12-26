@@ -349,7 +349,10 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         const analysisId = toValidDocId(analysis.channel.id || analysis.channel.handle, 'ch');
         const analysisPath = `users/${uid}/analyses/${analysisId}`;
         const analysisRef = doc(db, 'users', uid, 'analyses', analysisId);
-        const sanitized = { ...sanitizeAnalysisForCloud(analysis), schemaVersion: ANALYSIS_SCHEMA_VERSION };
+        // Preserve the analysis's own schema version. Restamping a stale
+        // (pre-fix) analysis as current here is how old observations got
+        // resurrected through cloud restore after a schema bump.
+        const sanitized = sanitizeAnalysisForCloud(analysis);
 
         const rawVideoCount = Number(analysis.channel.videoCount ?? analysis.videos?.length ?? 0);
         const safeVideoCount = Number.isFinite(rawVideoCount)
@@ -506,6 +509,8 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     async (analysis: ChannelAnalysisResult): Promise<void> => {
       const currentUser = auth.currentUser;
       if (!currentUser || !currentUser.emailVerified || !analysis?.channel) return;
+      // Shared cache is served to other users as fresh: current schema only.
+      if (!isCurrentAnalysis(analysis)) return;
 
       const uid = toValidDocId(currentUser.uid, 'usr');
       const channelId = toValidDocId(analysis.channel.id || analysis.channel.handle, 'ch');

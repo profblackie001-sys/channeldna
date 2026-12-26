@@ -18,6 +18,7 @@ import {
   AnalysisProgressStep,
 } from '../types';
 import { AlertCircle, RefreshCw } from 'lucide-react';
+import { isStaleAnalysis } from '../analysisVersion';
 
 interface AnalysisWorkspaceProps {
   channelUrl: string;
@@ -81,6 +82,7 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
             analysis={analysis}
             onSelectTab={setActiveTab}
             onOpenMasterPrompt={() => setIsMasterPromptOpen(true)}
+            onReanalyze={onReanalyze}
           />
         ) : (
           <>
@@ -112,6 +114,23 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     Retry
+                  </button>
+                </div>
+              )}
+
+              {/* Stale pre-fix analysis restored from history/cloud */}
+              {!isAnalyzing && analysis && isStaleAnalysis(analysis) && (
+                <div className="mx-4 sm:mx-8 mt-6 p-4 rounded-xl bg-amber-950/40 border border-amber-500/30 text-amber-200 text-xs flex items-center justify-between gap-3">
+                  <span>
+                    This saved analysis predates the latest accuracy update.
+                    Re-analyze to refresh it — the fresh run bypasses all caches.
+                  </span>
+                  <button
+                    onClick={onReanalyze}
+                    className="px-3 py-1 bg-amber-900/60 hover:bg-amber-800 rounded-lg text-white font-medium flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Re-analyze
                   </button>
                 </div>
               )}

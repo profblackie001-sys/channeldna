@@ -1,4 +1,5 @@
 import type { ChannelAnalysisResult, NavView } from './types';
+import { isCurrentAnalysis } from './analysisVersion';
 
 export const HISTORY_STORAGE_KEY = 'channel_dna_history';
 export const UI_STATE_STORAGE_KEY = 'channeldna_ui_state';
@@ -125,9 +126,14 @@ export function loadHistory(storage: KeyValueStorage): ChannelAnalysisResult[] {
 }
 
 /**
- * Merge cloud + local analyses by channel, keeping the most recently
- * analyzed copy of each. An empty cloud snapshot (signed out, listener not
- * yet fired, workspace not ready) must never wipe local history.
+ * Merge cloud + local analyses by channel. A current-schema copy always
+ * beats a stale (pre-fix) copy, even if the stale copy has a newer
+ * analyzedAt — otherwise restored history/cloud sync resurrects the exact
+ * observations a schema bump was meant to kill. Within the same currency,
+ * the most recently analyzed copy wins. An empty cloud snapshot (signed
+ * out, listener not yet fired, workspace not ready) must never wipe local
+ * history. Stale copies are kept (flagged in the UI for re-analysis), not
+ * silently deleted.
  */
 export function mergeAnalyses(
   cloudAnalyses: ChannelAnalysisResult[],
@@ -141,6 +147,12 @@ export function mergeAnalyses(
     const existing = map.get(key);
     if (!existing) {
       map.set(key, item);
+      continue;
+    }
+    const existingCurrent = isCurrentAnalysis(existing);
+    const itemCurrent = isCurrentAnalysis(item);
+    if (itemCurrent !== existingCurrent) {
+      if (itemCurrent) map.set(key, item);
       continue;
     }
     const existingTs = Date.parse(existing.channel.analyzedAt || '') || 0;

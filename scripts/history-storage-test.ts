@@ -43,7 +43,7 @@ function fakeStorage(quotaBytes = Infinity): KeyValueStorage & { data: Map<strin
   };
 }
 
-function makeAnalysis(handle: string, analyzedAt: string, videoCount = 200): ChannelAnalysisResult {
+function makeAnalysis(handle: string, analyzedAt: string, videoCount = 200, schemaVersion?: number): ChannelAnalysisResult {
   const videos = Array.from({ length: videoCount }, (_, i) => ({
     id: `vid${i}`,
     channelId: `UC${handle}`,
@@ -55,6 +55,7 @@ function makeAnalysis(handle: string, analyzedAt: string, videoCount = 200): Cha
     observableStructureSummary: 'y'.repeat(300),
   }));
   return {
+    schemaVersion,
     channel: {
       id: `UC${handle}`,
       url: `https://youtube.com/@${handle}`,
@@ -149,6 +150,20 @@ check('trim does not mutate original', big.videos.length === 200);
   check(
     'newer cloud beats stale local',
     mergeAnalyses(freshCloud, local)[0].channel.analyzedAt === '2026-12-26T00:00:00Z'
+  );
+  // Schema currency beats recency: a newer stale (pre-v4) cloud copy must
+  // not resurrect pre-fix observations over an older current local copy.
+  const currentLocal = [makeAnalysis('alpha', '2026-12-25T00:00:00Z', 5, 4)];
+  const newerStaleCloud = [makeAnalysis('alpha', '2026-12-26T00:00:00Z', 5, 3)];
+  check(
+    'current local beats newer stale cloud',
+    mergeAnalyses(newerStaleCloud, currentLocal)[0].schemaVersion === 4
+  );
+  const newerCurrentCloud = [makeAnalysis('alpha', '2026-12-26T00:00:00Z', 5, 4)];
+  const staleLocal = [makeAnalysis('alpha', '2026-12-25T00:00:00Z', 5, 3)];
+  check(
+    'current cloud beats stale local',
+    mergeAnalyses(newerCurrentCloud, staleLocal)[0].channel.analyzedAt === '2026-12-26T00:00:00Z'
   );
   const other = [makeAnalysis('beta', '2026-12-24T00:00:00Z', 5)];
   const merged = mergeAnalyses(other, local);

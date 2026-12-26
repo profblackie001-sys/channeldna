@@ -26,7 +26,7 @@ import {
   sanitizeStoredBlueprint,
   blueprintsStore,
 } from "./server/blueprintEngine";
-import { isCurrentBlueprint } from "./src/analysisVersion";
+import { isCurrentAnalysis, isCurrentBlueprint } from "./src/analysisVersion";
 import {
   getAIProvider,
   globalAICache,
@@ -550,7 +550,7 @@ async function startServer() {
   /**
    * Main Pipeline: Analyze YouTube Channel
    * POST /api/channel/analyze
-   * Body: { url: string, videoCount?: number, depth?: string }
+   * Body: { url: string, videoCount?: number, depth?: string, forceReanalyze?: boolean }
    */
   app.post("/api/channel/analyze", requireFirebaseAuth, async (req, res) => {
     const email = req.firebaseUser!.email;
@@ -563,7 +563,7 @@ async function startServer() {
     let ipReserved = false;
 
     try {
-      const { url, videoCount = 25, depth = "Standard" } = req.body;
+      const { url, videoCount = 25, depth = "Standard", forceReanalyze = false } = req.body;
       const channelInput = validateChannelInput(url);
       if (!channelInput.ok) {
         return res.status(400).json({ error: channelInput.error });
@@ -649,7 +649,7 @@ async function startServer() {
       }
       creditReserved = true;
 
-      console.log(`[ChannelDNA] Initiating real YouTube Data API v3 analysis for ${email}: ${url} (sample: ${videoCount}, depth: ${depth})`);
+      console.log(`[ChannelDNA] Initiating real YouTube Data API v3 analysis for ${email}: ${url} (sample: ${videoCount}, depth: ${depth}${forceReanalyze ? ", force re-analyze: caches bypassed" : ""})`);
 
       // 1. Discover Channel and gather public representative video sample from YouTube Data API v3
       const { channel, videos } = await discoverChannelData(url, requestedVideos);
@@ -665,7 +665,12 @@ async function startServer() {
       }
 
       // 2. Run multi-vector reverse engineering (Deep depth explicitly opts into native video watch when permitted)
-      const analysisResult = await runChannelReverseEngineering(channel, videos, { depth });
+      const analysisResult = await runChannelReverseEngineering(channel, videos, {
+        depth,
+        // Explicit user re-analyze bypasses the server AI cache too, not
+        // just the client's shared Firestore cache.
+        forceRegenerate: forceReanalyze === true,
+      });
 
       // Cache result in memory by ID, @handle, and bare handle
       const cleanHandle = channel.handle.toLowerCase().replace(/^@/, "");
@@ -702,7 +707,8 @@ async function startServer() {
   app.get("/api/channel/:id", requireFirebaseAuth, (req, res) => {
     const id = req.params.id.toLowerCase();
     const cached = memoryCache.get(id) || memoryCache.get(`@${id}`);
-    if (!cached) {
+    if (!cached || !isCurrentAnalysis(cached)) {
+      // Pre-fix cached analysis: never serve as fresh.
       return res.status(404).json({ error: "Channel analysis not found in cache." });
     }
     return res.json(cached);
@@ -1477,14 +1483,6 @@ async function startServer() {
    */
   app.post("/api/blueprint/generate", requireFirebaseAuth, async (req, res) => {
     try {
-      const quota = checkAndConsumeFeatureQuota("blueprint", req.firebaseUser!.email);
-      if (!quota.allowed) {
-        return res.status(402).json({
-          error: quota.reason,
-          requiresUpgrade: true,
-          currentTier: quota.tier,
-        });
-      }
       const { analysis, analysisId, stream = true } = req.body;
 
       let targetAnalysis: ChannelAnalysisResult | null = analysis;
@@ -1494,6 +1492,25 @@ async function startServer() {
 
       if (!targetAnalysis) {
         return res.status(400).json({ error: "Channel analysis dataset is required to generate a Blueprint." });
+      }
+
+      // Never generate (or charge quota for) a blueprint from a stale
+      // pre-fix analysis: its observations are exactly what the schema
+      // bump invalidated. Client shows a re-analyze path on this code.
+      if (!isCurrentAnalysis(targetAnalysis)) {
+        return res.status(409).json({
+          error: "This analysis predates the latest accuracy update. Re-analyze the channel first, then generate the blueprint.",
+          code: "stale_analysis",
+        });
+      }
+
+      const quota = checkAndConsumeFeatureQuota("blueprint", req.firebaseUser!.email);
+      if (!quota.allowed) {
+        return res.status(402).json({
+          error: quota.reason,
+          requiresUpgrade: true,
+          currentTier: quota.tier,
+        });
       }
 
       const aid = targetAnalysis.channel.id || targetAnalysis.channel.handle.replace('@', '');

@@ -48,7 +48,7 @@ import { BlueprintChatDrawer } from './BlueprintChatDrawer';
 import { useCloudSync } from '../context/CloudSyncContext';
 import { toValidDocId } from '../firebase';
 import { authFetch } from '../utils/authFetch';
-import { BLUEPRINT_SCHEMA_VERSION, isCurrentBlueprint } from '../analysisVersion';
+import { BLUEPRINT_SCHEMA_VERSION, isCurrentAnalysis, isCurrentBlueprint } from '../analysisVersion';
 import { shouldAutoGenerateBlueprint } from '../analysisProgress';
 
 interface BlueprintDashboardProps {
@@ -56,6 +56,8 @@ interface BlueprintDashboardProps {
   savedInsights?: SavedInsight[];
   onSelectTab?: (tab: any) => void;
   onOpenMasterPrompt?: () => void;
+  /** Force fresh analysis (stale-analysis warning path). */
+  onReanalyze?: () => void;
 }
 
 export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
@@ -63,7 +65,12 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
   savedInsights = [],
   onSelectTab,
   onOpenMasterPrompt,
+  onReanalyze,
 }) => {
+  // Stale pre-fix analysis (restored history/cloud): its observations are
+  // what the schema bump invalidated. Never auto-generate from it; warn
+  // and offer the re-analyze path instead.
+  const analysisCurrent = isCurrentAnalysis(analysis);
   const [blueprint, setBlueprint] = useState<ChannelBlueprint | null>(null);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [generationStep, setGenerationStep] = useState<string>('Collecting Channel DNA...');
@@ -165,6 +172,12 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
   // Master Generator Handler with SSE streaming
   const handleGenerateBlueprint = async () => {
     if (generationInFlightRef.current) return;
+    if (!analysisCurrent) {
+      setGenerationError(
+        'This analysis predates the latest accuracy update. Re-analyze the channel first, then generate the blueprint.'
+      );
+      return;
+    }
     generationInFlightRef.current = true;
     setGenerationError(null);
     setIsGenerating(true);
@@ -258,12 +271,13 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
         isGenerating,
         attemptedKey: autoAttemptedKeyRef.current,
         autoKey,
+        analysisCurrent,
       })
     ) {
       autoAttemptedKeyRef.current = autoKey;
       void generateRef.current();
     }
-  }, [loadCheckedKey, autoKey, blueprint, isGenerating]);
+  }, [loadCheckedKey, autoKey, blueprint, isGenerating, analysisCurrent]);
 
   // Copy Blueprint to Clipboard
   const handleCopyBlueprint = async () => {
@@ -573,6 +587,26 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
             <Check className="w-4 h-4 shrink-0" />
             <span>{saveStatus}</span>
           </div>
+        </div>
+      )}
+
+      {/* Stale analysis warning: blueprint must not be built from it */}
+      {!analysisCurrent && (
+        <div className="mx-4 sm:mx-8 mt-6 p-4 rounded-xl bg-amber-950/40 border border-amber-500/30 text-amber-200 text-xs flex items-center justify-between gap-3">
+          <span>
+            This analysis predates the latest accuracy update, so a blueprint
+            generated from it would repeat the old observations. Re-analyze
+            the channel first — it bypasses all caches.
+          </span>
+          {onReanalyze && (
+            <button
+              onClick={onReanalyze}
+              className="px-3 py-1.5 bg-amber-900/60 hover:bg-amber-800 rounded-lg text-white font-medium flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Re-analyze
+            </button>
+          )}
         </div>
       )}
 
@@ -1592,33 +1626,47 @@ export const BlueprintDashboard: React.FC<BlueprintDashboardProps> = ({
               </div>
               <div>
                 <h3 className="text-lg font-bold text-white">
-                  {isGenerating
-                    ? 'Generating your blueprint...'
-                    : loadCheckedKey !== autoKey
-                      ? 'Loading blueprint...'
-                      : 'Channel Reverse-Engineering Blueprint'}
+                  {!analysisCurrent
+                    ? 'Re-analyze to unlock the updated blueprint'
+                    : isGenerating
+                      ? 'Generating your blueprint...'
+                      : loadCheckedKey !== autoKey
+                        ? 'Loading blueprint...'
+                        : 'Channel Reverse-Engineering Blueprint'}
                 </h3>
                 <p className="text-xs text-[#A8A8B0] mt-2 leading-relaxed">
-                  {generationError
-                    ? generationError
-                    : isGenerating
+                  {!analysisCurrent
+                    ? 'This saved analysis was made before the latest vision accuracy update. A fresh analysis is required before generating a blueprint from it.'
+                    : generationError
+                      ? generationError
+                      : isGenerating
                       ? `Synthesizing ${analysis.channel.name}'s niche positioning, content pillars, title syntax, thumbnail rules, editing recipe, and production framework. This starts automatically — no need to click anything.`
                       : `Synthesize ${analysis.channel.name}'s niche positioning, content pillars, title syntax, thumbnail rules, editing recipe, and production framework into a comprehensive 21-section blueprint.`}
                 </p>
               </div>
 
-              <button
-                onClick={handleGenerateBlueprint}
-                disabled={isGenerating}
-                className="px-6 py-3 bg-[#5E6AD2] hover:opacity-90 text-white text-xs font-bold rounded-xl transition-all cursor-pointer disabled:opacity-50 inline-flex items-center gap-2"
-              >
-                {isGenerating ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Sparkles className="w-4 h-4 text-amber-300" />
-                )}
-                <span>{generationError ? 'Retry Blueprint Generation' : 'Generate Master Channel Blueprint'}</span>
-              </button>
+              {!analysisCurrent && onReanalyze ? (
+                <button
+                  onClick={onReanalyze}
+                  className="px-6 py-3 bg-[#5E6AD2] hover:opacity-90 text-white text-xs font-bold rounded-xl transition-all cursor-pointer inline-flex items-center gap-2"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  <span>Re-analyze Channel</span>
+                </button>
+              ) : (
+                <button
+                  onClick={handleGenerateBlueprint}
+                  disabled={isGenerating}
+                  className="px-6 py-3 bg-[#5E6AD2] hover:opacity-90 text-white text-xs font-bold rounded-xl transition-all cursor-pointer disabled:opacity-50 inline-flex items-center gap-2"
+                >
+                  {isGenerating ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-4 h-4 text-amber-300" />
+                  )}
+                  <span>{generationError ? 'Retry Blueprint Generation' : 'Generate Master Channel Blueprint'}</span>
+                </button>
+              )}
             </div>
           )}
         </div>

@@ -29,6 +29,8 @@ export interface PendingAnalysisRequest {
   handle: string;
   name: string;
   settings: AnalysisSettings;
+  /** Analyze was clicked on an already-cached channel: bypass caches. */
+  forceReanalyze?: boolean;
 }
 
 interface AuthGateViewProps {

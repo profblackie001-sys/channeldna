@@ -234,7 +234,7 @@ check('stale regen: typical duration 1:24', sbp.videoFormats[0].typicalDuration 
 check('stale regen: visual mix zeroed', sbp.editingSystem.screenRecordingPercent === 0 && sbp.editingSystem.bRollPercent === 0 && sbp.editingSystem.talkingHeadPercent === 0,
   JSON.stringify(sbp.editingSystem));
 check('stale regen: no template claims', !/talking head with|screen recording \||cursor|tool ui|subject face|picture-in-picture|companion/i.test(sblob.replace(/0% Screen Recording/g, '').replace(/no screen\/talking-head\/B-roll layer observed/g, '')));
-check('stale regen: blueprint stamped current version', sbp.schemaVersion === 3, `${sbp.schemaVersion}`);
+check('stale regen: blueprint stamped current version', sbp.schemaVersion === 4, `${sbp.schemaVersion}`);
 check('stale regen: formula frequency numeric', /\d/.test(sbp.titleSystem.formulas[0].frequency), sbp.titleSystem.formulas[0].frequency);
 const sanitized = sanitizeStaleAnalysisForBlueprint(stale);
 check('sanitize: stored percents overridden', sanitized.editingPatterns.screenRecordingsPercent === 0 && sanitized.editingPatterns.talkingHeadPercent === 0);
@@ -440,10 +440,17 @@ check('thumbnail-only: no in-video format field observed', thvr.formatFields.eve
 check('thumbnail-only gap disclosed', thvr.gaps.some(g => /thumbnail inspection only/i.test(g)));
 
 // --- Cache version helpers ---
-const { ANALYSIS_SCHEMA_VERSION, BLUEPRINT_SCHEMA_VERSION, isCurrentAnalysis, isCurrentBlueprint } = await import('../src/analysisVersion');
-check('version constants = 3', ANALYSIS_SCHEMA_VERSION === 3 && BLUEPRINT_SCHEMA_VERSION === 3);
-check('pre-fix analysis not current', !isCurrentAnalysis({}) && !isCurrentAnalysis({ schemaVersion: 1 }) && !isCurrentAnalysis({ schemaVersion: 2 }) && isCurrentAnalysis({ schemaVersion: 3 }));
-check('pre-fix blueprint not current', !isCurrentBlueprint({}) && !isCurrentBlueprint({ schemaVersion: 2 }) && isCurrentBlueprint(sbp));
+const { ANALYSIS_SCHEMA_VERSION, BLUEPRINT_SCHEMA_VERSION, isCurrentAnalysis, isCurrentBlueprint, isStaleAnalysis, hasCachedAnalysisForInput } = await import('../src/analysisVersion');
+check('version constants = 4 (vision frame quality)', ANALYSIS_SCHEMA_VERSION === 4 && BLUEPRINT_SCHEMA_VERSION === 4);
+check('pre-v4 analysis not current (v3 shared-cache bug)', !isCurrentAnalysis({}) && !isCurrentAnalysis({ schemaVersion: 2 }) && !isCurrentAnalysis({ schemaVersion: 3 }) && isCurrentAnalysis({ schemaVersion: 4 }));
+check('pre-v4 blueprint not current', !isCurrentBlueprint({}) && !isCurrentBlueprint({ schemaVersion: 3 }) && isCurrentBlueprint(sbp));
+check('isStaleAnalysis flags v3, not v4/null', isStaleAnalysis({ schemaVersion: 3 }) && !isStaleAnalysis({ schemaVersion: 4 }) && !isStaleAnalysis(null));
+// Force re-analyze detection: Analyze clicked on an already-cached channel.
+const cachedGeo = { schemaVersion: 3, channel: { id: 'UCgeo', handle: '@GeoGlobeTales', url: 'https://youtube.com/@geoglobetales' } };
+check('cached same handle forces re-analyze', hasCachedAnalysisForInput([cachedGeo], { ok: true, type: 'handle', value: '@geoglobetales' }));
+check('cached same channel id forces re-analyze', hasCachedAnalysisForInput([cachedGeo], { ok: true, type: 'channelId', value: 'UCgeo' }));
+check('different channel does not force', !hasCachedAnalysisForInput([cachedGeo], { ok: true, type: 'handle', value: '@mrbeast' }));
+check('video link does not force (channel unknown yet)', !hasCachedAnalysisForInput([cachedGeo], { ok: true, type: 'videoId', value: 'abcdefghijk' }));
 
 // --- Live recipe-error regressions (2026-12-26 GeoGlobeTales blueprint) ---
 // 1. Countryball thumbnail vs pawn in-video: thumbnail-only must not claim character.

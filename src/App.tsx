@@ -26,6 +26,7 @@ import { AuthGateView, PendingAnalysisRequest } from './components/AuthGateView'
 import { auth } from './firebase';
 import { authFetch } from './utils/authFetch';
 import { validateChannelInput } from './channelInput';
+import { hasCachedAnalysisForInput, isCurrentAnalysis } from './analysisVersion';
 import {
   AUTH_GATED_VIEWS,
   analysisKey,
@@ -194,7 +195,7 @@ function AppContent() {
 
     if (restoredPendingAnalysis) {
       setPendingAnalysis(null);
-      void executeAnalysis(restoredPendingAnalysis.url, restoredPendingAnalysis.settings);
+      void executeAnalysis(restoredPendingAnalysis.url, restoredPendingAnalysis.settings, restoredPendingAnalysis.forceReanalyze);
       return;
     }
     if (restoredPendingView) {
@@ -292,7 +293,11 @@ function AppContent() {
     return { handle: '@channel', name: 'Channel' };
   };
 
-  const executeAnalysis = async (url: string, newSettings: AnalysisSettings) => {
+  const executeAnalysis = async (
+    url: string,
+    newSettings: AnalysisSettings,
+    forceReanalyze = false
+  ) => {
     setIsLoading(true);
     setErrorMessage(null);
     setLoadingMessage('Initializing analysis pipeline...');
@@ -315,10 +320,15 @@ function AppContent() {
     setAnalysisStartedAt(Date.now());
 
     try {
-      // 1. Check 24h shared Firestore channel cache first (skip for explicit Deep mode)
-      if (newSettings.depth !== 'Deep') {
+      // 1. Check 24h shared Firestore channel cache first (skip for explicit
+      // Deep mode and for force re-analyze: Analyze clicked on a channel
+      // that already has a cached result means the user wants a fresh run,
+      // not the cache served back — that is how pre-fix analyses survived
+      // deploys). Cache hits are also schema-gated inside
+      // getSharedChannelCache; the isCurrentAnalysis check is defence in depth.
+      if (newSettings.depth !== 'Deep' && !forceReanalyze) {
         const cacheHit = await getSharedChannelCache(url, newSettings.videoCount);
-        if (cacheHit?.analysis) {
+        if (cacheHit?.analysis && isCurrentAnalysis(cacheHit.analysis)) {
           setAnalysisResult(cacheHit.analysis);
           saveAnalysisToHistory(cacheHit.analysis);
           void syncAnalysisToCloud(cacheHit.analysis);
@@ -346,6 +356,7 @@ function AppContent() {
           url,
           videoCount: newSettings.videoCount,
           depth: newSettings.depth,
+          forceReanalyze,
           persistedRemaining: subscription?.credits?.analysesRemaining,
         }),
       });
@@ -390,7 +401,11 @@ function AppContent() {
     }
   };
 
-  const handleStartAnalysis = (url: string, newSettings: AnalysisSettings) => {
+  const handleStartAnalysis = (
+    url: string,
+    newSettings: AnalysisSettings,
+    options?: { forceReanalyze?: boolean }
+  ) => {
     const validation = validateChannelInput(url);
     if (!validation.ok) {
       setErrorMessage(validation.error);
@@ -400,12 +415,22 @@ function AppContent() {
     }
     setErrorMessage(null);
     const { handle, name } = parseChannelInfo(url);
+    // Explicit re-analyze, or Analyze clicked on a channel we already have
+    // a cached result for (current view, local history, or cloud restore):
+    // user intent is a fresh run, so bypass shared + server caches.
+    const forceReanalyze =
+      Boolean(options?.forceReanalyze) ||
+      hasCachedAnalysisForInput(
+        [analysisResult, ...mergedAnalyses].filter(Boolean),
+        validation
+      );
     if (!user && !auth.currentUser) {
       const queued: PendingAnalysisRequest = {
         url,
         handle,
         name,
         settings: newSettings,
+        forceReanalyze,
       };
       setPendingAnalysis(queued);
       try {
@@ -417,7 +442,7 @@ function AppContent() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    void executeAnalysis(url, newSettings);
+    void executeAnalysis(url, newSettings, forceReanalyze);
   };
 
   const handleAuthGateCompleted = () => {
@@ -430,7 +455,7 @@ function AppContent() {
     if (pendingAnalysis) {
       const target = pendingAnalysis;
       setPendingAnalysis(null);
-      void executeAnalysis(target.url, target.settings);
+      void executeAnalysis(target.url, target.settings, target.forceReanalyze);
     } else if (pendingNavView && pendingNavView !== 'auth') {
       const dest = pendingNavView;
       setPendingNavView(null);
@@ -572,7 +597,7 @@ function AppContent() {
             analysisStartedAt={analysisStartedAt}
             errorMessage={errorMessage}
             onBackToDashboard={() => setCurrentView('landing')}
-            onReanalyze={() => handleStartAnalysis(channelUrl, settings)}
+            onReanalyze={() => handleStartAnalysis(channelUrl, settings, { forceReanalyze: true })}
           />
         )}
 

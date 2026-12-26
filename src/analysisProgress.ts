@@ -60,9 +60,12 @@ export function shouldAutoGenerateBlueprint(opts: {
   isGenerating: boolean;
   attemptedKey: string | null;
   autoKey: string;
+  /** False for a stale pre-fix analysis: never auto-generate from it. */
+  analysisCurrent?: boolean;
 }): boolean {
   return (
     opts.loadChecked &&
+    opts.analysisCurrent !== false &&
     !opts.hasCurrentBlueprint &&
     !opts.isGenerating &&
     opts.attemptedKey !== opts.autoKey

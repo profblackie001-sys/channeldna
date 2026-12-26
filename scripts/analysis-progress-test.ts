@@ -45,7 +45,7 @@ const base = {
   hasCurrentBlueprint: false,
   isGenerating: false,
   attemptedKey: null as string | null,
-  autoKey: 'chan:2026:bpv3',
+  autoKey: 'chan:2026:bpv4',
 };
 check('auto-generates when ready', shouldAutoGenerateBlueprint(base));
 check('waits for cache check', !shouldAutoGenerateBlueprint({ ...base, loadChecked: false }));
@@ -53,6 +53,8 @@ check('skips when current blueprint exists', !shouldAutoGenerateBlueprint({ ...b
 check('skips while generating', !shouldAutoGenerateBlueprint({ ...base, isGenerating: true }));
 check('one attempt per key (no loop/double quota)', !shouldAutoGenerateBlueprint({ ...base, attemptedKey: base.autoKey }));
 check('new analysis key may generate again', shouldAutoGenerateBlueprint({ ...base, attemptedKey: 'chan:old:bpv3' }));
+check('stale analysis never auto-generates blueprint', !shouldAutoGenerateBlueprint({ ...base, analysisCurrent: false }));
+check('current analysis may auto-generate', shouldAutoGenerateBlueprint({ ...base, analysisCurrent: true }));
 
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);
