@@ -642,9 +642,11 @@ export function buildVisualRecipe(
   const motionGraphics = editingText(editing.motionGraphics);
   const jumpCuts = editingText(editing.jumpCutsUsage);
   const inVideoCharacter = fs.characterAnchoring || fs.characterRigMovement || '';
+  const characterLiteral = fs.characterLiteral || '';
   let characterAndSubject: VisualRecipeField;
-  if (inVideoCharacter || subjectSlices.length > 0) {
+  if (inVideoCharacter || characterLiteral || subjectSlices.length > 0) {
     const parts: string[] = [];
+    if (characterLiteral) parts.push(`Literal character description (per-video frame inspection): ${stripStatic(characterLiteral)}.`);
     if (inVideoCharacter) parts.push(`In-video character (frame-inspected): ${stripStatic(inVideoCharacter)}.`);
     if (subjectSlices.length > 0) {
       parts.push(`Subject layer: ${subjectSlices.map((s) => `${s.medium} (${s.percentage}%)${clean(s.evidence) ? `: ${stripStatic(clean(s.evidence))}` : ''}`).join(' | ')}.`);

@@ -923,6 +923,14 @@ export interface VideoStoryboardSheet {
   sheetIndex: number;
   url: string;
   label: string;
+  /** Grid geometry from the storyboard spec (sheet kind only). */
+  cols?: number;
+  rows?: number;
+  frameWidth?: number;
+  frameHeight?: number;
+  framesInSheet?: number;
+  /** 'sheet' = sprite grid to crop into frames; 'frame' = single frame image. */
+  kind?: 'sheet' | 'frame';
 }
 
 /**
@@ -996,10 +1004,21 @@ export async function fetchVideoStoryboardBase64(
       if (parts.length >= 2) {
         const baseUrlTemplate = parts[0].replace(/\\u0026/g, '&').replace(/\\\//g, '/');
         const levels = parts.slice(1);
-        const levelIdx = Math.min(2, levels.length - 1);
+        // Spec levels ascend in resolution: width#height#count#cols#rows#...
+        // Pick the largest level whose frames are <=480px wide — bigger
+        // native frames survive vision-model downscaling; the old fixed
+        // level 2 made each frame tiny inside the sheet.
+        let levelIdx = levels.length - 1;
+        for (let i = levels.length - 1; i >= 0; i -= 1) {
+          const w = parseInt(levels[i].split('#')[0], 10) || 0;
+          if (w > 0 && w <= 480) { levelIdx = i; break; }
+          if (i === 0) levelIdx = 0;
+        }
         const levelFields = levels[levelIdx].split('#');
 
         if (levelFields.length >= 8) {
+          const frameWidth = Math.max(0, parseInt(levelFields[0], 10) || 0);
+          const frameHeight = Math.max(0, parseInt(levelFields[1], 10) || 0);
           const totalFrames = Math.max(1, parseInt(levelFields[2], 10) || 25);
           const cols = Math.max(1, parseInt(levelFields[3], 10) || 5);
           const rows = Math.max(1, parseInt(levelFields[4], 10) || 5);
@@ -1030,13 +1049,23 @@ export async function fetchVideoStoryboardBase64(
               const buf = await res.arrayBuffer();
               const base64 = Buffer.from(buf).toString('base64');
               const mimeType = res.headers.get('content-type') || 'image/jpeg';
-              return {
+              const sheet: VideoStoryboardSheet = {
                 base64,
                 mimeType,
                 sheetIndex,
                 url,
-                label: sheetIndex === 0 ? 'Opening & Act 1 Sequential Frames' : 'Mid-Video Sequential Frames',
-              } satisfies VideoStoryboardSheet;
+                label: sheetIndex === 0 ? 'Opening & Act 1' : 'Mid-Video',
+                cols,
+                rows,
+                frameWidth,
+                frameHeight,
+                framesInSheet: Math.max(
+                  1,
+                  Math.min(framesPerSheet, totalFrames - sheetIndex * framesPerSheet)
+                ),
+                kind: 'sheet',
+              };
+              return sheet;
             })
           );
 
@@ -1083,13 +1112,15 @@ async function fetchInternalVideoFrameCaptures(
         if (!res.ok) return null;
         const buf = await res.arrayBuffer();
         if (buf.byteLength < 1500) return null;
-        return {
+        const frame: VideoStoryboardSheet = {
           base64: Buffer.from(buf).toString('base64'),
           mimeType: res.headers.get('content-type') || 'image/jpeg',
           sheetIndex: idx,
           url,
           label: def.label,
-        } satisfies VideoStoryboardSheet;
+          kind: 'frame',
+        };
+        return frame;
       })
     );
     clearTimeout(timeout);

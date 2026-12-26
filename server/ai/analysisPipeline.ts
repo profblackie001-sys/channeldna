@@ -38,6 +38,16 @@ import {
   type FormatProfile,
 } from '../../src/formatProfile';
 import { ANALYSIS_SCHEMA_VERSION } from '../../src/analysisVersion';
+import {
+  aggregatePerVideoStyles,
+  cropStoryboardSheet,
+  guardCountryballArchetype,
+  selectDiverseIndices,
+  MAX_FRAMES_PER_VIDEO,
+  MAX_VISION_IMAGES,
+  MAX_VISION_VIDEOS,
+  type PerVideoStyle,
+} from '../storyboardFrames';
 
 /** Format facts block injected into prompts so models cannot invent duration/format. */
 export function formatFactsPrompt(videos: DiscoveredVideo[]): string {
@@ -959,9 +969,22 @@ function sanitizeEditingPayload(
   const clampPct = (val: any): number | undefined =>
     typeof val === 'number' && !Number.isNaN(val) ? Math.max(0, Math.min(100, Math.round(val))) : undefined;
 
+  const literalEvidence = (Array.isArray(raw.perVideoStyles) ? raw.perVideoStyles : [])
+    .map((r: any) => toCleanString(r?.characterLiteral, ''))
+    .filter(Boolean)
+    .join(' | ');
+
   return {
-    primaryVisualMedium: primaryMedium || undefined,
-    visualMediumBreakdown: breakdown.length > 0 ? breakdown : undefined,
+    primaryVisualMedium: primaryMedium
+      ? guardCountryballArchetype(primaryMedium, literalEvidence)
+      : undefined,
+    visualMediumBreakdown: breakdown.length > 0
+      ? breakdown.map((slice) => ({
+          ...slice,
+          medium: guardCountryballArchetype(slice.medium, literalEvidence),
+          evidence: guardCountryballArchetype(slice.evidence, literalEvidence),
+        }))
+      : undefined,
     inspectionMethod: method,
     inspectionNotes: notes,
     shotCutFrequency: shotCutFrequency || undefined,
@@ -981,12 +1004,35 @@ function sanitizeEditingPayload(
     musicAndDucking: toCleanString(raw.musicAndDucking, '') || undefined,
     pacingShifts: toCleanString(raw.pacingShifts, '') || undefined,
     formatSpecific: (() => {
-      if (!raw.formatSpecific || typeof raw.formatSpecific !== 'object') return undefined;
       const out: Record<string, string> = {};
-      for (const [k, v] of Object.entries(raw.formatSpecific)) {
-        const t = toCleanString(v, '');
-        // Unknowns are omitted, never stored as specs.
-        if (t && !/^(not observed|not observable|not visible|unknown|n\/a|none|cannot determine)/i.test(t)) out[k] = t;
+      if (raw.formatSpecific && typeof raw.formatSpecific === 'object') {
+        for (const [k, v] of Object.entries(raw.formatSpecific)) {
+          const t = toCleanString(v, '');
+          // Unknowns are omitted, never stored as specs.
+          if (t && !/^(not observed|not observable|not visible|unknown|n\/a|none|cannot determine)/i.test(t)) out[k] = t;
+        }
+      }
+      // Per-video classification aggregated in code: variant list with
+      // counts (never model-blended), caption range across frames, literal
+      // character description. This overrides single-guess aggregate fields.
+      const perVideo: PerVideoStyle[] = Array.isArray(raw.perVideoStyles)
+        ? raw.perVideoStyles.filter((r: any) => r && typeof r === 'object')
+        : [];
+      if (perVideo.length > 0) {
+        const agg = aggregatePerVideoStyles(perVideo);
+        if (agg.styleVariants) {
+          out.styleVariants = agg.styleVariants;
+          // Era variants come from per-video evidence, not one blended claim.
+          if (agg.variantCount > 1 || out.eraStyleVariants) out.eraStyleVariants = agg.styleVariants;
+        }
+        if (agg.captionRange) out.captionMeasurements = agg.captionRange;
+        if (agg.characterLiteral) out.characterLiteral = agg.characterLiteral;
+      }
+      // Countryball guard: clothing/body/props in the literal description
+      // contradicts the archetype — strip the name, keep the literal.
+      const literal = out.characterLiteral || '';
+      for (const key of ['characterAnchoring', 'characterRigMovement', 'subjectFraming', 'graphicsBrollType']) {
+        if (out[key]) out[key] = guardCountryballArchetype(out[key], literal);
       }
       return Object.keys(out).length ? out : undefined;
     })(),
@@ -1023,6 +1069,9 @@ Determine from the real video pixels what exact visual production medium this ch
 THUMBNAIL vs IN-VIDEO SEPARATION (CRITICAL): Thumbnails and in-video frames often use DIFFERENT character designs and styles (e.g. countryball faces on thumbnails vs pawn characters inside videos). Character/subject design, era styles, camera and captions must come ONLY from in-video frames. If the images provided are thumbnails, report thumbnail composition separately in thumbnailVsInVideo and write "Not observed" for in-video character/era/camera/caption keys. Never report a thumbnail character as the in-video character.
 ERA/STYLE VARIANTS: List ALL distinct visual styles across the sample videos and which topics/eras each appears in (e.g. parchment+relief for history topics, bright satellite for present-day). Never collapse multiple styles into "single style" — only say single style if every inspected video truly shares one style.
 CAMERA/TEXTURE: State camera tilt/perspective (flat overhead vs tilted relief), surface texture (parchment/satellite/flat vector/photo), and movement. If fly-ins/zooms/pans are visible, never describe the background/map as "static".
+CHARACTER IDENTIFICATION (LITERAL FIRST): Before naming any character archetype, describe literally what is visible: overall shape/proportions, head/body, clothing (hat, coat, uniform), arms/hands/props, shading style. Only then, if it clearly matches, name an archetype. "Countryball" means ONLY a spherical ball with flag colours and eyes and nothing else — a character with a hat, coat, body, arms or props is NOT a countryball; describe it literally (e.g. "pawn-like figure, large round head, bell-shaped coat, hat, stick arms") and never use the word countryball for it.
+CAPTION MEASUREMENT (GRID METHOD): Imagine the frame divided into 20 equal horizontal bands; each band is 5% of frame height. Caption text height = how many bands the glyph height spans (half-band = 2.5%). Measure per frame, report the RANGE across frames (e.g. "4-6%"), never a single precise guess. Do not confuse label/title text or thumbnail text with captions.
+PER-VIDEO CLASSIFICATION: Classify EACH inspected video separately in perVideoStyles (medium, characterLiteral, backgroundStyle, palette, captionSpec with grid-measured height range, eraStyle) using only that video's frames. Different videos may use different styles — that is expected; list each honestly and let aggregation count variants. Never blend contradictory styles into one description.
 UNIVERSAL + FORMAT INSPECTION: FIRST measure the universal dimensions that apply to ANY format, from the pixels: subjectFraming (subject size/position/shot scale), backgroundSet, lightingColourGrade (light direction, saturation/contrast grade), cameraMovement, editingCutRate (cuts/min + transition types), captionMeasurements, graphicsBrollType, thumbnailVsInVideo (only if thumbnails provided for comparison, else Not observed). THEN classify the format from the pixels — map-animation, merged-clip-countdown, 2d-cartoon-story, talking-head/longform, faceless-documentary, gaming, tech-review-unboxing, finance-charts, true-crime, podcast-clips, vlog, ai-generated-story, screen-recording-tutorial, asmr, sports-highlights, news-commentary, or other — and fill ONLY that format's keys (gaming: gameplayCapture, facecamOverlay; documentary/true-crime/sports/news: clipSourceType, graphicsBrollType; tech: productFraming; finance: chartStyle, labelStyle; podcast/vlog/talking-head: presenterFraming, backgroundSet; AI story: scenePlateStyle, characterRigMovement; tutorial: screenCaptureStyle, cursorHighlight; ASMR: micSetup). Unknown/other format still gets the full universal measurement. Describe only what is visible in the frames; if a detail is not visible, write "Not observed" for that key — never guess era styles, clip sources, rig movement or caption sizes you cannot see. Caption measurements must state: approximate caption height as % of frame height, words per chunk, case (sentence/Title/ALL CAPS), position (low/mid/high), outline/shadow, keyword highlight color if any.
 - map-animation keys: eraStyleVariants (list EACH distinct map style across ALL sample videos and which topics/eras each appears in, history vs present-day; single style only if every video shares it), mapPaletteTextureTilt (ocean/land colors, parchment/satellite/relief texture, camera tilt), highlightFillRule (solid fill vs flag fill vs outline/glow when a region is emphasised), routeLabelFlagStyle (route line style, label typography/size, flag/badge chips), characterAnchoring (IN-VIDEO character design only — not thumbnail art; anchored on map or overlay, scales with camera?, expression/props), cameraFlyZoom (fly-to/zoom/pan behaviour and speed).
 - merged-clip-countdown keys: clipSourceType (stock/licensed-looking/original/borrowed-looking footage, watermarks visible?), clipsPerVideo (count distinct clips if countable), cropSubjectRule (subject size/centring, full-frame or letterboxed, stills mixed in?), numberEscalation (countdown order, number/toll text size and growth, re-hook before #1), numberCardStyle, captionWordTiming (words per chunk, sync to speech), voiceDeadSpace (only if audio audible; else Not observed), sfxStyle (only if audio audible).
@@ -1051,6 +1100,9 @@ Return ONLY valid JSON matching this schema:
   "soundDesign": "Observed SFX/Foley audio style (or state 'Not observable from silent frames' if inspecting still frames only)",
   "musicAndDucking": "Observed background music behavior (or state 'Not observable from silent frames' if inspecting still frames only)",
   "pacingShifts": "How visual scene density shifts from opening hook into the body",
+  "perVideoStyles": [
+    { "videoTitle": "Exact title of inspected video", "medium": "This video's visual medium", "characterLiteral": "Literal shape/clothing/props description before any archetype name — or Not observed", "backgroundStyle": "This video's background/map/set style incl. tilt/texture", "palette": "Dominant colours in this video", "captionSpec": "Grid-measured caption height range % + words per chunk + case/position — or Not observed", "eraStyle": "Style variant this video uses (e.g. parchment history vs bright satellite present) — or Not observed" }
+  ],
   "formatSpecific": {
     "subjectFraming": "Universal: subject size/position/shot scale — or Not observed",
     "backgroundSet": "Universal: background/set — or Not observed",
@@ -1127,41 +1179,83 @@ Return ONLY valid JSON matching this schema:
     }
   }
 
-  // PRIMARY ZERO-COST PATH: Extract sequential YouTube storyboard frame sheets & inspect with Vision AI (xKiro Vision -> Flash Lite -> OpenRouter)
+  // PRIMARY ZERO-COST PATH: Extract YouTube storyboard frames & inspect with
+  // Vision AI. Individual frames are cropped from sprite sheets at native
+  // resolution and sent as separate larger images — whole sheets get
+  // downscaled by vision providers until each frame is too tiny to read
+  // (pawn characters misread as countryballs, tilt/caption size guessed).
   if (provider.analyzeMultipleImages) {
     try {
-      console.log(`[AI Pipeline] Storyboard Frame Vision: Extracting sequential frame sheets for ${channel.handle}...`);
+      console.log(`[AI Pipeline] Storyboard Frame Vision: Extracting frames for ${channel.handle}...`);
+      const visionVids = selectDiverseIndices(videos.length, MAX_VISION_VIDEOS)
+        .map((i) => videos[i])
+        .filter(Boolean);
       const sheetsPerVideo = await Promise.all(
-        sampleVids.map(async (v) => {
+        visionVids.map(async (v) => {
           const sheets = await fetchVideoStoryboardBase64(v.id, 2);
-          return sheets.map((s) => ({ ...s, videoTitle: v.title }));
+          return { video: v, sheets };
         })
       );
 
-      const allSheets = sheetsPerVideo.flat().slice(0, 4);
-      if (allSheets.length > 0) {
-        const sheetContext = allSheets
-          .map((s, idx) => `Sheet #${idx + 1}: "${s.videoTitle}" — ${s.label}`)
-          .join('\n');
+      // Crop up to MAX_FRAMES_PER_VIDEO frames per video (spread across its
+      // sheets/timestamps), capped at MAX_VISION_IMAGES total for cost/time.
+      const croppedFrames = sheetsPerVideo.flatMap(({ video, sheets }) => {
+        const frames = sheets.flatMap((sheet, sheetIdx) =>
+          cropStoryboardSheet(sheet, video.title, sheetIdx === 0 ? 2 : 1)
+        );
+        return frames.slice(0, MAX_FRAMES_PER_VIDEO);
+      }).slice(0, MAX_VISION_IMAGES);
 
-        const storyboardPrompt = `These ${allSheets.length} images are chronological YouTube storyboard sprite grids extracted from inside videos on "${channel.name}" (${channel.handle}). Each grid contains up to 25 sequential video frames spanning opening hook and mid-video scenes:
-${sheetContext}
+      const allSheets = sheetsPerVideo
+        .flatMap(({ video, sheets }) => sheets.map((s) => ({ ...s, videoTitle: video.title })))
+        .slice(0, 4);
+
+      // Prefer cropped frames; fall back to whole sheets only if cropping
+      // produced nothing (decode failure / unknown geometry).
+      const useCrops = croppedFrames.length > 0;
+      const images = useCrops
+        ? croppedFrames.map((f) => ({ base64: f.base64, mimeType: f.mimeType }))
+        : allSheets.map((s) => ({ base64: s.base64, mimeType: s.mimeType }));
+
+      if (images.length > 0) {
+        const imageContext = useCrops
+          ? croppedFrames
+              .map((f, idx) => `Image #${idx + 1}: "${f.videoTitle}" — ${f.positionLabel} (${f.width}x${f.height})`)
+              .join('\n')
+          : allSheets
+              .map((s, idx) => `Sheet #${idx + 1}: "${s.videoTitle}" — ${s.label}`)
+              .join('\n');
+        const inspectedTitles = [...new Set(
+          (useCrops ? croppedFrames.map((f) => f.videoTitle) : allSheets.map((s) => s.videoTitle))
+        )];
+
+        const storyboardPrompt = useCrops
+          ? `These ${images.length} images are individual frames cropped at native resolution from inside ${inspectedTitles.length} videos on "${channel.name}" (${channel.handle}). Each image is ONE full video frame — examine its actual pixels at full size:
+${imageContext}
+
+Classify EACH video separately in perVideoStyles using only its own frames, then fill the aggregate fields. Determine the TRUE editing style (3D CGI vs 2D cartoon/illustration vs Ken Burns still images vs stock video clips vs real talking-head camera vs screen recordings) from the pixels.
+
+${editingSchemaPrompt}`
+          : `These ${images.length} images are chronological YouTube storyboard sprite grids extracted from inside videos on "${channel.name}" (${channel.handle}). Each grid contains up to 25 sequential video frames spanning opening hook and mid-video scenes:
+${imageContext}
 
 Examine the actual pixels inside these sequential frame grids to determine the TRUE editing style (3D CGI vs 2D cartoon/illustration vs Ken Burns still images vs stock video clips vs real talking-head camera vs screen recordings) and measure scene variety across consecutive frames.
 
 ${editingSchemaPrompt}`;
 
         const rawStoryboardJson = await provider.analyzeMultipleImages(
-          allSheets.map((s) => ({ base64: s.base64, mimeType: s.mimeType })),
+          images,
           storyboardPrompt,
-          { temperature: 0.2, maxTokens: 1600 }
+          { temperature: 0.2, maxTokens: 2200 }
         );
 
         const parsed = safeParseAndRepairJSON<any>(rawStoryboardJson);
         const normalized = sanitizeEditingPayload(
           parsed,
           'storyboard-frames-vision',
-          `Verified visually across ${allSheets.length} sequential storyboard frame sheets (~${allSheets.length * 25} real frames)`
+          useCrops
+            ? `Verified visually across ${images.length} cropped in-video frames from ${inspectedTitles.length} videos (native-resolution storyboard crops)`
+            : `Verified visually across ${allSheets.length} sequential storyboard frame sheets (~${allSheets.length * 25} real frames)`
         );
         if (normalized) {
           console.log(`[AI Pipeline] Method 2 (Storyboard Vision) succeeded: detected "${normalized.primaryVisualMedium}"`);
