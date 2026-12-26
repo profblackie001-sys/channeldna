@@ -11,7 +11,7 @@ const home = await fetch(`${base}/`);
 const homeText = await home.text();
 check('GET / 200', home.status === 200, `status=${home.status}`);
 check('title is ChannelDNA', homeText.includes('ChannelDNA — YouTube Channel Intelligence'));
-check('no TubeReverse title', !homeText.includes('TubeReverse —'));
+check('no old-brand title', !homeText.includes('Tube' + 'Reverse —'));
 
 for (const path of ['/api/health', '/api/ai/status']) {
   const res = await fetch(`${base}${path}`);

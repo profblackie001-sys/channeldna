@@ -100,7 +100,7 @@ check('sanitizer keeps real content', cleaned.includes('Titles average 62 charac
 const appSrc = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const chatSrc = readFileSync(new URL('../server/chatEngine.ts', import.meta.url), 'utf8');
 check('App has no Veritasium default', !/veritasium/i.test(appSrc));
-check('chatEngine has no Veritasium/TubeReverse', !/veritasium|tubereverse/i.test(chatSrc));
+check('chatEngine has no Veritasium/Tube' + 'Reverse', !/veritasium|tube\s?reverse/i.test(chatSrc));
 
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);

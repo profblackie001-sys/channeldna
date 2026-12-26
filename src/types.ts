@@ -181,7 +181,7 @@ export interface EditingPatterns {
   pacingShifts: string;
   primaryVisualMedium?: string;
   visualMediumBreakdown?: VisualMediumSlice[];
-  inspectionMethod?: 'gemini-native-video' | 'storyboard-frames-vision' | 'metadata-inferred';
+  inspectionMethod?: 'gemini-native-video' | 'storyboard-frames-vision' | 'thumbnail-frames-vision' | 'metadata-inferred';
   inspectionNotes?: string;
   /**
    * Format-specific vision observations (map era variants, clip source,
@@ -801,7 +801,7 @@ export interface BlueprintChatMessage {
 }
 
 // ----------------------------------------------------
-// TUBEREVERSE PATCH — VISUAL EVIDENCE V2 DATA TYPES
+// CHANNELDNA PATCH — VISUAL EVIDENCE V2 DATA TYPES
 // ----------------------------------------------------
 
 export type EvidenceClassification = 'OBSERVATION' | 'INFERENCE' | 'UNKNOWN';

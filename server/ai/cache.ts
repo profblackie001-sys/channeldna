@@ -47,7 +47,7 @@ export interface SectionCacheEntry<T> {
 }
 
 /**
- * In-memory multi-tier AI Cache for TubeReverse
+ * In-memory multi-tier AI Cache for ChannelDNA
  */
 export class AICacheManager {
   private fullAnalysisCache = new Map<string, CachedAnalysisEntry>();

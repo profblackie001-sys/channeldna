@@ -145,7 +145,7 @@ export async function runVisualEvidenceAnalysis(params: {
 
   // 2. Build Vision Analysis Prompt
   const visionPrompt = `
-You are the TubeReverse Visual Evidence Analysis Engine.
+You are the ChannelDNA Visual Evidence Analysis Engine.
 You are analyzing ${framesCount} uploaded screenshot frames from the video: "${videoTitle}" (${channelHandle}).
 
 CRITICAL OBJECTIVE:

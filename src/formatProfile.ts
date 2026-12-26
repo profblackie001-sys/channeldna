@@ -239,7 +239,8 @@ export function deriveVisualMix(editing: {
   const breakdown = editing?.visualMediumBreakdown || [];
   const visionObserved =
     editing?.inspectionMethod === 'gemini-native-video' ||
-    editing?.inspectionMethod === 'storyboard-frames-vision';
+    editing?.inspectionMethod === 'storyboard-frames-vision' ||
+    editing?.inspectionMethod === 'thumbnail-frames-vision';
 
   if (breakdown.length > 0 && visionObserved) {
     const sumMatching = (re: RegExp) =>

@@ -934,7 +934,7 @@ Return strictly valid JSON with this schema:
 // ==========================================
 function sanitizeEditingPayload(
   raw: any,
-  method: 'gemini-native-video' | 'storyboard-frames-vision',
+  method: 'gemini-native-video' | 'storyboard-frames-vision' | 'thumbnail-frames-vision',
   notes: string
 ): Partial<EditingPatterns> | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -1167,6 +1167,54 @@ ${editingSchemaPrompt}`;
       }
     } catch (err: any) {
       console.log(`[AI Pipeline] Method 2 (Storyboard Vision) skipped/fell back (${formatFallbackReason(err)})`);
+    }
+  }
+
+  // METHOD 3 (automatic fallback): storyboard sheets unavailable/failed ->
+  // inspect real thumbnail frames automatically so users are never asked to
+  // upload screenshots just to get visual evidence. Thumbnails prove the
+  // visual medium/palette/subject, NOT in-video captions/camera/cuts, and
+  // the prompt + inspectionNotes say so.
+  if (provider.analyzeMultipleImages) {
+    try {
+      const fetched = await Promise.all(
+        videos.slice(0, 4).map(async (v) => {
+          const img = await fetchThumbnailBase64(v.id);
+          return img ? { ...img, videoTitle: v.title } : null;
+        })
+      );
+      const thumbs = fetched.filter(
+        (t): t is { base64: string; mimeType: string; url: string; videoTitle: string } =>
+          Boolean(t && t.base64)
+      );
+      if (thumbs.length > 0) {
+        const thumbContext = thumbs
+          .map((t, idx) => `Thumbnail #${idx + 1}: "${t.videoTitle}"`)
+          .join('\n');
+        const thumbnailPrompt = `These ${thumbs.length} images are YouTube THUMBNAILS (not in-video frames) from "${channel.name}" (${channel.handle}):
+${thumbContext}
+
+Storyboard in-video frames were unavailable, so inspect only what thumbnails can prove: visual medium, subject/character design, palette, background style, text treatment. For anything thumbnails cannot prove — in-video caption measurements, camera movement, cut rate, transitions, audio — write "Not observed". Never present thumbnail text as in-video captions.
+
+${editingSchemaPrompt}`;
+        const rawThumbJson = await provider.analyzeMultipleImages(
+          thumbs.map((t) => ({ base64: t.base64, mimeType: t.mimeType })),
+          thumbnailPrompt,
+          { temperature: 0.2, maxTokens: 1600 }
+        );
+        const parsed = safeParseAndRepairJSON<any>(rawThumbJson);
+        const normalized = sanitizeEditingPayload(
+          parsed,
+          'thumbnail-frames-vision',
+          `Automatic thumbnail inspection (${thumbs.length} thumbnails) — storyboard in-video frames unavailable, so in-video captions/camera/cuts are not directly observed`
+        );
+        if (normalized) {
+          console.log(`[AI Pipeline] Method 3 (Thumbnail Vision) succeeded: detected "${normalized.primaryVisualMedium}"`);
+          return normalized;
+        }
+      }
+    } catch (err: any) {
+      console.log(`[AI Pipeline] Method 3 (Thumbnail Vision) skipped/fell back (${formatFallbackReason(err)})`);
     }
   }
 
@@ -2378,7 +2426,7 @@ Return ONLY valid JSON with this exact structure:
         ? `Primary inside-video production medium: ${editing.primaryVisualMedium}`
         : `Editing cadence: ${editing.shotCutFrequency} (${editing.cameraFraming})`,
       type: editing.inspectionMethod === 'metadata-inferred' ? 'INFERRED' : 'OBSERVED',
-      confidence: editing.inspectionMethod === 'gemini-native-video' ? 96 : editing.inspectionMethod === 'storyboard-frames-vision' ? 91 : 78,
+      confidence: editing.inspectionMethod === 'gemini-native-video' ? 96 : editing.inspectionMethod === 'storyboard-frames-vision' ? 91 : editing.inspectionMethod === 'thumbnail-frames-vision' ? 84 : 78,
       evidence: [
         editing.inspectionNotes || 'Visual medium assessment',
         ...(editing.visualMediumBreakdown || []).slice(0, 3).map((m) => `${m.medium}: ${m.percentage}% — ${m.evidence}`),

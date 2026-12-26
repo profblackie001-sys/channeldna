@@ -25,7 +25,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           <div className="flex items-center gap-2.5">
             <Sliders className="w-4 h-4 text-[#9BA3E8]" />
             <h3 className="text-sm font-bold text-[#FAFAFA]">
-              TubeReverse Settings
+              ChannelDNA Settings
             </h3>
           </div>
           <button

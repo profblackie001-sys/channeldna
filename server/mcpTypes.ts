@@ -1,5 +1,5 @@
 /**
- * TubeReverse API & MCP Schema Definitions
+ * ChannelDNA API & MCP Schema Definitions
  * Shared types for API keys, rate limits, MCP JSON-RPC 2.0 protocol, tools and resources.
  */
 

@@ -120,6 +120,8 @@ ${templateBreakdown || '  1. High-Contrast Focal Subject + Minimal Curiosity Tex
       ? 'Direct Video Playback Inspection'
       : editingPatterns.inspectionMethod === 'storyboard-frames-vision'
       ? 'Sequential Video Frame Sheet Inspection'
+      : editingPatterns.inspectionMethod === 'thumbnail-frames-vision'
+      ? 'Automatic Thumbnail Frame Inspection (in-video frames unavailable)'
       : 'Transcript & Metadata Inference';
 
   const scriptRetentionSection = `

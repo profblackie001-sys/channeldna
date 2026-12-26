@@ -6,7 +6,7 @@ import { generateMasterBlueprint } from './blueprintEngine';
 import { handleChatTurn } from './chatEngine';
 
 /**
- * Model Context Protocol (MCP) Service for TubeReverse
+ * Model Context Protocol (MCP) Service for ChannelDNA
  * Exposes YouTube reverse engineering tools and resources via standard JSON-RPC 2.0.
  */
 export class McpService {
@@ -20,7 +20,7 @@ export class McpService {
 
   public getServerInfo(): McpServerInfo {
     return {
-      name: "tubereverse-mcp-server",
+      name: "channeldna-mcp-server",
       version: "2.5.0",
       protocolVersion: "2024-11-05",
       capabilities: {
@@ -35,7 +35,7 @@ export class McpService {
   public listTools(): McpToolDefinition[] {
     return [
       {
-        name: "tubereverse_analyze_channel",
+        name: "channeldna_analyze_channel",
         description:
           "Reverse engineer a YouTube channel by handle or URL. Extracts niche positioning, content pillars, title formulas, thumbnail systems, 5-phase editing DNA, and evidence matrices using OpenRouter AI.",
         inputSchema: {
@@ -58,7 +58,7 @@ export class McpService {
         },
       },
       {
-        name: "tubereverse_get_cached_dna",
+        name: "channeldna_get_cached_dna",
         description:
           "Retrieve previously analyzed ChannelDNA result from cache by channel handle or ID.",
         inputSchema: {
@@ -73,7 +73,7 @@ export class McpService {
         },
       },
       {
-        name: "tubereverse_generate_blueprint",
+        name: "channeldna_generate_blueprint",
         description:
           "Synthesize a Master Channel Blueprint for a reverse engineered channel, yielding a production-ready creative recipe, upload cadence, visual styling guidelines, and formula presets.",
         inputSchema: {
@@ -88,7 +88,7 @@ export class McpService {
         },
       },
       {
-        name: "tubereverse_analyze_visual_evidence",
+        name: "channeldna_analyze_visual_evidence",
         description:
           "Perform multi-image multimodal vision analysis on 1-5 screenshot frames from a video. Distinguishes OBSERVATIONS (frame facts), INFERENCES (recurring patterns), and UNKNOWNS (temporal/audio constraints).",
         inputSchema: {
@@ -112,7 +112,7 @@ export class McpService {
         },
       },
       {
-        name: "tubereverse_consult_analyst_chat",
+        name: "channeldna_consult_analyst_chat",
         description:
           "Ask an expert Channel Reverse Engineering AI Analyst questions about a channel's strategy, retention hooks, pacing, audience conversion, or replication tactics.",
         inputSchema: {
@@ -135,7 +135,7 @@ export class McpService {
         },
       },
       {
-        name: "tubereverse_decompose_title_formula",
+        name: "channeldna_decompose_title_formula",
         description:
           "Analyze the structural title formulas and psychological curiosity hooks of a YouTube channel or specific video title.",
         inputSchema: {
@@ -159,13 +159,13 @@ export class McpService {
   public listResources(): McpResourceDefinition[] {
     const resources: McpResourceDefinition[] = [
       {
-        uri: "tubereverse://schemas/channel-dna",
+        uri: "channeldna://schemas/channel-dna",
         name: "ChannelDNA Schema",
         description: "JSON schema for complete multi-vector YouTube channel reverse engineering results.",
         mimeType: "application/json",
       },
       {
-        uri: "tubereverse://schemas/master-blueprint",
+        uri: "channeldna://schemas/master-blueprint",
         name: "Master Channel Blueprint Schema",
         description: "JSON schema for the actionable creator execution recipe.",
         mimeType: "application/json",
@@ -176,7 +176,7 @@ export class McpService {
     for (const [key, val] of this.cache.entries()) {
       if (key.startsWith("@") && val?.channel?.title) {
         resources.push({
-          uri: `tubereverse://channels/${key.replace("@", "")}`,
+          uri: `channeldna://channels/${key.replace("@", "")}`,
           name: `${val.channel.title} (${key}) ChannelDNA Intelligence`,
           description: `Cached reverse-engineered intelligence data for ${val.channel.title}.`,
           mimeType: "application/json",
@@ -220,7 +220,7 @@ export class McpService {
   }
 
   public async readResource(uri: string): Promise<{ uri: string; mimeType: string; text: string }> {
-    if (uri === "tubereverse://schemas/channel-dna") {
+    if (uri === "channeldna://schemas/channel-dna") {
       return {
         uri,
         mimeType: "application/json",
@@ -240,7 +240,7 @@ export class McpService {
       };
     }
 
-    if (uri === "tubereverse://schemas/master-blueprint") {
+    if (uri === "channeldna://schemas/master-blueprint") {
       return {
         uri,
         mimeType: "application/json",
@@ -260,8 +260,8 @@ export class McpService {
       };
     }
 
-    if (uri.startsWith("tubereverse://channels/")) {
-      const handle = uri.replace("tubereverse://channels/", "").toLowerCase();
+    if (uri.startsWith("channeldna://channels/")) {
+      const handle = uri.replace("channeldna://channels/", "").toLowerCase();
       const cached = this.cache.get(handle) || this.cache.get(`@${handle}`);
       if (cached) {
         return {
@@ -277,7 +277,7 @@ export class McpService {
 
   public async executeTool(name: string, args: Record<string, any>): Promise<any> {
     switch (name) {
-      case "tubereverse_analyze_channel": {
+      case "channeldna_analyze_channel": {
         const { url, videoCount = 25 } = args;
         if (!url) throw new Error("Argument 'url' is required");
         const { channel, videos } = await discoverChannelData(url, Number(videoCount) || 25);
@@ -297,13 +297,13 @@ export class McpService {
         };
       }
 
-      case "tubereverse_get_cached_dna": {
+      case "channeldna_get_cached_dna": {
         const { channelHandle } = args;
         if (!channelHandle) throw new Error("Argument 'channelHandle' is required");
         const key = channelHandle.toLowerCase().replace(/^@/, '');
         const cached = this.cache.get(key) || this.cache.get(`@${key}`);
         if (!cached) {
-          throw new Error(`No cached ChannelDNA found for handle '${channelHandle}'. Run tubereverse_analyze_channel first.`);
+          throw new Error(`No cached ChannelDNA found for handle '${channelHandle}'. Run channeldna_analyze_channel first.`);
         }
         return {
           content: [
@@ -315,13 +315,13 @@ export class McpService {
         };
       }
 
-      case "tubereverse_generate_blueprint": {
+      case "channeldna_generate_blueprint": {
         const { channelHandle } = args;
         if (!channelHandle) throw new Error("Argument 'channelHandle' is required");
         const key = channelHandle.toLowerCase().replace(/^@/, '');
         const cached = this.cache.get(key) || this.cache.get(`@${key}`);
         if (!cached) {
-          throw new Error(`Channel '${channelHandle}' has not been analyzed yet. Run tubereverse_analyze_channel first.`);
+          throw new Error(`Channel '${channelHandle}' has not been analyzed yet. Run channeldna_analyze_channel first.`);
         }
         const blueprint = await generateMasterBlueprint(cached);
         return {
@@ -334,7 +334,7 @@ export class McpService {
         };
       }
 
-      case "tubereverse_analyze_visual_evidence": {
+      case "channeldna_analyze_visual_evidence": {
         const { channelHandle, videoId = "vid_mcp_1", screenshotsBase64 } = args;
         if (!channelHandle) throw new Error("Argument 'channelHandle' is required");
         if (!Array.isArray(screenshotsBase64) || screenshotsBase64.length === 0) {
@@ -373,7 +373,7 @@ export class McpService {
         };
       }
 
-      case "tubereverse_consult_analyst_chat": {
+      case "channeldna_consult_analyst_chat": {
         const { channelHandle, question, conversationHistory = [] } = args;
         if (!question) throw new Error("Argument 'question' is required");
 
@@ -400,8 +400,8 @@ export class McpService {
         };
       }
 
-      case "tubereverse_decompose_title":
-      case "tubereverse_decompose_title_formula": {
+      case "channeldna_decompose_title":
+      case "channeldna_decompose_title_formula": {
         const { channelHandle, testTitle } = args;
         const key = channelHandle.toLowerCase().replace(/^@/, '');
         const cached = this.cache.get(key) || this.cache.get(`@${key}`);

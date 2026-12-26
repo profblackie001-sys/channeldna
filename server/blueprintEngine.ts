@@ -394,9 +394,13 @@ export function buildVisualRecipe(
   const breakdown: Array<{ medium: string; percentage: number; evidence?: string }> =
     editing.visualMediumBreakdown || [];
   const visionObserved = visualMix.observed;
+  const thumbnailOnlyVision = editing.inspectionMethod === 'thumbnail-frames-vision';
   const editingHeuristic = heuristicSections.has('editing');
   const thumbsHeuristic = heuristicSections.has('thumbnails');
   const gaps: string[] = [];
+  if (thumbnailOnlyVision) {
+    gaps.push('Visual evidence came from automatic thumbnail inspection only (storyboard in-video frames unavailable) — in-video captions, camera movement and cut rate are not directly observed; re-analyze or add optional screenshots to measure them.');
+  }
 
   const clean = (v: unknown): string => {
     const t = String(v ?? '').trim();

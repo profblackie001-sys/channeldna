@@ -432,6 +432,13 @@ check('unknown format still full universal recipe',uvr.formatType==='other' && u
 check('unknown universal mostly not-observed, none empty',uvr.universalFields.every(f=>f.field.spec.length>0) && uvr.universalFields.some(f=>f.field.basis==='not-observed'));
 check('unknown guidance present with search terms',uvr.productionGuidance.tutorialSearchTerms.length>0);
 
+// Thumbnail-only automatic vision: formatSpecific reaches recipe, gap disclosed.
+const thumbOnly = makeAnalysis(geoTitles, geoDurations, { ...visionEditing, inspectionMethod: 'thumbnail-frames-vision' });
+const thvr = buildDeterministicBlueprint(thumbOnly).visualRecipe!;
+check('thumbnail vision mix observed', deriveVisualMix(thumbOnly.editingPatterns as any).observed === true);
+check('thumbnail formatSpecific in recipe', thvr.formatFields.some(f => f.field.basis === 'observed'));
+check('thumbnail-only gap disclosed', thvr.gaps.some(g => /thumbnail inspection only/i.test(g)));
+
 // --- Cache version helpers ---
 const { ANALYSIS_SCHEMA_VERSION, BLUEPRINT_SCHEMA_VERSION, isCurrentAnalysis, isCurrentBlueprint } = await import('../src/analysisVersion');
 check('version constants = 2', ANALYSIS_SCHEMA_VERSION === 2 && BLUEPRINT_SCHEMA_VERSION === 2);

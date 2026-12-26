@@ -54,7 +54,7 @@ export const McpApiView: React.FC = () => {
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   // Playground state
-  const [selectedTool, setSelectedTool] = useState<string>('tubereverse_get_cached_dna');
+  const [selectedTool, setSelectedTool] = useState<string>('channeldna_get_cached_dna');
   const [playgroundPayload, setPlaygroundPayload] = useState<string>(
     JSON.stringify({ channelHandle: '@veritasium' }, null, 2)
   );
@@ -129,7 +129,7 @@ export const McpApiView: React.FC = () => {
 
   const handleRunPlayground = async () => {
     setIsRunningTool(true);
-    setPlaygroundOutput('Sending JSON-RPC 2.0 request to TubeReverse MCP Gateway...');
+    setPlaygroundOutput('Sending JSON-RPC 2.0 request to ChannelDNA MCP Gateway...');
     try {
       let parsedArgs = {};
       try {
@@ -166,11 +166,11 @@ export const McpApiView: React.FC = () => {
   const claudeDesktopConfig = JSON.stringify(
     {
       mcpServers: {
-        tubereverse: {
+        channeldna: {
           command: "npx",
           args: ["-y", "mcp-remote", `${window.location.origin}/api/v1/mcp/sse`],
           env: {
-            TUBEREVERSE_API_KEY: keys[0]?.keyPrefix ? "YOUR_TUBEREVERSE_API_KEY" : "tr_live_...",
+            CHANNELDNA_API_KEY: keys[0]?.keyPrefix ? "YOUR_CHANNELDNA_API_KEY" : "tr_live_...",
           },
         },
       },
@@ -187,7 +187,7 @@ export const McpApiView: React.FC = () => {
     "id": 1,
     "method": "tools/call",
     "params": {
-      "name": "tubereverse_analyze_channel",
+      "name": "channeldna_analyze_channel",
       "arguments": {
         "url": "https://youtube.com/@veritasium",
         "videoCount": 25
@@ -207,10 +207,10 @@ export const McpApiView: React.FC = () => {
               <span>Model Context Protocol & Developer API</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#FAFAFA]">
-              TubeReverse <span className="text-[#9BA3E8]">API & MCP</span> Integration Layer
+              ChannelDNA <span className="text-[#9BA3E8]">API & MCP</span> Integration Layer
             </h1>
             <p className="text-sm text-[#A8A8B0] max-w-2xl leading-relaxed">
-              Connect TubeReverse's YouTube reverse engineering engine to external AI assistants (Claude Desktop, Cursor, Custom Agents) via MCP JSON-RPC 2.0 or secure REST endpoints.
+              Connect ChannelDNA's YouTube reverse engineering engine to external AI assistants (Claude Desktop, Cursor, Custom Agents) via MCP JSON-RPC 2.0 or secure REST endpoints.
             </p>
           </div>
 
@@ -389,7 +389,7 @@ export const McpApiView: React.FC = () => {
                 </div>
                 <div className="text-center text-[#8F8F98] text-sm">↓ Authenticated Request</div>
                 <div className="flex items-center justify-between p-3 rounded-xl bg-[#0E0E10] border border-white/[0.06] text-[#FAFAFA]">
-                  <span className="text-[#10B981]">3. TUBEREVERSE ENGINE</span>
+                  <span className="text-[#10B981]">3. CHANNELDNA ENGINE</span>
                   <span className="text-[#8F8F98]">Niche, Title Formulas, Visual Vision</span>
                 </div>
                 <div className="text-center text-[#8F8F98] text-sm">↓ Multimodal / Chat Prompting</div>
@@ -454,7 +454,7 @@ export const McpApiView: React.FC = () => {
         <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-6 space-y-6">
           <div>
             <h3 className="text-base font-bold text-[#FAFAFA]">Interactive MCP JSON-RPC 2.0 Playground</h3>
-            <p className="text-xs text-[#A8A8B0]">Test calling TubeReverse tools directly as an AI agent would execute them</p>
+            <p className="text-xs text-[#A8A8B0]">Test calling ChannelDNA tools directly as an AI agent would execute them</p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -466,11 +466,11 @@ export const McpApiView: React.FC = () => {
                   value={selectedTool}
                   onChange={(e) => {
                     setSelectedTool(e.target.value);
-                    if (e.target.value === 'tubereverse_analyze_channel') {
+                    if (e.target.value === 'channeldna_analyze_channel') {
                       setPlaygroundPayload(JSON.stringify({ url: 'https://youtube.com/@veritasium', videoCount: 25 }, null, 2));
-                    } else if (e.target.value === 'tubereverse_generate_blueprint') {
+                    } else if (e.target.value === 'channeldna_generate_blueprint') {
                       setPlaygroundPayload(JSON.stringify({ channelHandle: '@veritasium' }, null, 2));
-                    } else if (e.target.value === 'tubereverse_consult_analyst_chat') {
+                    } else if (e.target.value === 'channeldna_consult_analyst_chat') {
                       setPlaygroundPayload(JSON.stringify({ channelHandle: '@veritasium', question: 'What is Veritasium’s primary hook technique?' }, null, 2));
                     } else {
                       setPlaygroundPayload(JSON.stringify({ channelHandle: '@veritasium' }, null, 2));

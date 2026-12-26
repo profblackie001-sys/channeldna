@@ -8,7 +8,7 @@ import {
 } from './AIProvider';
 
 /**
- * OpenRouter AI Provider for TubeReverse (ChannelDNA)
+ * OpenRouter AI Provider for ChannelDNA
  * Communicates with OpenRouter's unified inference gateway.
  */
 /**
@@ -48,7 +48,7 @@ export class OpenRouterProvider implements AIProvider {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${this.apiKey}`,
       'HTTP-Referer': 'https://ai.studio/build',
-      'X-Title': 'TubeReverse ChannelDNA Analyst',
+      'X-Title': 'ChannelDNA Analyst',
     };
   }
 

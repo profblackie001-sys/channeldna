@@ -56,6 +56,7 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
   const [activeFilter, setActiveFilter] = useState<'ALL' | 'OBSERVATION' | 'INFERENCE' | 'UNKNOWN'>('ALL');
   const [viewMode, setViewMode] = useState<'updated' | 'baseline'>('updated');
   const [isGuidanceOpen, setIsGuidanceOpen] = useState(false);
+  const [showUpload, setShowUpload] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const storageKey = `vis_evidence_${channelHandle.toLowerCase()}_${videoId}`;
@@ -257,226 +258,300 @@ export const VisualEvidenceSection: React.FC<VisualEvidenceSectionProps> = ({
     } catch (e) {}
   };
 
+  // Automatic visual evidence from the analysis pipeline: storyboard
+  // in-video frames first, thumbnail frames as fallback. Screenshots are
+  // only an optional extra, never required.
+  const autoEditing = analysis?.editingPatterns;
+  const autoMethod = autoEditing?.inspectionMethod;
+  const autoVisionDone =
+    autoMethod === 'gemini-native-video' ||
+    autoMethod === 'storyboard-frames-vision' ||
+    autoMethod === 'thumbnail-frames-vision';
+  const autoMethodLabel =
+    autoMethod === 'gemini-native-video'
+      ? 'Automatic video inspection'
+      : autoMethod === 'storyboard-frames-vision'
+        ? 'Automatic in-video frame inspection (storyboard frames)'
+        : autoMethod === 'thumbnail-frames-vision'
+          ? 'Automatic thumbnail inspection (in-video frames unavailable)'
+          : 'No automatic frame inspection for this analysis';
+  const autoFormatSpecific = autoVisionDone
+    ? Object.entries(autoEditing?.formatSpecific || {}).filter(([, v]) => v && String(v).trim())
+    : [];
+  const humanizeKey = (key: string) =>
+    key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
+
+  const uploadPanel = (
+    <div className="space-y-6 pt-2">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs text-[#A8A8B0] leading-relaxed">
+          Optional: add 1–5 of your own screenshots if you want ChannelDNA to inspect specific
+          moments (typography, framing, lighting) more closely. This is not required.
+        </p>
+        <button
+          onClick={() => setIsGuidanceOpen(!isGuidanceOpen)}
+          className="px-3 py-1.5 rounded-xl text-xs font-mono bg-[#101012] text-[#A8A8B0] hover:text-[#FAFAFA] border border-white/[0.08] transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
+        >
+          <HelpCircle className="w-3.5 h-3.5 text-[#9BA3E8]" />
+          <span>{isGuidanceOpen ? 'Hide Tips' : 'Screenshot Tips'}</span>
+        </button>
+      </div>
+        {/* Screenshot Guidance Box */}
+        {isGuidanceOpen && (
+          <div className="bg-[#101012] border border-white/[0.1] rounded-xl p-4 space-y-3 animate-fadeIn">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#FAFAFA]">
+              <Camera className="w-4 h-4 text-[#9BA3E8]" />
+              <span>Recommended Screenshot Moments (1–5 Frames):</span>
+            </div>
+            <p className="text-xs text-[#A8A8B0]">
+              For the best analysis, choose screenshots from different moments of the video:
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
+              <div className="p-2.5 rounded-lg bg-[#141416] border border-white/[0.04] text-xs">
+                <span className="font-bold text-[#FAFAFA] block mb-0.5">1. Opening shot</span>
+                <span className="text-xs text-[#8F8F98]">Hook framing, visual hook stakes</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-[#141416] border border-white/[0.04] text-xs">
+                <span className="font-bold text-[#FAFAFA] block mb-0.5">2. Normal / middle section</span>
+                <span className="text-xs text-[#8F8F98]">Baseline lighting, background layout</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-[#141416] border border-white/[0.04] text-xs">
+                <span className="font-bold text-[#FAFAFA] block mb-0.5">3. Talking-head section</span>
+                <span className="text-xs text-[#8F8F98]">Subject placement, camera focal length</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-[#141416] border border-white/[0.04] text-xs">
+                <span className="font-bold text-[#FAFAFA] block mb-0.5">4. B-roll section</span>
+                <span className="text-xs text-[#8F8F98]">Demonstration footage, overlays</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-[#141416] border border-white/[0.04] text-xs">
+                <span className="font-bold text-[#FAFAFA] block mb-0.5">5. Graphics / caption section</span>
+                <span className="text-xs text-[#8F8F98]">Typography styling, lower thirds, UI</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Validation & Upload Error Alerts */}
+        {validationErrors.length > 0 && (
+          <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/30 text-red-200 text-xs space-y-1">
+            <div className="flex items-center gap-1.5 font-bold">
+              <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+              <span>Upload Validation Error:</span>
+            </div>
+            <ul className="list-disc list-inside space-y-0.5 pl-1 text-xs text-red-300">
+              {validationErrors.map((err, idx) => (
+                <li key={idx}>{err}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {uploadError && (
+          <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/30 text-red-200 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span>{uploadError}</span>
+          </div>
+        )}
+
+        {/* Drag and Drop Zone */}
+        <div
+          onDragOver={handleDragOver}
+          onDrop={handleDrop}
+          onClick={() => fileInputRef.current?.click()}
+          className="border-2 border-dashed border-white/15 hover:border-white/[0.1] bg-[#101012]/80 hover:bg-[#101012] rounded-2xl p-8 text-center transition-all cursor-pointer space-y-3 group"
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept="image/png,image/jpeg,image/jpg,image/webp,image/gif"
+            className="hidden"
+            onChange={handleFileSelect}
+          />
+
+          <div className="w-12 h-12 rounded-2xl bg-white/[0.04] group-hover:bg-white/[0.04] border border-white/[0.1] flex items-center justify-center mx-auto text-[#9BA3E8] transition-all">
+            <Upload className="w-6 h-6" />
+          </div>
+
+          <div className="space-y-1">
+            <p className="text-sm font-bold text-[#FAFAFA]">
+              Upload screenshots from the video
+            </p>
+            <p className="text-xs text-[#A8A8B0]">
+              Drag & drop 1–5 frames here, or <span className="text-[#9BA3E8] font-semibold underline">browse files</span>
+            </p>
+          </div>
+
+          <div className="flex items-center justify-center gap-4 text-xs font-mono text-[#8F8F98] pt-2">
+            <span>JPG, PNG, WEBP, GIF</span>
+            <span>•</span>
+            <span>1 to 5 screenshots</span>
+            <span>•</span>
+            <span>Max 10MB per image</span>
+          </div>
+        </div>
+
+        {/* Selected Screenshots Preview Gallery */}
+        {selectedFiles.length > 0 && (
+          <div className="space-y-3 pt-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-mono font-bold uppercase text-[#A8A8B0]">
+                Selected Frames ({selectedFiles.length}/5):
+              </span>
+              <span className="text-xs font-mono text-[#8F8F98]">
+                Ready to analyze with multimodal vision
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {selectedFiles.map((file, idx) => (
+                <div
+                  key={file.id}
+                  className="relative group bg-[#101012] border border-white/[0.08] rounded-xl overflow-hidden flex flex-col"
+                >
+                  <div className="relative aspect-video bg-black/40 overflow-hidden">
+                    <img
+                      src={file.previewUrl}
+                      alt={file.name}
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/80 text-xs font-mono text-white">
+                      Frame #{idx + 1}
+                    </span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveFile(file.id);
+                      }}
+                      className="absolute top-1.5 right-1.5 p-1 rounded bg-red-950/80 hover:bg-red-800 text-white transition-all cursor-pointer opacity-80 hover:opacity-100"
+                      title="Remove frame"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+
+                  <div className="p-2 text-xs font-mono text-[#A8A8B0] truncate">
+                    {file.name} ({(file.size / 1024).toFixed(0)}KB)
+                  </div>
+                </div>
+              ))}
+
+              {selectedFiles.length < 5 && (
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="border border-dashed border-white/10 hover:border-white/20 bg-[#101012]/40 hover:bg-[#101012] rounded-xl aspect-video flex flex-col items-center justify-center gap-1 text-[#8F8F98] hover:text-[#A8A8B0] transition-all cursor-pointer"
+                >
+                  <Upload className="w-4 h-4" />
+                  <span className="text-xs font-mono">+ Add Frame ({5 - selectedFiles.length} left)</span>
+                </button>
+              )}
+            </div>
+
+            {/* Submit Analysis Action */}
+            <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-4 border-t border-white/[0.06]">
+              <button
+                onClick={() => setSelectedFiles([])}
+                disabled={isUploading}
+                className="px-3.5 py-2 rounded-xl text-xs font-mono text-[#8F8F98] hover:text-[#FAFAFA] transition-colors cursor-pointer"
+              >
+                Clear Selection
+              </button>
+
+              <button
+                onClick={handleAnalyzeVisualEvidence}
+                disabled={isUploading || selectedFiles.length === 0}
+                className="w-full sm:w-auto px-6 py-2.5 bg-[#5E6AD2] hover:bg-[#4C58B8] disabled:opacity-50 text-white text-xs font-bold font-mono rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2"
+              >
+                {isUploading ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    <span>Analyzing {selectedFiles.length} Frames with Vision...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4" />
+                    <span>Analyze Visual Evidence ({selectedFiles.length} Frames)</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+    </div>
+  );
+
   const currentFrameBreakdown: FrameBreakdownItem | undefined =
     visualResult?.frameBreakdowns?.find((f) => f.frameIndex === activeFrameIndex) ||
     visualResult?.frameBreakdowns?.[0];
 
   return (
     <div id="visual-evidence-root" className="space-y-6">
-      {/* 1. STATE: NO VISUAL EVIDENCE (Initial Upload & Guidance State) */}
+      {/* 1. STATE: NO UPLOADED SCREENSHOTS — automatic evidence first */}
       {!visualResult && (
-        <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-6 sm:p-8 space-y-6">
-          {/* Header Banner */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/[0.06]">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold uppercase bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/20 flex items-center gap-1.5">
-                  <AlertCircle className="w-3 h-3" />
-                  More visual evidence needed
-                </span>
-                <span className="text-xs font-mono text-[#8F8F98]">
-                  Vision V2 Precision
-                </span>
-              </div>
-              <h3 className="text-base font-bold text-[#FAFAFA]">
-                Enhance Visual & Editing Style Accuracy
-              </h3>
-              <p className="text-xs text-[#A8A8B0] leading-relaxed max-w-2xl">
-                We need a few clear frames from the video to analyze its visual style accurately.
-                Screenshots allow TubeReverse to inspect typography, subject framing, lighting, and graphic hierarchy without guessing.
-              </p>
+        <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-6 sm:p-8 space-y-5">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className={`px-2.5 py-0.5 rounded-md text-xs font-mono font-bold uppercase border flex items-center gap-1.5 ${autoVisionDone ? 'bg-[#10B981]/10 text-[#10B981] border-[#10B981]/20' : 'bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/20'}`}>
+                {autoVisionDone ? <CheckCircle2 className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}
+                {autoVisionDone ? 'Visual evidence collected automatically' : 'Automatic frames unavailable'}
+              </span>
+              <span className="text-xs font-mono text-[#8F8F98]">{autoMethodLabel}</span>
             </div>
-
-            <button
-              onClick={() => setIsGuidanceOpen(!isGuidanceOpen)}
-              className="self-start sm:self-center px-3 py-1.5 rounded-xl text-xs font-mono bg-[#101012] text-[#A8A8B0] hover:text-[#FAFAFA] border border-white/[0.08] transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
-            >
-              <HelpCircle className="w-3.5 h-3.5 text-[#9BA3E8]" />
-              <span>{isGuidanceOpen ? 'Hide Tips' : 'Screenshot Tips'}</span>
-            </button>
+            <h3 className="text-base font-bold text-[#FAFAFA]">
+              {autoVisionDone ? 'No screenshots needed' : 'Visual style estimated without frames'}
+            </h3>
+            <p className="text-xs text-[#A8A8B0] leading-relaxed max-w-2xl">
+              {autoVisionDone
+                ? autoMethod === 'thumbnail-frames-vision'
+                  ? 'ChannelDNA automatically inspected this channel\'s thumbnails because in-video storyboard frames were unavailable. That proves the visual medium, palette and subject style; in-video captions, camera movement and cut rate are not directly observed. Uploading screenshots below is optional if you want those measured.'
+                  : 'ChannelDNA already inspected real frames from inside this channel\'s videos during analysis, and that evidence feeds the blueprint visual recipe. You do not need to upload screenshots.'
+                : 'Automatic frame inspection did not return usable frames for this analysis, so the visual style below is estimated from metadata and transcripts and labelled as inferred in the blueprint. Re-running the analysis usually collects frames automatically; uploading screenshots is an optional fallback, not a requirement.'}
+            </p>
+            {autoEditing?.inspectionNotes && (
+              <p className="text-xs text-[#D4D4D8] leading-relaxed bg-[#101012] border border-white/[0.06] rounded-xl px-4 py-3">
+                {autoEditing.inspectionNotes}
+              </p>
+            )}
           </div>
 
-          {/* Screenshot Guidance Box */}
-          {isGuidanceOpen && (
-            <div className="bg-[#101012] border border-white/[0.1] rounded-xl p-4 space-y-3 animate-fadeIn">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#FAFAFA]">
-                <Camera className="w-4 h-4 text-[#9BA3E8]" />
-                <span>Recommended Screenshot Moments (1–5 Frames):</span>
-              </div>
-              <p className="text-xs text-[#A8A8B0]">
-                For the best analysis, choose screenshots from different moments of the video:
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
-                <div className="p-2.5 rounded-lg bg-[#141416] border border-white/[0.04] text-xs">
-                  <span className="font-bold text-[#FAFAFA] block mb-0.5">1. Opening shot</span>
-                  <span className="text-xs text-[#8F8F98]">Hook framing, visual hook stakes</span>
-                </div>
-                <div className="p-2.5 rounded-lg bg-[#141416] border border-white/[0.04] text-xs">
-                  <span className="font-bold text-[#FAFAFA] block mb-0.5">2. Normal / middle section</span>
-                  <span className="text-xs text-[#8F8F98]">Baseline lighting, background layout</span>
-                </div>
-                <div className="p-2.5 rounded-lg bg-[#141416] border border-white/[0.04] text-xs">
-                  <span className="font-bold text-[#FAFAFA] block mb-0.5">3. Talking-head section</span>
-                  <span className="text-xs text-[#8F8F98]">Subject placement, camera focal length</span>
-                </div>
-                <div className="p-2.5 rounded-lg bg-[#141416] border border-white/[0.04] text-xs">
-                  <span className="font-bold text-[#FAFAFA] block mb-0.5">4. B-roll section</span>
-                  <span className="text-xs text-[#8F8F98]">Demonstration footage, overlays</span>
-                </div>
-                <div className="p-2.5 rounded-lg bg-[#141416] border border-white/[0.04] text-xs">
-                  <span className="font-bold text-[#FAFAFA] block mb-0.5">5. Graphics / caption section</span>
-                  <span className="text-xs text-[#8F8F98]">Typography styling, lower thirds, UI</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Validation & Upload Error Alerts */}
-          {validationErrors.length > 0 && (
-            <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/30 text-red-200 text-xs space-y-1">
-              <div className="flex items-center gap-1.5 font-bold">
-                <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-                <span>Upload Validation Error:</span>
-              </div>
-              <ul className="list-disc list-inside space-y-0.5 pl-1 text-xs text-red-300">
-                {validationErrors.map((err, idx) => (
-                  <li key={idx}>{err}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {uploadError && (
-            <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/30 text-red-200 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-              <span>{uploadError}</span>
-            </div>
-          )}
-
-          {/* Drag and Drop Zone */}
-          <div
-            onDragOver={handleDragOver}
-            onDrop={handleDrop}
-            onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-white/15 hover:border-white/[0.1] bg-[#101012]/80 hover:bg-[#101012] rounded-2xl p-8 text-center transition-all cursor-pointer space-y-3 group"
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              accept="image/png,image/jpeg,image/jpg,image/webp,image/gif"
-              className="hidden"
-              onChange={handleFileSelect}
-            />
-
-            <div className="w-12 h-12 rounded-2xl bg-white/[0.04] group-hover:bg-white/[0.04] border border-white/[0.1] flex items-center justify-center mx-auto text-[#9BA3E8] transition-all">
-              <Upload className="w-6 h-6" />
-            </div>
-
-            <div className="space-y-1">
-              <p className="text-sm font-bold text-[#FAFAFA]">
-                Upload screenshots from the video
-              </p>
-              <p className="text-xs text-[#A8A8B0]">
-                Drag & drop 1–5 frames here, or <span className="text-[#9BA3E8] font-semibold underline">browse files</span>
-              </p>
-            </div>
-
-            <div className="flex items-center justify-center gap-4 text-xs font-mono text-[#8F8F98] pt-2">
-              <span>JPG, PNG, WEBP, GIF</span>
-              <span>•</span>
-              <span>1 to 5 screenshots</span>
-              <span>•</span>
-              <span>Max 10MB per image</span>
-            </div>
-          </div>
-
-          {/* Selected Screenshots Preview Gallery */}
-          {selectedFiles.length > 0 && (
-            <div className="space-y-3 pt-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold uppercase text-[#A8A8B0]">
-                  Selected Frames ({selectedFiles.length}/5):
-                </span>
-                <span className="text-xs font-mono text-[#8F8F98]">
-                  Ready to analyze with multimodal vision
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                {selectedFiles.map((file, idx) => (
-                  <div
-                    key={file.id}
-                    className="relative group bg-[#101012] border border-white/[0.08] rounded-xl overflow-hidden flex flex-col"
-                  >
-                    <div className="relative aspect-video bg-black/40 overflow-hidden">
-                      <img
-                        src={file.previewUrl}
-                        alt={file.name}
-                        className="w-full h-full object-cover"
-                      />
-                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/80 text-xs font-mono text-white">
-                        Frame #{idx + 1}
+          {autoVisionDone && autoEditing?.primaryVisualMedium && (
+            <div className="space-y-3">
+              <div className="p-3.5 rounded-xl bg-[#101012] border border-white/[0.06]">
+                <span className="text-xs font-mono uppercase text-[#8F8F98] block mb-1">Observed visual medium</span>
+                <p className="text-xs font-semibold text-[#FAFAFA]">{autoEditing.primaryVisualMedium}</p>
+                {(autoEditing.visualMediumBreakdown || []).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-2">
+                    {(autoEditing.visualMediumBreakdown || []).map((slice, idx) => (
+                      <span key={idx} className="px-2.5 py-1 rounded-lg text-xs font-mono bg-[#141416] border border-white/[0.08] text-[#FAFAFA]">
+                        {slice.medium} · {slice.percentage}%
                       </span>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleRemoveFile(file.id);
-                        }}
-                        className="absolute top-1.5 right-1.5 p-1 rounded bg-red-950/80 hover:bg-red-800 text-white transition-all cursor-pointer opacity-80 hover:opacity-100"
-                        title="Remove frame"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-
-                    <div className="p-2 text-xs font-mono text-[#A8A8B0] truncate">
-                      {file.name} ({(file.size / 1024).toFixed(0)}KB)
-                    </div>
+                    ))}
                   </div>
-                ))}
-
-                {selectedFiles.length < 5 && (
-                  <button
-                    onClick={() => fileInputRef.current?.click()}
-                    className="border border-dashed border-white/10 hover:border-white/20 bg-[#101012]/40 hover:bg-[#101012] rounded-xl aspect-video flex flex-col items-center justify-center gap-1 text-[#8F8F98] hover:text-[#A8A8B0] transition-all cursor-pointer"
-                  >
-                    <Upload className="w-4 h-4" />
-                    <span className="text-xs font-mono">+ Add Frame ({5 - selectedFiles.length} left)</span>
-                  </button>
                 )}
               </div>
-
-              {/* Submit Analysis Action */}
-              <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-4 border-t border-white/[0.06]">
-                <button
-                  onClick={() => setSelectedFiles([])}
-                  disabled={isUploading}
-                  className="px-3.5 py-2 rounded-xl text-xs font-mono text-[#8F8F98] hover:text-[#FAFAFA] transition-colors cursor-pointer"
-                >
-                  Clear Selection
-                </button>
-
-                <button
-                  onClick={handleAnalyzeVisualEvidence}
-                  disabled={isUploading || selectedFiles.length === 0}
-                  className="w-full sm:w-auto px-6 py-2.5 bg-[#5E6AD2] hover:bg-[#4C58B8] disabled:opacity-50 text-white text-xs font-bold font-mono rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2"
-                >
-                  {isUploading ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>Analyzing {selectedFiles.length} Frames with Vision...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-4 h-4" />
-                      <span>Analyze Visual Evidence ({selectedFiles.length} Frames)</span>
-                    </>
-                  )}
-                </button>
-              </div>
+              {autoFormatSpecific.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {autoFormatSpecific.slice(0, 8).map(([key, value]) => (
+                    <div key={key} className="p-3 rounded-xl bg-[#101012] border border-white/[0.06]">
+                      <span className="text-xs font-mono uppercase text-[#8F8F98] block mb-1">{humanizeKey(key)}</span>
+                      <p className="text-xs text-[#FAFAFA] leading-relaxed">{String(value)}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
+
+          <div className="pt-1 border-t border-white/[0.06]">
+            <button
+              onClick={() => setShowUpload(!showUpload)}
+              className="text-xs font-mono text-[#8F8F98] hover:text-[#FAFAFA] transition-colors cursor-pointer flex items-center gap-1.5 min-h-10"
+            >
+              <ChevronRight className={`w-3.5 h-3.5 transition-transform ${showUpload ? 'rotate-90' : ''}`} />
+              <span>Advanced (optional): add your own screenshots</span>
+            </button>
+            {showUpload && uploadPanel}
+          </div>
         </div>
       )}
 

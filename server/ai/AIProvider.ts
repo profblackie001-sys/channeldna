@@ -1,5 +1,5 @@
 /**
- * AI Provider Abstraction Interface for TubeReverse (ChannelDNA)
+ * AI Provider Abstraction Interface for ChannelDNA
  * Decouples the application reasoning from specific LLM providers.
  */
 

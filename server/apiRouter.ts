@@ -34,18 +34,18 @@ export function createPhase5ApiRouter(
     res.json({
       openapi: '3.1.0',
       info: {
-        title: 'TubeReverse ChannelDNA REST & MCP Integration API',
+        title: 'ChannelDNA REST & MCP Integration API',
         version: '2.5.0',
         description:
           'High-performance YouTube reverse engineering API and Model Context Protocol (MCP) server powered by OpenRouter AI. Deconstructs creator niches, title formulas, thumbnail design systems, 5-phase editing DNA, visual evidence, and Master Blueprints.',
         contact: {
-          name: 'TubeReverse Studio API Support',
+          name: 'ChannelDNA Studio API Support',
         },
       },
       servers: [
         {
           url: '/api/v1',
-          description: 'TubeReverse Live Engine API',
+          description: 'ChannelDNA Live Engine API',
         },
       ],
       components: {
@@ -144,7 +144,7 @@ export function createPhase5ApiRouter(
   // Server Info / Health
   router.get('/info', (req, res) => {
     res.json({
-      service: 'TubeReverse API & MCP Gateway',
+      service: 'ChannelDNA API & MCP Gateway',
       version: '2.5.0',
       status: 'operational',
       mcpVersion: '2024-11-05',

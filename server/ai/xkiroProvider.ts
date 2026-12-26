@@ -44,7 +44,7 @@ export interface XKiroConnectionStatus {
 }
 
 /**
- * xKiro AI Provider for TubeReverse (ChannelDNA)
+ * xKiro AI Provider for ChannelDNA
  * Connects to xKiro's OpenAI-compatible API gateway (Base URL: https://api.xkiro.com/v1)
  * Supports dynamic model catalog discovery, vision identification, and authenticated inference.
  */
@@ -89,7 +89,7 @@ export class XKiroProvider implements AIProvider {
     return {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${this.apiKey}`,
-      'User-Agent': 'TubeReverse-ChannelDNA/2.5.0',
+      'User-Agent': 'ChannelDNA/2.5.0',
     };
   }
 

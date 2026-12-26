@@ -50,6 +50,10 @@ const INSPECTION_BADGE_MAP: Record<string, { label: string; badgeClass: string }
     label: 'Verified via Frame Inspection',
     badgeClass: 'text-[#7DD3FC] bg-[#7DD3FC]/10 border-[#7DD3FC]/25',
   },
+  'thumbnail-frames-vision': {
+    label: 'Verified via Thumbnail Inspection',
+    badgeClass: 'text-[#7DD3FC] bg-[#7DD3FC]/10 border-[#7DD3FC]/25',
+  },
   'metadata-inferred': {
     label: 'Estimated from Transcript',
     badgeClass: 'text-[#F59E0B] bg-[#F59E0B]/10 border-[#F59E0B]/25',
